@@ -726,8 +726,18 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
   // header keeps the controller's initialRefreshStatus.
   static final Expando<bool> _controllersWithHeader = Expando<bool>();
 
-  /// The nearest [PullexRefresh] above the indicator.
-  PullexRefresh? refresher;
+  /// The nearest [PullexRefresh] above the indicator, as of its latest build.
+  ///
+  /// It is read from [refresherState] on every access, so callbacks and flags
+  /// passed in a rebuild apply even when the indicator itself is not rebuilt,
+  /// as with the default header and footer or a `const` one. A value assigned
+  /// here is returned instead until the indicator's dependencies or widget
+  /// change.
+  PullexRefresh? get refresher => _assignedRefresher ?? refresherState?.widget;
+
+  set refresher(PullexRefresh? refresher) => _assignedRefresher = refresher;
+
+  PullexRefresh? _assignedRefresher;
 
   /// The nearest [RefreshConfiguration] above the indicator.
   RefreshConfiguration? configuration;
@@ -790,8 +800,10 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
 
   void _updateListener() {
     configuration = RefreshConfiguration.of(context);
-    refresher = PullexRefresh.of(context);
     refresherState = PullexRefresh.ofState(context);
+    // States that override refresher still receive every update, as in 1.0.
+    refresher = PullexRefresh.of(context);
+    _assignedRefresher = null;
     if (V == RefreshStatus) {
       _controllersWithHeader[refresher!.controller] = true;
     }

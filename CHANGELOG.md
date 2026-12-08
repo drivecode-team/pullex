@@ -46,6 +46,7 @@
 - Footers now call `resetValue()` when the status becomes `LoadStatus.idle` or `LoadStatus.canLoading`, as headers do for `idle` and `canRefresh`, so `CustomFooter.onResetValue` is called.
 - `FooterLinkProxy` now forwards `readyToLoad`, `endLoading` and `resetValue` to the linked footer, like `HeaderLinkProxy` does for headers.
 - The documentation of `enableScrollWhenRefreshCompleted` now states that scrolling is locked only from the end of the header's closing animation (by default its `completeDuration`) until it is idle again; while the completed or failed status is shown, the list can be scrolled either way, as before.
+- `onRefresh`, `onLoading` and `onTwoLevel` passed in a rebuild are the ones called. With the default header or footer, a `const` one, or any instance reused across builds, a pull used to call the callback from an earlier build. `enableTwoLevel` and `enablePullDown` changed in a rebuild now take effect for such headers too, and `refresher` in a custom header's or footer's state returns the current `PullexRefresh`.
 
 ### Maintenance
 - Added a test suite: controller, header and footer state machines, scroll physics, localizations, golden images of every built-in header and footer, and a regression test for issue #10.
