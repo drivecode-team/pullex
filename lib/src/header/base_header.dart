@@ -7,6 +7,9 @@
     This file is part of the pullex package.
  */
 
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/theme_bridge.dart';
@@ -228,21 +231,26 @@ class _BaseHeaderState extends RefreshIndicatorState<BaseHeader> {
     Widget textWidget = _buildText(mode);
     Widget iconWidget = _buildIcon(mode);
     List<Widget> children = <Widget>[iconWidget, textWidget];
-    final Widget container = Wrap(
-      spacing: widget.spacing,
-      textDirection: widget.iconPos == IconPosition.left
-          ? TextDirection.ltr
-          : TextDirection.rtl,
-      direction: widget.iconPos == IconPosition.bottom ||
-              widget.iconPos == IconPosition.top
-          ? Axis.vertical
-          : Axis.horizontal,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      verticalDirection: widget.iconPos == IconPosition.bottom
-          ? VerticalDirection.up
-          : VerticalDirection.down,
-      alignment: WrapAlignment.center,
-      children: children,
+    final Axis direction = widget.iconPos == IconPosition.bottom ||
+            widget.iconPos == IconPosition.top
+        ? Axis.vertical
+        : Axis.horizontal;
+    final Widget container = _ScaleDownToFit(
+      unboundedAxis: flipAxis(direction),
+      fitHeight: widget.height,
+      child: Wrap(
+        spacing: widget.spacing,
+        textDirection: widget.iconPos == IconPosition.left
+            ? TextDirection.ltr
+            : TextDirection.rtl,
+        direction: direction,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        verticalDirection: widget.iconPos == IconPosition.bottom
+            ? VerticalDirection.up
+            : VerticalDirection.down,
+        alignment: WrapAlignment.center,
+        children: children,
+      ),
     );
     return widget.outerBuilder != null
         ? widget.outerBuilder!(container)
@@ -460,21 +468,26 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
     Widget textWidget = _buildText(mode);
     Widget iconWidget = _buildIcon(mode);
     List<Widget> children = <Widget>[iconWidget, textWidget];
-    final Widget container = Wrap(
-      spacing: widget.spacing,
-      textDirection: widget.iconPos == IconPosition.left
-          ? TextDirection.ltr
-          : TextDirection.rtl,
-      direction: widget.iconPos == IconPosition.bottom ||
-              widget.iconPos == IconPosition.top
-          ? Axis.vertical
-          : Axis.horizontal,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      verticalDirection: widget.iconPos == IconPosition.bottom
-          ? VerticalDirection.up
-          : VerticalDirection.down,
-      alignment: WrapAlignment.center,
-      children: children,
+    final Axis direction = widget.iconPos == IconPosition.bottom ||
+            widget.iconPos == IconPosition.top
+        ? Axis.vertical
+        : Axis.horizontal;
+    final Widget container = _ScaleDownToFit(
+      unboundedAxis: flipAxis(direction),
+      fitHeight: widget.height,
+      child: Wrap(
+        spacing: widget.spacing,
+        textDirection: widget.iconPos == IconPosition.left
+            ? TextDirection.ltr
+            : TextDirection.rtl,
+        direction: direction,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        verticalDirection: widget.iconPos == IconPosition.bottom
+            ? VerticalDirection.up
+            : VerticalDirection.down,
+        alignment: WrapAlignment.center,
+        children: children,
+      ),
     );
     // Hidden content keeps its size, so an outerBuilder background does not
     // jump, and its semantics, so the tappable footer keeps a label.
@@ -494,5 +507,166 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
               child: content,
             ),
           );
+  }
+}
+
+// At large text scales the status text wraps onto more lines than the
+// indicator is tall, and the indicator clipped them. The Wrap keeps its
+// constraints along its main axis, so its runs break as before and every
+// layout that fits is unchanged; only content that overflows is scaled down.
+class _ScaleDownToFit extends SingleChildRenderObjectWidget {
+  const _ScaleDownToFit({
+    required this.unboundedAxis,
+    required this.fitHeight,
+    required super.child,
+  });
+
+  // The cross axis of the Wrap: its runs break the same way with or without
+  // a limit along it, and only along it can the runs overflow.
+  final Axis unboundedAxis;
+
+  // The height of the indicator. With RefreshStyle.behind the sliver lays
+  // the indicator out only as tall as the pull so far; content that fits
+  // this height keeps its size while the indicator is partly revealed.
+  final double fitHeight;
+
+  @override
+  _RenderScaleDownToFit createRenderObject(BuildContext context) {
+    return _RenderScaleDownToFit(unboundedAxis, fitHeight);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderScaleDownToFit renderObject,
+  ) {
+    renderObject
+      ..unboundedAxis = unboundedAxis
+      ..fitHeight = fitHeight;
+  }
+}
+
+class _RenderScaleDownToFit extends RenderProxyBox {
+  _RenderScaleDownToFit(this._unboundedAxis, this._fitHeight);
+
+  Axis get unboundedAxis => _unboundedAxis;
+  Axis _unboundedAxis;
+  set unboundedAxis(Axis value) {
+    if (value == _unboundedAxis) {
+      return;
+    }
+    _unboundedAxis = value;
+    markNeedsLayout();
+  }
+
+  double get fitHeight => _fitHeight;
+  double _fitHeight;
+  set fitHeight(double value) {
+    if (value == _fitHeight) {
+      return;
+    }
+    _fitHeight = value;
+    markNeedsLayout();
+  }
+
+  // Null while the child fits.
+  Matrix4? _transform;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final RenderBox? child = this.child;
+    if (child == null) {
+      return constraints.smallest;
+    }
+    return constraints.constrain(
+      child.getDryLayout(_childConstraints(constraints)),
+    );
+  }
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    return child?.getDryBaseline(_childConstraints(constraints), baseline);
+  }
+
+  @override
+  void performLayout() {
+    _transform = null;
+    final RenderBox? child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = constraints.constrain(child.size);
+    final Size childSize = child.size;
+    final double availableHeight = math.max(size.height, _fitHeight);
+    if (childSize.width <= size.width && childSize.height <= availableHeight) {
+      return;
+    }
+    final double scale = math.min(
+      childSize.width > size.width ? size.width / childSize.width : 1.0,
+      childSize.height > availableHeight
+          ? availableHeight / childSize.height
+          : 1.0,
+    );
+    final Size scaledSize = childSize * scale;
+    _transform = Matrix4.diagonal3Values(scale, scale, 1)
+      ..setTranslationRaw(
+        (size.width - scaledSize.width) / 2,
+        (availableHeight - scaledSize.height) / 2,
+        0,
+      );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final Matrix4? transform = _transform;
+    if (transform == null) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      transform,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final Matrix4? transform = _transform;
+    if (transform == null) {
+      return super.hitTestChildren(result, position: position);
+    }
+    return result.addWithPaintTransform(
+      transform: transform,
+      position: position,
+      hitTest: (BoxHitTestResult result, Offset position) {
+        return super.hitTestChildren(result, position: position);
+      },
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final Matrix4? paintTransform = _transform;
+    if (paintTransform == null) {
+      super.applyPaintTransform(child, transform);
+    } else {
+      transform.multiply(paintTransform);
+    }
+  }
+
+  BoxConstraints _childConstraints(BoxConstraints constraints) {
+    return switch (_unboundedAxis) {
+      Axis.horizontal => constraints.copyWith(maxWidth: double.infinity),
+      Axis.vertical => constraints.copyWith(maxHeight: double.infinity),
+    };
   }
 }

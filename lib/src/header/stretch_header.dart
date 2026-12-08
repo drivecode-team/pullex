@@ -395,6 +395,7 @@ class StretchCircleHeader extends StatefulWidget {
 
   /// Creates a stretch header with a circle indicator.
   StretchCircleHeader({
+    super.key,
     this.stretchColor,
     this.rectHeight = 70,
     this.circleColor = PullexColors.white,
@@ -437,6 +438,19 @@ class _StretchCircleHeaderState extends State<StretchCircleHeader>
       end: const Offset(0.0, 1.5),
     );
     super.initState();
+  }
+
+  @override
+  void didUpdateWidget(StretchCircleHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.radialRotationDuration != oldWidget.radialRotationDuration) {
+      _radialCtrl.duration = widget.radialRotationDuration;
+      // A running repeat keeps the period it started with, so restart it from
+      // the current value.
+      if (_radialCtrl.isAnimating) {
+        _radialCtrl.repeat();
+      }
+    }
   }
 
   @override

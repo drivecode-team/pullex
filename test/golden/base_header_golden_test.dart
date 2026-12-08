@@ -20,15 +20,20 @@ const Duration _spinnerTime = Duration(milliseconds: 300);
 // capture happens well inside that window.
 const Duration _resultTime = Duration(milliseconds: 100);
 
+// At text scale 2.0 this wraps onto more lines than the 60 pixel header
+// holds, so the header scales its content down to fit.
+const String _overflowingText = 'Pull down to refresh the whole list of items';
+
 Future<RefreshHarness> _pumpHeader(
   WidgetTester tester,
   GoldenVariant variant, {
   double textScale = 1.0,
+  BaseHeader header = const BaseHeader(),
 }) {
   return pumpForGolden(
     tester,
     variant,
-    header: const BaseHeader(),
+    header: header,
     textScale: textScale,
   );
 }
@@ -156,6 +161,25 @@ void main() {
             () => harness.headerStatus == RefreshStatus.idle,
             harness: harness,
           );
+        });
+
+        testWidgets('an idle text that overflows is scaled down to fit',
+            (WidgetTester tester) async {
+          final RefreshHarness harness = await _pumpHeader(
+            tester,
+            variant,
+            textScale: 2.0,
+            header: const BaseHeader(idleText: _overflowingText),
+          );
+          final TestGesture gesture =
+              await pullAndHold(tester, _pullBelowTrigger);
+          expect(harness.headerStatus, RefreshStatus.idle);
+
+          await expectGolden(
+            tester,
+            goldenPath(_component, 'idle_scaledToFit', variant),
+          );
+          await _releaseIdlePull(tester, gesture);
         });
       });
     }

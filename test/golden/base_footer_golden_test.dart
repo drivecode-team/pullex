@@ -20,16 +20,21 @@ const Duration _spinnerTime = Duration(milliseconds: 300);
 // loadComplete before it collapses; the capture happens inside that window.
 const Duration _afterLoadTime = Duration(milliseconds: 100);
 
+// At text scale 2.0 this wraps onto more lines than the 60 pixel footer
+// holds, so the footer scales its content down to fit.
+const String _overflowingText = 'Pull up to load the next page of items';
+
 Future<RefreshHarness> _pumpFooter(
   WidgetTester tester,
   GoldenVariant variant, {
   double textScale = 1.0,
   LoadStyle loadStyle = LoadStyle.showAlways,
+  String? idleText,
 }) {
   return pumpForGolden(
     tester,
     variant,
-    footer: BaseFooter(loadStyle: loadStyle),
+    footer: BaseFooter(loadStyle: loadStyle, idleText: idleText),
     enablePullUp: true,
     textScale: textScale,
   );
@@ -165,6 +170,22 @@ void main() {
             goldenPath(_component, 'idleAfterLoad', variant),
           );
           await pumpFor(tester, const Duration(seconds: 1));
+        });
+
+        testWidgets('an idle text that overflows is scaled down to fit',
+            (WidgetTester tester) async {
+          final RefreshHarness harness = await _pumpFooter(
+            tester,
+            variant,
+            textScale: 2.0,
+            idleText: _overflowingText,
+          );
+          await _jumpToEnd(harness);
+
+          await expectGolden(
+            tester,
+            goldenPath(_component, 'idle_scaledToFit', variant),
+          );
         });
       });
     }

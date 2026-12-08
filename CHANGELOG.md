@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- `StretchHeader` accepts a `key`.
+- `StretchHeader` and `StretchCircleHeader` accept a `key`.
 
 ### Changed
 - Minimum supported versions are now Dart 3.6 and Flutter 3.27.
@@ -13,6 +13,8 @@
 - `BaseFooter` with `LoadStyle.showWhenLoading` or `LoadStyle.hideAlways` no longer flashes the "Pull up to load more" prompt and icon while it collapses after `loadComplete()`. Custom footers still receive `LoadStatus.idle` at that moment.
 - `MaterialHeader`, the default header on Android, no longer throws under `CupertinoApp` or `WidgetsApp`; without `MaterialLocalizations` its semantics label falls back to "Refresh".
 - `WaterDropHeader`'s completed and failed rows no longer overflow at large text scales; the text shrinks only when it does not fit.
+- `BaseHeader` and `BaseFooter` no longer clip a status text that wraps onto more lines than the indicator is tall at large text scales: the icon and text shrink together until they fit. Content that already fits keeps its layout.
+- Changing `StretchCircleHeader.radialRotationDuration` on a mounted header now changes the sweep speed, also during a refresh.
 - Replacing a `PullexRefresh` by a new key while keeping its `RefreshController` no longer fails the "one controller with multiple PullexRefresh widgets" assertion or leaves the controller unbound. Two refreshers that really share a controller are now reported at the end of the frame.
 - Passing a different `RefreshController` to a mounted `PullexRefresh` hands the refresher over to it: pulls, `requestRefresh()`, `requestLoading()` and footer statuses follow the new controller, and the old one can be used by another `PullexRefresh`. Switching away from an already disposed controller no longer throws. Switching while `requestRefresh()` or `requestLoading()` is still scrolling no longer leaves the list unable to scroll or the header or footer stuck open.
 - `requestRefresh()`, `requestLoading()`, `requestTwoLevel()` and `twoLevelComplete()` no longer throw when the `PullexRefresh` is removed or the controller is disposed before they finish. Called after the `PullexRefresh` was removed, they do nothing (`requestRefresh()` and `requestLoading()` return `null`).
