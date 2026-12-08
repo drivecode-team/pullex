@@ -101,7 +101,13 @@ void main() {
               expect(
                   find.text(expectedText, skipOffstage: false), findsOneWidget);
               expect(tester.takeException(), isNull);
-              expect(find.bySemanticsLabel(expectedText), findsOneWidget);
+              expect(
+                find.descendant(
+                  of: findHeader(),
+                  matching: find.bySemanticsLabel(expectedText),
+                ),
+                findsOneWidget,
+              );
 
               await pumpUntil(
                 tester,

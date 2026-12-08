@@ -14,11 +14,12 @@ import '../../helpers/indicator_visuals.dart';
 
 final RefreshString en = EnRefreshString();
 
-/// The one semantics node whose label contains [text].
+/// The one semantics node, outside the status live region, whose label
+/// contains [text].
 SemanticsNode labelNode(WidgetTester tester, String text) {
   final List<SemanticsNode> nodes = <SemanticsNode>[
     for (final SemanticsNode node in allSemanticsNodes(tester))
-      if (node.label.contains(text)) node,
+      if (node.label.contains(text) && !isLiveRegionNode(node)) node,
   ];
   expect(nodes, hasLength(1),
       reason: 'one node labelled "$text", found '

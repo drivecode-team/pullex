@@ -136,13 +136,31 @@ class RefreshConfiguration extends InheritedWidget {
   /// Linux the Flutter engine does not pass live regions to screen readers, so
   /// nothing is added there.
   ///
+  /// Each refresher gets one status node behind its body, so it never takes
+  /// touches from the list, and screen readers read it just before the list.
+  /// It reads "Refreshing…", then "Refresh completed" or "Refresh failed",
+  /// and "Loading…", then "Load failed" or "No more data". The texts come
+  /// from the [RefreshString] of [PullexLocalizations], never from texts
+  /// passed to a header or footer: with `BaseHeader(refreshingText:
+  /// 'Syncing…')` the screen shows "Syncing…" while "Refreshing…" is
+  /// announced. A load that ends with more data to come clears "Loading…"
+  /// without an announcement. A result stays on the node for 2 seconds, and
+  /// the empty node is no focus stop. On Android and iOS a result stays
+  /// longer while a screen reader focuses the node, but never more than 10
+  /// seconds.
+  ///
   /// A result is announced only if the refresh or load it ends was seen in
-  /// progress, either starting or already running when the list was first
-  /// built. So `refreshCompleted()` with no refresh running and `loadNoData()`
-  /// on a short first page stay silent, and so does a refresh or load requested
-  /// with `needCallback: false` while scrolling to the indicator, even though
-  /// its indicator is visible. Turn it off if the app announces these results
-  /// itself.
+  /// progress, either starting or already running when the refresher began
+  /// listening to its controller. So `refreshCompleted()` with no refresh
+  /// running and `loadNoData()` on a short first page stay silent, and so
+  /// does a refresh or load requested with `needCallback: false` while
+  /// scrolling to the indicator, even though its indicator is visible.
+  ///
+  /// While a status is on the node, a semantics finder for that text, such as
+  /// `find.bySemanticsLabel('Refresh completed')`, also matches the node, so
+  /// widget tests that expect one match find two. Turn it off if the app
+  /// announces these results itself, or if its header or footer shows its
+  /// own status texts and the announcements would not match them.
   final bool enableSemanticsAnnouncements;
 
   const RefreshConfiguration({

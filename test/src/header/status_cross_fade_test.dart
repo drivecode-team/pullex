@@ -112,7 +112,7 @@ Future<void> finishRefresh(RefreshHarness harness) async {
 List<String> semanticsLabels(WidgetTester tester) {
   return <String>[
     for (final SemanticsNode node in allSemanticsNodes(tester))
-      if (node.label.isNotEmpty) node.label,
+      if (node.label.isNotEmpty && !isLiveRegionNode(node)) node.label,
   ];
 }
 

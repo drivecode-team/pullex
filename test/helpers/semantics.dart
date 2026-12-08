@@ -106,12 +106,19 @@ SemanticsNode refreshActionNode(WidgetTester tester, {Finder? of}) {
 
 /// Every node flagged as a live region, in paint order.
 List<SemanticsNode> liveRegionNodes(WidgetTester tester) {
-  final Matcher isLiveRegion = semanticsWith(isLiveRegion: true);
   return <SemanticsNode>[
     for (final SemanticsNode node in allSemanticsNodes(tester))
-      if (isLiveRegion.matches(node, <Object?, Object?>{})) node,
+      if (isLiveRegionNode(node)) node,
   ];
 }
+
+/// Whether [node] is flagged as a live region.
+///
+/// The refresher's status live region repeats the status text of the header
+/// or footer, so checks that count an indicator's label over the whole tree
+/// skip it.
+bool isLiveRegionNode(SemanticsNode node) =>
+    semanticsWith(isLiveRegion: true).matches(node, <Object?, Object?>{});
 
 /// The status live region, or `null` when the tree has none.
 ///

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/status_node.dart';
 
 const String idlePrompt = 'Pull up to load more';
 const String noMore = 'No more data';
@@ -194,6 +195,58 @@ void main() {
               ],
               isEmpty,
             );
+          });
+        },
+        variant: bothPlatforms,
+      );
+
+      testWidgets(
+        'a semantics tap on the focused button that starts a load puts '
+        'Loading… on the one status live region once, and the footer is no '
+        'live region',
+        (WidgetTester tester) async {
+          await withSemantics(tester, () async {
+            late final RefreshHarness harness;
+            harness = await pumpIdleFooterOnScreen(
+              tester,
+              footer: BaseFooter(
+                onClick: () => harness.controller.requestLoading(
+                  needMove: false,
+                ),
+              ),
+            );
+            final StatusLabelJournal journal =
+                StatusLabelJournal.attach(tester);
+            final SemanticsNode button =
+                footerNodeOf(tester, find.text(idlePrompt));
+            performAccessibilityFocus(tester, button);
+
+            performTap(tester, button);
+            await tester.pump(Duration.zero);
+            await pumpFor(tester, const Duration(milliseconds: 500));
+
+            expect(harness.footerStatus, LoadStatus.loading,
+                reason: harness.describe());
+            expect(liveRegionNodes(tester), hasLength(1));
+            final SemanticsNode footer =
+                footerNodeOf(tester, find.text('Loading…'));
+            expect(isLiveRegionNode(footer), isFalse,
+                reason: 'the footer would be a second source of Loading…');
+            expect(statusLabel(tester), 'Loading…');
+            expect(
+              journal.labels.where((String? label) => label == 'Loading…'),
+              hasLength(1),
+              reason: 'status labels: ${journal.labels}',
+            );
+            expect(announcements(tester), isEmpty);
+
+            await completeLoad(harness);
+            expect(statusLabel(tester), '');
+            expect(
+              journal.labels.where((String? label) => label == 'Loading…'),
+              hasLength(1),
+            );
+            expect(announcements(tester), isEmpty);
           });
         },
         variant: bothPlatforms,
@@ -485,9 +538,9 @@ void main() {
               semanticsWith(label: noMore, isButton: true, hasTapAction: true),
             );
             expect(
-              tester.semantics
-                  .simulatedAccessibilityTraversal()
-                  .where((SemanticsNode node) => node.label.contains(noMore)),
+              tester.semantics.simulatedAccessibilityTraversal().where(
+                  (SemanticsNode node) =>
+                      node.label.contains(noMore) && !isLiveRegionNode(node)),
               hasLength(1),
             );
 

@@ -370,6 +370,7 @@ void main() {
 
             final List<String> order = tester.semantics
                 .simulatedAccessibilityTraversal()
+                .where((SemanticsNode node) => !isLiveRegionNode(node))
                 .map((SemanticsNode node) => node.label)
                 .where((String label) =>
                     label == 'Refreshing…' || _itemLabel.hasMatch(label))
