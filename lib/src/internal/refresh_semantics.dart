@@ -212,16 +212,12 @@ class _RefreshSemanticsState extends State<RefreshSemantics> {
 
   // RefreshController.requestRefresh only checks for refreshing and the
   // second floor, so an action from a menu opened while idle that arrives in
-  // canRefresh or completed would otherwise force a refresh. The controller
-  // keeps its last position after a PullexRefresh.builder drops the scroll
-  // view, and nothing tells this layer, so liveness is checked on each call.
+  // canRefresh or completed would otherwise force a refresh.
   void _handleRefreshAction() {
     final RefreshController controller = widget.controller;
-    final ScrollPosition? position = controller.position;
     if (_refreshRequested ||
         controller.headerStatus != RefreshStatus.idle ||
-        position == null ||
-        position.context.notificationContext == null) {
+        controller.position == null) {
       return;
     }
     final Future<void>? request = controller.requestRefresh(needMove: false);

@@ -92,6 +92,14 @@ class RefreshController {
     }());
   }
 
+  // Indicators set position and nothing clears it, so after the indicators
+  // are gone it can belong to an unmounted Scrollable. That case is treated
+  // like a refresher without indicators.
+  ScrollPosition? get _livePosition {
+    final ScrollPosition? position = this.position;
+    return position?.context.notificationContext == null ? null : position;
+  }
+
   void onPositionUpdated(ScrollPosition newPosition) {
     position?.isScrollingNotifier.removeListener(_listenScrollEnd);
     position = newPosition;
@@ -146,7 +154,7 @@ class RefreshController {
     assert(position != null,
         'requestRefresh() should be called after UI is rendered.');
     final PullexRefreshState? state = _boundState;
-    final ScrollPosition? current = position;
+    final ScrollPosition? current = _livePosition;
     if (state == null || current == null) return null;
     // Like requestTwoLevel during a refresh, a refresh requested while the
     // second floor is open or moving is ignored.
@@ -171,7 +179,7 @@ class RefreshController {
     _refreshRequests[state] = request;
     return _waitForIndicatorLayout().then((_) async {
       // setCanDrag replaced the physics, so the position is read again.
-      final ScrollPosition? live = position;
+      final ScrollPosition? live = _livePosition;
       if (identical(_boundState, state) && live != null) {
         await live.animateTo(live.minScrollExtent - 0.0001,
             duration: duration, curve: curve);
@@ -182,6 +190,9 @@ class RefreshController {
         return;
       }
       state.setCanDrag(true);
+      // The header left with its scroll view, so nothing would call onRefresh
+      // for a refreshing status.
+      if (_livePosition == null) return;
       final RefreshNotifier<RefreshStatus>? mode = headerMode;
       if (mode == null || results != _refreshResults) return;
       if (needCallback) {
@@ -202,6 +213,7 @@ class RefreshController {
     final PullexRefreshState? state = _boundState;
     final RefreshStatus? status = headerStatus;
     if (state == null ||
+        _livePosition == null ||
         isRefresh ||
         isTwoLevel ||
         status == RefreshStatus.completed ||
@@ -211,8 +223,16 @@ class RefreshController {
     headerMode?.value = RefreshStatus.twoLevelOpening;
     return Future<void>.delayed(const Duration(milliseconds: 50))
         .then((_) async {
-      final ScrollPosition? live = position;
-      if (!identical(_boundState, state) || live == null) return;
+      final ScrollPosition? live = _livePosition;
+      if (live == null) {
+        // The header left with its scroll view, so the second floor would
+        // otherwise stay opening.
+        if (headerStatus == RefreshStatus.twoLevelOpening) {
+          headerMode?.value = RefreshStatus.idle;
+        }
+        return;
+      }
+      if (!identical(_boundState, state)) return;
       await live.animateTo(live.minScrollExtent,
           duration: duration, curve: curve);
     });
@@ -227,7 +247,7 @@ class RefreshController {
     assert(position != null,
         'requestLoading() should be called after UI is rendered.');
     final PullexRefreshState? state = _boundState;
-    final ScrollPosition? current = position;
+    final ScrollPosition? current = _livePosition;
     if (state == null || current == null) return null;
     if (isLoading) return Future.value();
 
@@ -256,7 +276,7 @@ class RefreshController {
     _loadRequests[state] = request;
     return _waitForIndicatorLayout().then((_) async {
       // setCanDrag replaced the physics, so the position is read again.
-      final ScrollPosition? live = position;
+      final ScrollPosition? live = _livePosition;
       if (identical(_boundState, state) && live != null) {
         await live.animateTo(live.maxScrollExtent,
             duration: duration, curve: curve);
@@ -267,6 +287,9 @@ class RefreshController {
         return;
       }
       state.setCanDrag(true);
+      // The footer left with its scroll view, so nothing would call onLoading
+      // for a loading status.
+      if (_livePosition == null) return;
       final RefreshNotifier<LoadStatus>? mode = footerMode;
       if (mode == null) return;
       if (results != _loadResults) {
@@ -348,12 +371,23 @@ class RefreshController {
     if (_boundState == null) return null;
     headerMode?.value = RefreshStatus.twoLevelClosing;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ScrollPosition? live = position;
-      if (_boundState == null || live == null) return;
+      if (_boundState == null) return;
+      final ScrollPosition? live = _livePosition;
+      if (live == null) {
+        // Nothing is left to scroll back, so the closing ends here as it
+        // would when the scroll does.
+        if (headerStatus == RefreshStatus.twoLevelClosing) {
+          headerMode?.value = RefreshStatus.idle;
+        }
+        return;
+      }
       live.animateTo(0.0, duration: duration, curve: curve).whenComplete(() {
         headerMode?.value = RefreshStatus.idle;
       });
     });
+    // Without a header nothing redraws on the status change, so the frame
+    // that runs the callback is requested here.
+    WidgetsBinding.instance.ensureVisualUpdate();
     return null;
   }
 

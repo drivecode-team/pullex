@@ -141,6 +141,18 @@ class RefreshPhysics extends ScrollPhysics {
     return result;
   }
 
+  // The controller keeps the position of its last indicators, which can
+  // belong to a Scrollable that is gone, so the position these physics were
+  // called with is preferred. NestedScrollView passes ballistic metrics that
+  // are not a position; only then the controller's position is used, and only
+  // while its Scrollable is mounted.
+  BuildContext? _storageContextOf(ScrollMetrics position) {
+    if (position is ScrollPosition) return position.context.storageContext;
+    final ScrollContext? context = controller?.position?.context;
+    if (context == null || context.notificationContext == null) return null;
+    return context.storageContext;
+  }
+
   @override
   bool shouldAcceptUserOffset(ScrollMetrics position) {
     if (parent is NeverScrollableScrollPhysics) {
@@ -164,8 +176,7 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    viewportRender ??=
-        findViewport(controller!.position?.context.storageContext);
+    viewportRender ??= findViewport(_storageContextOf(position));
 
     if (controller?.headerStatus == RefreshStatus.twoLeveling) {
       if (offset > 0.0) {
@@ -228,8 +239,7 @@ class RefreshPhysics extends ScrollPhysics {
   double applyBoundaryConditions(ScrollMetrics position, double value) {
     final ScrollPosition scrollPosition = position as ScrollPosition;
 
-    viewportRender ??=
-        findViewport(controller!.position?.context.storageContext);
+    viewportRender ??= findViewport(_storageContextOf(position));
 
     bool notFull = position.minScrollExtent == position.maxScrollExtent;
     final bool enablePullDown = viewportRender == null
@@ -265,12 +275,10 @@ class RefreshPhysics extends ScrollPhysics {
       bottomExtra = (!notFull && sliverFooter!.geometry!.scrollExtent != 0) ||
               (notFull &&
                   controller!.footerStatus == LoadStatus.noMore &&
-                  !_configurationOf(
-                          controller!.position!.context.storageContext)!
+                  !_configurationOf(scrollPosition.context.storageContext)!
                       .enableLoadingWhenNoData) ||
               (notFull &&
-                  (_configurationOf(
-                              controller!.position!.context.storageContext)
+                  (_configurationOf(scrollPosition.context.storageContext)
                           ?.hideFooterWhenNotFull ??
                       false))
           ? 0.0
@@ -372,8 +380,7 @@ class RefreshPhysics extends ScrollPhysics {
       ScrollMetrics position, double velocity) {
     final controller = this.controller;
 
-    viewportRender ??=
-        findViewport(controller!.position?.context.storageContext);
+    viewportRender ??= findViewport(_storageContextOf(position));
 
     final currentMode = controller?.headerMode?.value;
 

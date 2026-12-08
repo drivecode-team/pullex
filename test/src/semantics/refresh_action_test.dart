@@ -620,12 +620,9 @@ void main() {
                                 SliverToBoxAdapter(child: Text('item 0')),
                               ],
                             )
-                          // Without RefreshPhysics, which looks up the
-                          // viewport through the same stale position, the
-                          // test covers the action node alone.
                           : ListView(
                               key: const ValueKey<String>('without header'),
-                              physics: const ClampingScrollPhysics(),
+                              physics: physics,
                               children: const <Widget>[Text('Nothing here')],
                             ),
                 ),
