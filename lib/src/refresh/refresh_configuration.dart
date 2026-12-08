@@ -119,6 +119,32 @@ class RefreshConfiguration extends InheritedWidget {
   /// Whether the device vibrates when a load starts.
   final bool enableLoadMoreVibrate;
 
+  /// Whether [PullexRefresh] widgets below expose a "Refresh" custom semantics
+  /// action, so screen reader users can refresh without the pull gesture.
+  ///
+  /// Defaults to true. Android and iOS apps only: on the web and on desktop the
+  /// Flutter engine cannot run custom semantics actions, so nothing is added
+  /// there. The action is offered while pull-down is enabled and the header is
+  /// idle; a double tap while the list itself has screen reader focus runs
+  /// the same refresh.
+  final bool enableSemanticsRefreshAction;
+
+  /// Whether [PullexRefresh] widgets below announce refresh and load progress
+  /// and results to screen readers through a polite live region.
+  ///
+  /// Defaults to true. Android, iOS and web apps only: on macOS, Windows and
+  /// Linux the Flutter engine does not pass live regions to screen readers, so
+  /// nothing is added there.
+  ///
+  /// A result is announced only if the refresh or load it ends was seen in
+  /// progress, either starting or already running when the list was first
+  /// built. So `refreshCompleted()` with no refresh running and `loadNoData()`
+  /// on a short first page stay silent, and so does a refresh or load requested
+  /// with `needCallback: false` while scrolling to the indicator, even though
+  /// its indicator is visible. Turn it off if the app announces these results
+  /// itself.
+  final bool enableSemanticsAnnouncements;
+
   const RefreshConfiguration({
     super.key,
     required super.child,
@@ -149,6 +175,8 @@ class RefreshConfiguration extends InheritedWidget {
     this.enableLoadMoreVibrate = false,
     this.topHitBoundary,
     this.bottomHitBoundary,
+    this.enableSemanticsRefreshAction = true,
+    this.enableSemanticsAnnouncements = true,
   })  : assert(headerTriggerDistance > 0),
         assert(twiceTriggerDistance > 0),
         assert(closeTwoLevelDistance > 0),
@@ -184,6 +212,8 @@ class RefreshConfiguration extends InheritedWidget {
     bool? enableRefreshVibrate,
     bool? enableLoadMoreVibrate,
     bool? hideFooterWhenNotFull,
+    bool? enableSemanticsRefreshAction,
+    bool? enableSemanticsAnnouncements,
   })  : assert(
           RefreshConfiguration.of(context) != null,
           "No ancestor RefreshConfiguration found. Please ensure that RefreshConfiguration is an ancestor of this widget.",
@@ -233,7 +263,11 @@ class RefreshConfiguration extends InheritedWidget {
         enableLoadMoreVibrate = enableLoadMoreVibrate ??
             RefreshConfiguration.of(context)!.enableLoadMoreVibrate,
         shouldFooterFollowWhenNotFull = shouldFooterFollowWhenNotFull ??
-            RefreshConfiguration.of(context)!.shouldFooterFollowWhenNotFull;
+            RefreshConfiguration.of(context)!.shouldFooterFollowWhenNotFull,
+        enableSemanticsRefreshAction = enableSemanticsRefreshAction ??
+            RefreshConfiguration.of(context)!.enableSemanticsRefreshAction,
+        enableSemanticsAnnouncements = enableSemanticsAnnouncements ??
+            RefreshConfiguration.of(context)!.enableSemanticsAnnouncements;
 
   static RefreshConfiguration? of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<RefreshConfiguration>();
@@ -267,6 +301,9 @@ class RefreshConfiguration extends InheritedWidget {
         topHitBoundary != oldWidget.topHitBoundary ||
         enableRefreshVibrate != oldWidget.enableRefreshVibrate ||
         enableLoadMoreVibrate != oldWidget.enableLoadMoreVibrate ||
-        bottomHitBoundary != oldWidget.bottomHitBoundary;
+        bottomHitBoundary != oldWidget.bottomHitBoundary ||
+        enableSemanticsRefreshAction !=
+            oldWidget.enableSemanticsRefreshAction ||
+        enableSemanticsAnnouncements != oldWidget.enableSemanticsAnnouncements;
   }
 }

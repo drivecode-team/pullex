@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/refresh_physics.dart';
+import 'package:pullex/src/internal/refresh_semantics.dart';
 import 'package:pullex/src/internal/slivers.dart';
 
 /// Callback, fired when two-level refresh is opened or closed.
@@ -159,6 +160,15 @@ class PullexRefresh extends StatefulWidget {
   /// means [DragStartBehavior.start]. Ignored when [child] is a [Scrollable].
   final DragStartBehavior? dragStartBehavior;
 
+  /// The label of the screen reader "Refresh" action and of the list node
+  /// that carries it.
+  ///
+  /// Null or empty uses a built-in translation of "Refresh" in the app's
+  /// language, or English for a language [PullexLocalizations] does not
+  /// ship. Give each refresher its own label when a screen shows more than
+  /// one. Screen readers read it in the ambient [Directionality].
+  final String? semanticsRefreshActionLabel;
+
   /// Creates a PullexRefresh widget for common use cases.
   PullexRefresh({
     super.key,
@@ -180,6 +190,7 @@ class PullexRefresh extends StatefulWidget {
     this.physics,
     this.scrollDirection,
     this.scrollController,
+    this.semanticsRefreshActionLabel,
   }) : builder = null;
 
   /// Creates a PullexRefresh widget using a custom builder.
@@ -194,6 +205,7 @@ class PullexRefresh extends StatefulWidget {
     this.onRefresh,
     this.onLoading,
     this.onTwoLevel,
+    this.semanticsRefreshActionLabel,
   })  : header = null,
         footer = null,
         child = null,
@@ -553,11 +565,20 @@ class PullexRefreshState extends State<PullexRefresh> {
     if (configuration == null) {
       body = RefreshConfiguration(child: body!);
     }
-    return LayoutBuilder(
-      builder: (_, constraints) {
-        viewportExtent = constraints.biggest.height;
-        return body!;
-      },
+    return RefreshSemantics(
+      controller: widget.controller,
+      enablePullDown: widget.enablePullDown,
+      enablePullUp: widget.enablePullUp,
+      enableTwoLevel: widget.enableTwoLevel,
+      enableRefreshAction: configuration?.enableSemanticsRefreshAction ?? true,
+      enableAnnouncements: configuration?.enableSemanticsAnnouncements ?? true,
+      refreshActionLabel: widget.semanticsRefreshActionLabel,
+      child: LayoutBuilder(
+        builder: (_, constraints) {
+          viewportExtent = constraints.biggest.height;
+          return body!;
+        },
+      ),
     );
   }
 }

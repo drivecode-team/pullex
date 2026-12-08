@@ -4,10 +4,13 @@
 
 ### Added
 - `StretchHeader` and `StretchCircleHeader` accept a `key`.
+- Screen reader "Refresh" action on `PullexRefresh` in Android and iOS apps: TalkBack lists it in the actions menu, VoiceOver in the Actions rotor, and a screen reader double tap while the list itself has focus runs it too. It is offered while pull-down is enabled and the header is idle, is labelled in all 12 built-in languages, and refreshes without scrolling, so the reading position stays. Turn it off with `RefreshConfiguration.enableSemanticsRefreshAction`.
+- `PullexRefresh.semanticsRefreshActionLabel` names the action, for example when a screen shows more than one list.
 
 ### Changed
 - Minimum supported versions are now Dart 3.6 and Flutter 3.27.
 - Example app: header pickers use `SegmentedButton` instead of the deprecated `Radio` API; Android build updated to Gradle 8.14.
+- In Android and iOS apps the "Refresh" action adds a semantics node around the scroll view. App tests can notice it: whole-tree semantics comparisons see the new node, tap target guideline checks can fail for a refresher shorter than 48 px that does not touch the screen edges, and finders for the label "Refresh" see two matches while `MaterialHeader` refreshes. `RefreshConfiguration(enableSemanticsRefreshAction: false, enableSemanticsAnnouncements: false)` restores the semantics tree and these results of 1.0.x, apart from the footer.
 
 ### Fixed
 - Screen readers no longer offer a tap action on a footer without `onClick`; with `onClick` the footer is a button labelled with what it shows, in every load status. Taps on the footer behave as before.

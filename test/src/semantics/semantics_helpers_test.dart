@@ -16,19 +16,26 @@ Future<void> _pumpPlain(WidgetTester tester, Widget child) {
 
 /// Pumps a refresher under a `host` node; [between] wraps the refresher, so
 /// a test can put a node of its own between the two.
+///
+/// The refresher's own semantics are off, so its scroll view node sits
+/// directly below the nearest enclosing node.
 Future<void> _pumpRefresher(
   WidgetTester tester, {
   Widget Function(Widget refresher)? between,
 }) async {
   final RefreshController controller = RefreshController();
   addTearDown(controller.dispose);
-  final Widget refresher = PullexRefresh(
-    controller: controller,
-    header: const BaseHeader(),
-    child: ListView.builder(
-      itemCount: 30,
-      itemExtent: 50,
-      itemBuilder: (BuildContext context, int index) => Text('item $index'),
+  final Widget refresher = RefreshConfiguration(
+    enableSemanticsRefreshAction: false,
+    enableSemanticsAnnouncements: false,
+    child: PullexRefresh(
+      controller: controller,
+      header: const BaseHeader(),
+      child: ListView.builder(
+        itemCount: 30,
+        itemExtent: 50,
+        itemBuilder: (BuildContext context, int index) => Text('item $index'),
+      ),
     ),
   );
   await _pumpPlain(
