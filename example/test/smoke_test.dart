@@ -86,6 +86,21 @@ void main() {
     }
   });
 
+  testWidgets('haptics switches reach the demo screens', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.text('Refresh haptics'));
+    await tester.tap(find.text('Load-more haptics'));
+    await tester.pump();
+    await tester.tap(find.text('Load More Base Header Example'));
+    await tester.pump();
+    await _pumpFor(tester, const Duration(seconds: 1));
+
+    final configuration =
+        RefreshConfiguration.of(tester.element(find.byType(PullexRefresh)));
+    expect(configuration?.enableRefreshVibrate, isTrue);
+    expect(configuration?.enableLoadMoreVibrate, isTrue);
+  });
+
   group('demo screen', () {
     for (final title in _demoTitles) {
       testWidgets(
