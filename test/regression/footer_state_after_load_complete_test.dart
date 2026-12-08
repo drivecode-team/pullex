@@ -59,11 +59,16 @@ Future<RefreshHarness> pumpFooter(
   WidgetTester tester,
   LoadStyle loadStyle, {
   OuterBuilder? outerBuilder,
+  VoidCallback? onClick,
 }) {
   return pumpRefresher(
     tester,
     header: const BaseHeader(),
-    footer: BaseFooter(loadStyle: loadStyle, outerBuilder: outerBuilder),
+    footer: BaseFooter(
+      loadStyle: loadStyle,
+      outerBuilder: outerBuilder,
+      onClick: onClick,
+    ),
     enablePullUp: true,
   );
 }
@@ -232,11 +237,14 @@ void main() {
     );
 
     testWidgets(
-      'with LoadStyle.showWhenLoading the tappable footer keeps a label while '
-      'it collapses',
+      'with LoadStyle.showWhenLoading and onClick the footer button keeps a '
+      'label while it collapses',
       (WidgetTester tester) async {
-        final RefreshHarness harness =
-            await pumpFooter(tester, LoadStyle.showWhenLoading);
+        final RefreshHarness harness = await pumpFooter(
+          tester,
+          LoadStyle.showWhenLoading,
+          onClick: () {},
+        );
         await startLoadingByFling(tester, harness);
         await finishLoad(tester, harness);
 
@@ -261,13 +269,16 @@ void main() {
     );
 
     testWidgets(
-      'with LoadStyle.showWhenLoading the collapsing footer is announced as '
-      'the tappable idle prompt',
+      'with LoadStyle.showWhenLoading and onClick the collapsing footer is '
+      'announced as the idle prompt button',
       (WidgetTester tester) async {
         final SemanticsHandle semantics = tester.ensureSemantics();
         try {
-          final RefreshHarness harness =
-              await pumpFooter(tester, LoadStyle.showWhenLoading);
+          final RefreshHarness harness = await pumpFooter(
+            tester,
+            LoadStyle.showWhenLoading,
+            onClick: () {},
+          );
           await startLoadingByFling(tester, harness);
           await finishLoad(tester, harness);
 
@@ -284,7 +295,11 @@ void main() {
 
           expect(
             tester.getSemantics(footerIdleText()),
-            matchesSemantics(label: idlePrompt, hasTapAction: true),
+            matchesSemantics(
+              label: idlePrompt,
+              isButton: true,
+              hasTapAction: true,
+            ),
           );
 
           await pumpFor(tester, kBaseFooterCompleteDuration * 2);

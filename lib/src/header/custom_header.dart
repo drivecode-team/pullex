@@ -117,6 +117,23 @@ class _CustomHeaderState extends RefreshIndicatorState<CustomHeader> {
 /// A custom Indicator for footer.
 /// Usage is similar to [CustomHeader].
 ///
+/// With [LoadIndicator.onClick] set, screen readers present the footer as a
+/// button labelled with what [builder] returns; widgets in it with semantics
+/// of their own, such as buttons, stay separate items. Keep some of the
+/// content outside such widgets, otherwise the footer button has no label.
+/// The package adds no label of its own, so label content without text, for
+/// example an icon with [Icon.semanticLabel]:
+///
+/// ```dart
+/// CustomFooter(
+///   onClick: () => controller.requestLoading(),
+///   builder: (context, mode) => const SizedBox(
+///     height: 60,
+///     child: Icon(Icons.expand_more, semanticLabel: 'Load more'),
+///   ),
+/// )
+/// ```
+///
 /// See also:
 /// - [CustomHeader], a custom Indicator for header.
 class CustomFooter extends LoadIndicator {

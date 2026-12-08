@@ -313,34 +313,66 @@ void main() {
 
   group('BaseFooter', () {
     group('semantics', () {
-      testWidgets(
-        'a failed footer is announced as a tappable "Load failed"',
-        (WidgetTester tester) async {
-          final SemanticsHandle semantics = tester.ensureSemantics();
-          try {
-            final RefreshHarness harness = await pumpRefresher(
-              tester,
-              header: const BaseHeader(),
-              footer: const BaseFooter(),
-              enablePullUp: true,
-            );
-            await flingToEnd(tester);
-            expect(harness.footerStatus, LoadStatus.loading,
-                reason: harness.describe());
-            await completeLoad(harness, to: LoadStatus.failed);
-            harness.position.jumpTo(harness.position.maxScrollExtent);
-            await tester.pump();
-            expect(visibleFooterExtent(tester), greaterThan(0),
-                reason: 'the footer must be on screen, otherwise this test '
-                    'checks nothing');
+      Future<void> expectFailedFooterSemantics(
+        WidgetTester tester, {
+        required BaseFooter footer,
+        required Matcher matcher,
+      }) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        try {
+          final RefreshHarness harness = await pumpRefresher(
+            tester,
+            header: const BaseHeader(),
+            footer: footer,
+            enablePullUp: true,
+          );
+          await flingToEnd(tester);
+          expect(harness.footerStatus, LoadStatus.loading,
+              reason: harness.describe());
+          await completeLoad(harness, to: LoadStatus.failed);
+          harness.position.jumpTo(harness.position.maxScrollExtent);
+          await tester.pump();
+          expect(visibleFooterExtent(tester), greaterThan(0),
+              reason: 'the footer must be on screen, otherwise this test '
+                  'checks nothing');
 
-            expect(
-              tester.getSemantics(inFooter(find.text('Load failed'))),
-              matchesSemantics(label: 'Load failed', hasTapAction: true),
-            );
-          } finally {
-            semantics.dispose();
-          }
+          expect(
+            tester.getSemantics(inFooter(find.text('Load failed'))),
+            matcher,
+          );
+        } finally {
+          semantics.dispose();
+        }
+      }
+
+      testWidgets(
+        'a failed footer with onClick is announced as a "Load failed" button',
+        (WidgetTester tester) async {
+          await expectFailedFooterSemantics(
+            tester,
+            footer: BaseFooter(onClick: () {}),
+            matcher: matchesSemantics(
+              label: 'Load failed',
+              isButton: true,
+              hasTapAction: true,
+            ),
+          );
+        },
+        variant: bothPlatforms,
+      );
+
+      testWidgets(
+        'a failed footer without onClick is announced as "Load failed" with '
+        'no tap action',
+        (WidgetTester tester) async {
+          await expectFailedFooterSemantics(
+            tester,
+            footer: const BaseFooter(),
+            matcher: matchesSemantics(
+              label: 'Load failed',
+              hasTapAction: false,
+            ),
+          );
         },
         variant: bothPlatforms,
       );

@@ -10,6 +10,7 @@
 - Example app: header pickers use `SegmentedButton` instead of the deprecated `Radio` API; Android build updated to Gradle 8.14.
 
 ### Fixed
+- Screen readers no longer offer a tap action on a footer without `onClick`; with `onClick` the footer is a button labelled with what it shows, in every load status. Taps on the footer behave as before.
 - `BaseFooter` with `LoadStyle.showWhenLoading` or `LoadStyle.hideAlways` no longer flashes the "Pull up to load more" prompt and icon while it collapses after `loadComplete()`. Custom footers still receive `LoadStatus.idle` at that moment.
 - `MaterialHeader`, the default header on Android, no longer throws under `CupertinoApp` or `WidgetsApp`; without `MaterialLocalizations` its semantics label falls back to "Refresh".
 - `WaterDropHeader`'s completed and failed rows no longer overflow at large text scales; the text shrinks only when it does not fit.

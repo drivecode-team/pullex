@@ -77,7 +77,18 @@ abstract class LoadIndicator extends StatefulWidget {
   /// Each footer chooses its own default.
   final double height;
 
-  /// Called when the user taps the footer.
+  /// Called when the user taps the footer, whatever its status.
+  ///
+  /// When it is set, screen readers present the footer as a button labelled
+  /// with what the footer shows; without it the footer offers no tap action.
+  /// Widgets in the footer with semantics of their own, such as buttons, stay
+  /// separate items. The package adds no label of its own, so give content
+  /// without text a label, for example with [Icon.semanticLabel].
+  ///
+  /// In statuses where a tap should do nothing, such as [LoadStatus.noMore],
+  /// rebuild the footer with `onClick: null`: a tap then does nothing, screen
+  /// readers find neither a button nor a tap action, and the footer content
+  /// is not re-created.
   final VoidCallback? onClick;
 
   const LoadIndicator(
@@ -705,16 +716,28 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
             _isHide = cons.biggest.height == 0.0;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // Screen readers get the tap from the Semantics below, and only
+              // when there is an onClick to run. Toggling
+              // excludeFromSemantics instead would re-create the content
+              // whenever onClick appears or goes.
+              excludeFromSemantics: true,
               onTap: () {
                 if (widget.onClick != null) {
                   widget.onClick!();
                 }
               },
-              child: buildContent(context, mode),
+              child: Semantics(
+                container: widget.onClick != null,
+                button: widget.onClick != null ? true : null,
+                onTap: widget.onClick != null ? _handleSemanticsTap : null,
+                child: buildContent(context, mode),
+              ),
             );
           },
         ));
   }
+
+  void _handleSemanticsTap() => widget.onClick?.call();
 }
 
 /// The behavior [RefreshIndicatorState] and [LoadIndicatorState] share:
