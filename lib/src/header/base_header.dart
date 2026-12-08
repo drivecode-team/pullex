@@ -12,48 +12,135 @@ import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/theme_bridge.dart';
 import 'package:pullex/pullex.dart';
 
-/// direction that icon should place to the text
-enum IconPosition { left, right, top, bottom }
+/// Where the icon of a [BaseHeader] or [BaseFooter] sits relative to its
+/// text.
+enum IconPosition {
+  /// The icon is to the left of the text.
+  left,
 
-/// wrap child in outside,mostly use in add background color and padding
+  /// The icon is to the right of the text.
+  right,
+
+  /// The icon is above the text.
+  top,
+
+  /// The icon is below the text.
+  bottom,
+}
+
+/// Wraps the icon and text of a [BaseHeader] or [BaseFooter], for example
+/// to give them a background or padding.
 typedef OuterBuilder = Widget Function(Widget child);
 
-///the most common indicator,combine with a text and a icon
+/// A header that shows an icon and a text for each status.
 ///
 /// See also:
 ///
-/// [BaseFooter]
+/// * [BaseFooter], the matching footer.
 class BaseHeader extends RefreshIndicator {
-  /// a builder for re wrap child,If you need to change the boxExtent or background,padding etc.you need outerBuilder to reWrap child
-  /// example:
+  /// Wraps the icon and text instead of the default box that centers them
+  /// in [height].
+  ///
+  /// Use it to change the size, background or padding of the header:
+  ///
   /// ```dart
-  /// outerBuilder:(child){
-  ///    return Container(
-  ///       color:Colors.red,
-  ///       child:child
-  ///    );
-  /// }
-  /// ````
-  /// In this example,it will help to add backgroundColor in indicator
+  /// outerBuilder: (child) {
+  ///   return Container(color: Colors.red, child: child);
+  /// },
+  /// ```
   final OuterBuilder? outerBuilder;
-  final String? releaseText,
-      idleText,
-      refreshingText,
-      completeText,
-      failedText,
-      canTwoLevelText;
-  final Widget? releaseIcon,
-      idleIcon,
-      refreshingIcon,
-      completeIcon,
-      failedIcon,
-      canTwoLevelIcon,
-      twoLevelView;
 
-  /// icon and text middle margin
+  /// The text shown while releasing would start a refresh
+  /// ([RefreshStatus.canRefresh]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? releaseText;
+
+  /// The text shown at rest and while pulling short of the trigger
+  /// ([RefreshStatus.idle]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? idleText;
+
+  /// The text shown while refreshing ([RefreshStatus.refreshing]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? refreshingText;
+
+  /// The text shown after a successful refresh ([RefreshStatus.completed]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? completeText;
+
+  /// The text shown after a failed refresh ([RefreshStatus.failed]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? failedText;
+
+  /// The text shown while releasing would open the second floor
+  /// ([RefreshStatus.canTwoLevel]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? canTwoLevelText;
+
+  /// The icon shown while releasing would start a refresh
+  /// ([RefreshStatus.canRefresh]).
+  ///
+  /// Defaults to a grey refresh icon.
+  final Widget? releaseIcon;
+
+  /// The icon shown at rest and while pulling short of the trigger
+  /// ([RefreshStatus.idle]).
+  ///
+  /// Defaults to a grey downward arrow.
+  final Widget? idleIcon;
+
+  /// The icon shown while refreshing ([RefreshStatus.refreshing]).
+  ///
+  /// Defaults to a Cupertino spinner on iOS and a Material one elsewhere.
+  final Widget? refreshingIcon;
+
+  /// The icon shown after a successful refresh ([RefreshStatus.completed]).
+  ///
+  /// Defaults to a grey check mark.
+  final Widget? completeIcon;
+
+  /// The icon shown after a failed refresh ([RefreshStatus.failed]).
+  ///
+  /// Defaults to a grey error icon.
+  final Widget? failedIcon;
+
+  /// The icon shown while releasing would open the second floor
+  /// ([RefreshStatus.canTwoLevel]).
+  ///
+  /// Defaults to no icon.
+  final Widget? canTwoLevelIcon;
+
+  /// The widget shown in place of the icon while the second floor opens, is
+  /// open or closes.
+  ///
+  /// Defaults to nothing.
+  final Widget? twoLevelView;
+
+  /// The gap between the icon and the text, in logical pixels.
+  ///
+  /// Defaults to 15.
   final double spacing;
+
+  /// Where the icon sits relative to the text.
+  ///
+  /// Defaults to [IconPosition.left].
   final IconPosition iconPos;
 
+  /// The style of the status text.
+  ///
+  /// Defaults to grey.
   final TextStyle textStyle;
 
   const BaseHeader({
@@ -166,34 +253,100 @@ class _BaseHeaderState extends RefreshIndicatorState<BaseHeader> {
   }
 }
 
-///the most common indicator,combine with a text and a icon
+/// A footer that shows an icon and a text for each status.
 ///
+/// See also:
+///
+/// * [BaseHeader], the matching header.
 class BaseFooter extends LoadIndicator {
-  final String? idleText, loadingText, noDataText, failedText, canLoadingText;
+  /// The text shown at rest ([LoadStatus.idle]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? idleText;
 
-  /// a builder for re wrap child,If you need to change the boxExtent or background,padding etc.you need outerBuilder to reWrap child
-  /// example:
+  /// The text shown while loading ([LoadStatus.loading]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? loadingText;
+
+  /// The text shown when there is no more data ([LoadStatus.noMore]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? noDataText;
+
+  /// The text shown after a failed load ([LoadStatus.failed]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? failedText;
+
+  /// The text shown while releasing would start a load
+  /// ([LoadStatus.canLoading]).
+  ///
+  /// Defaults to the [PullexLocalizations] text for the current locale, or
+  /// English without them.
+  final String? canLoadingText;
+
+  /// Wraps the icon and text instead of the default box that centers them
+  /// in [height].
+  ///
+  /// Use it to change the size, background or padding of the footer:
+  ///
   /// ```dart
-  /// outerBuilder:(child){
-  ///    return Container(
-  ///       color:Colors.red,
-  ///       child:child
-  ///    );
-  /// }
-  /// ````
-  /// In this example,it will help to add backgroundColor in indicator
+  /// outerBuilder: (child) {
+  ///   return Container(color: Colors.red, child: child);
+  /// },
+  /// ```
   final OuterBuilder? outerBuilder;
 
-  final Widget? idleIcon, loadingIcon, noMoreIcon, failedIcon, canLoadingIcon;
+  /// The icon shown at rest ([LoadStatus.idle]).
+  ///
+  /// Defaults to a grey upward arrow.
+  final Widget? idleIcon;
 
-  /// icon and text middle margin
+  /// The icon shown while loading ([LoadStatus.loading]).
+  ///
+  /// Defaults to a Cupertino spinner on iOS and a Material one elsewhere.
+  final Widget? loadingIcon;
+
+  /// The icon shown when there is no more data ([LoadStatus.noMore]).
+  ///
+  /// Defaults to no icon.
+  final Widget? noMoreIcon;
+
+  /// The icon shown after a failed load ([LoadStatus.failed]).
+  ///
+  /// Defaults to a grey error icon.
+  final Widget? failedIcon;
+
+  /// The icon shown while releasing would start a load
+  /// ([LoadStatus.canLoading]).
+  ///
+  /// Defaults to a grey autorenew icon.
+  final Widget? canLoadingIcon;
+
+  /// The gap between the icon and the text, in logical pixels.
+  ///
+  /// Defaults to 15.
   final double spacing;
 
+  /// Where the icon sits relative to the text.
+  ///
+  /// Defaults to [IconPosition.left].
   final IconPosition iconPos;
 
+  /// The style of the status text.
+  ///
+  /// Defaults to grey.
   final TextStyle textStyle;
 
-  /// notice that ,this attrs only works for LoadStyle.ShowWhenLoading
+  /// How long the footer stays open after a load ends before it collapses.
+  ///
+  /// Only a footer with [LoadStyle.showWhenLoading] collapses. Defaults to
+  /// 300 milliseconds.
   final Duration completeDuration;
 
   const BaseFooter({

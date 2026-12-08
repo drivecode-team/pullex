@@ -11,15 +11,13 @@ import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
 
-// ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
-// ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
-// ignore_for_file: DEPRECATED_MEMBER_USE
-
-/// Controller for managing header and footer state.
-/// Provides methods to trigger refresh, loading and two-level interactions.
+/// Controls the header and footer of a [PullexRefresh].
+///
+/// The app reports the outcome of a refresh or a load through it, and can
+/// also start a refresh, a load or the second floor from code.
 ///
 /// See also:
-/// * [PullexRefresh] — a widget to easily integrate pull-to-refresh and load-more functionality.
+/// * [PullexRefresh], which adds the header and footer to a scroll view.
 class RefreshController {
   // The latest requestRefresh and requestLoading still scrolling on each
   // refresher, so a request that lost its refresher to a controller swap
@@ -121,6 +119,9 @@ class RefreshController {
 
   void _listenScrollEnd() {
     if (position != null && position!.outOfRange) {
+      // Only the running activity can start the spring-back, and
+      // ScrollPosition exposes it only to its subclasses.
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       position?.activity?.applyNewDimensions();
     }
   }
@@ -187,9 +188,7 @@ class RefreshController {
         mode.value = RefreshStatus.refreshing;
       } else {
         mode.setValueWithNoNotify(RefreshStatus.refreshing);
-        if (indicatorElement.state.mounted) {
-          (indicatorElement.state as RefreshIndicatorState).setState(() {});
-        }
+        (indicatorElement.state as RefreshIndicatorState).update();
       }
     });
   }
@@ -278,9 +277,7 @@ class RefreshController {
         mode.value = LoadStatus.loading;
       } else {
         mode.setValueWithNoNotify(LoadStatus.loading);
-        if (indicatorElement.state.mounted) {
-          (indicatorElement.state as LoadIndicatorState).setState(() {});
-        }
+        (indicatorElement.state as LoadIndicatorState).update();
       }
     });
   }

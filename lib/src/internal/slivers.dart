@@ -12,7 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:pullex/pullex.dart';
 
-///  Render header sliver widget
+/// The sliver that lays out a refresh header before the content.
 class SliverRefresh extends SingleChildRenderObjectWidget {
   const SliverRefresh({
     super.key,
@@ -27,15 +27,15 @@ class SliverRefresh extends SingleChildRenderObjectWidget {
   /// resting state when in the refreshing mode.
   final double refreshIndicatorLayoutExtent;
 
-  /// _RenderSliverRefresh will paint the child in the available
-  /// space either way but this instructs the _RenderSliverRefresh
-  /// on whether to also occupy any layoutExtent space or not.
+  /// Whether the header also takes [refreshIndicatorLayoutExtent] of layout
+  /// space; it is painted in the available space either way.
   final bool floating;
 
-  /// header indicator display style
+  /// How the header is placed relative to the content.
   final RefreshStyle? refreshStyle;
 
-  /// headerOffset	Head indicator layout deviation Y coordinates, mostly for FrontStyle
+  /// The vertical offset, in logical pixels, at which the header is painted,
+  /// from `RefreshIndicator.offset`.
   final double? paintOffsetY;
 
   @override
@@ -91,9 +91,11 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   double get refreshIndicatorLayoutExtent => _refreshIndicatorExtent;
   double _refreshIndicatorExtent;
   double? paintOffsetY;
-  // need to trigger shouldAceppty user offset ,else it will not limit scroll when enter twolevel or exit
-  // also it will crash if you call applyNewDimession when the state change
-  // I don't know why flutter limit it, no choice
+  // Whether the next layout restarts the running scroll activity, so the new
+  // extent and the physics limits apply to it. SliverRefresh rewrites it on
+  // every update from the status alone (idle, twoLevelOpening or
+  // twoLeveling), replacing the request hasLayoutExtent makes when the header
+  // stops floating.
   bool _updateFlag = false;
 
   set refreshIndicatorLayoutExtent(double value) {
@@ -179,17 +181,16 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   @override
   void performLayout() {
     if (_updateFlag) {
-      // ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
-      // ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
+      // ScrollPosition exposes the running activity only to its subclasses.
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       Scrollable.of(context).position.activity!.applyNewDimensions();
       _updateFlag = false;
     }
-    // The new layout extent this sliver should now have.
     final double layoutExtent =
         (_hasLayoutExtent ? 1.0 : 0.0) * _refreshIndicatorExtent;
-    // If the new layoutExtent instructive changed, the SliverGeometry's
-    // layoutExtent will take that value (on the next performLayout run). Shift
-    // the scroll offset first so it doesn't make the scroll position suddenly jump.
+    // When the layout extent changes, the scroll offset is corrected first so
+    // the content does not jump; the geometry takes the new extent on the
+    // next layout.
     if (refreshStyle != RefreshStyle.front) {
       if (layoutExtent != layoutExtentOffsetCompensation) {
         geometry = SliverGeometry(
@@ -302,17 +303,19 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   }
 }
 
-/// Render footer sliver widget
+/// The sliver that lays out a load footer after the content.
 class SliverLoading extends SingleChildRenderObjectWidget {
-  /// when not full one page,whether it should be hide and disable loading
+  /// Whether the footer is hidden, and cannot load, while the content does
+  /// not fill the viewport and the status is not [LoadStatus.noMore].
   final bool? hideWhenNotFull;
   final bool? floating;
 
-  /// load state
+  /// The status of the footer.
   final LoadStatus? mode;
   final double? layoutExtent;
 
-  /// when not full one page,whether it should follow content
+  /// Whether a footer below content that does not fill the viewport sits
+  /// right after the content instead of at the end of the viewport.
   final bool? shouldFollowContent;
 
   SliverLoading({
@@ -385,25 +388,25 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
     markNeedsLayout();
   }
 
-  bool _computeIfFull(SliverConstraints cons) {
+  bool _computeIfFull(SliverConstraints constraints) {
     final RenderViewportBase<ContainerParentDataMixin<RenderSliver>> viewport =
         parent as RenderViewportBase<ContainerParentDataMixin<RenderSliver>>;
-    RenderSliver? sliverP = viewport.firstChild;
-    double totalScrollExtent = cons.precedingScrollExtent;
-    while (sliverP != this) {
-      if (sliverP is RenderSliverRefresh) {
-        totalScrollExtent -= sliverP.geometry!.scrollExtent;
+    RenderSliver? sliver = viewport.firstChild;
+    double totalScrollExtent = constraints.precedingScrollExtent;
+    while (sliver != this) {
+      if (sliver is RenderSliverRefresh) {
+        totalScrollExtent -= sliver.geometry!.scrollExtent;
         break;
       }
-      sliverP = viewport.childAfter(sliverP!);
+      sliver = viewport.childAfter(sliver!);
     }
-    // consider about footer layoutExtent,it should be subtracted it's height
-    return totalScrollExtent > cons.viewportMainAxisExtent;
+    return totalScrollExtent > constraints.viewportMainAxisExtent;
   }
 
-  //  many sitiuation: 1. reverse 2. not reverse
-  // 3. follow content 4. unfollow content
-  //5. not full 6. full
+  /// The paint origin of the footer: right after the content when [follow]
+  /// is true, otherwise at the end of the viewport.
+  ///
+  /// On a [reverse] axis [layoutExtent] is added.
   double? computePaintOrigin(double? layoutExtent, bool reverse, bool follow) {
     if (follow) {
       if (reverse) {
@@ -479,19 +482,16 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
     assert(paintedChildSize.isFinite);
     assert(paintedChildSize >= 0.0);
     if (active) {
-      // consider reverse loading and HideAlways==loadStyle
       geometry = SliverGeometry(
         scrollExtent: !_hasLayoutExtent! || !_computeIfFull(constraints)
             ? 0
             : layoutExtent ?? 0.0,
         paintExtent: paintedChildSize,
-        // this need to fix later
         paintOrigin: computePaintOrigin(
             !_hasLayoutExtent! || !_computeIfFull(constraints)
                 ? layoutExtent
                 : 0.0,
-            constraints.axisDirection == AxisDirection.up ||
-                constraints.axisDirection == AxisDirection.left,
+            axisDirectionIsReversed(constraints.axisDirection),
             _computeIfFull(constraints) || shouldFollowContent!)!,
         cacheExtent: cacheExtent,
         maxPaintExtent: childExtent,
@@ -506,6 +506,7 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
   }
 }
 
+/// The sliver that holds a [PullexRefresh.child] that is not a scroll view.
 class SliverRefreshBody extends SingleChildRenderObjectWidget {
   /// Creates a sliver that contains a single box widget.
   const SliverRefreshBody({

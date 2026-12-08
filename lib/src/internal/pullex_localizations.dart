@@ -102,12 +102,14 @@ import 'package:flutter/widgets.dart';
 ///   ],
 /// );
 /// ```
-
 class PullexLocalizations {
+  /// The locale whose strings this object provides.
   final Locale locale;
 
+  /// Creates the strings for [locale].
   PullexLocalizations(this.locale);
 
+  /// The translations, keyed by language code.
   Map<String, RefreshString> values = {
     'en': EnRefreshString(),
     'zh': ChRefreshString(),
@@ -123,6 +125,8 @@ class PullexLocalizations {
     'ko': KrRefreshString(),
   };
 
+  /// The strings for the language of [locale], or English when that language
+  /// has no translation.
   RefreshString? get currentLocalization {
     if (values.containsKey(locale.languageCode)) {
       return values[locale.languageCode];
@@ -130,16 +134,24 @@ class PullexLocalizations {
     return values["en"];
   }
 
+  /// The delegate that loads [PullexLocalizations] for the supported
+  /// languages.
   static const RefreshLocalizationsDelegate delegate =
       RefreshLocalizationsDelegate();
 
+  /// The [PullexLocalizations] of the closest [Localizations] above
+  /// [context], or null when none of its delegates loaded them.
   static PullexLocalizations? of(BuildContext context) {
     return Localizations.of(context, PullexLocalizations);
   }
 }
 
+/// The [LocalizationsDelegate] for [PullexLocalizations].
+///
+/// Use the [PullexLocalizations.delegate] constant.
 class RefreshLocalizationsDelegate
     extends LocalizationsDelegate<PullexLocalizations> {
+  /// Creates the delegate.
   const RefreshLocalizationsDelegate();
 
   /// Whether pullex has a translation for the language of [locale].
@@ -176,39 +188,46 @@ class RefreshLocalizationsDelegate
   }
 }
 
-/// interface implements different language
+/// The texts of the built-in headers and footers in one language.
+///
+/// Each translation implements it; [PullexLocalizations] describes how to
+/// add one.
 abstract mixin class RefreshString {
-  /// pull down refresh idle text
+  /// The header text at rest and while pulling short of the trigger
+  /// ([RefreshStatus.idle]).
   String? idleRefreshText;
 
-  ///  tips user to release gesture to refresh at time
+  /// The header text while releasing would start a refresh
+  /// ([RefreshStatus.canRefresh]).
   String? canRefreshText;
 
-  /// refreshing state text
+  /// The header text while refreshing ([RefreshStatus.refreshing]).
   String? refreshingText;
 
-  /// refresh completed text
+  /// The header text after a successful refresh ([RefreshStatus.completed]).
   String? refreshCompleteText;
 
-  /// refresh failed text
+  /// The header text after a failed refresh ([RefreshStatus.failed]).
   String? refreshFailedText;
 
-  /// enable open twoLevel and tips user to release gesture to enter two level
+  /// The header text while releasing would open the second floor
+  /// ([RefreshStatus.canTwoLevel]).
   String? canTwoLevelText;
 
-  /// pull down load idle text
+  /// The footer text at rest ([LoadStatus.idle]).
   String? idleLoadingText;
 
-  /// tips user to release gesture to load more at time
+  /// The footer text while releasing would start a load
+  /// ([LoadStatus.canLoading]).
   String? canLoadingText;
 
-  /// loading state text
+  /// The footer text while loading ([LoadStatus.loading]).
   String? loadingText;
 
-  /// load failed text
+  /// The footer text after a failed load ([LoadStatus.failed]).
   String? loadFailedText;
 
-  /// no more data text
+  /// The footer text when there is no more data ([LoadStatus.noMore]).
   String? noMoreText;
 }
 
@@ -320,7 +339,7 @@ mixin class FrRefreshString implements RefreshString {
   String? refreshingText = "Rafraîchissement…";
 }
 
-// Ukrainian
+/// Ukrainian
 mixin class UkRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Відпустіть, щоб завантажити більше";
@@ -572,7 +591,7 @@ mixin class SvRefreshString implements RefreshString {
   String? refreshingText = "Uppdaterar…";
 }
 
-// Portuguese - Brazil
+/// Brazilian Portuguese
 mixin class PtRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Solte para carregar mais";

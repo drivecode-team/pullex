@@ -14,9 +14,6 @@ import 'dart:math' as math;
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/slivers.dart';
 
-// ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
-// ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
-
 /// Scroll physics that let the viewport overscroll its edges so the refresh
 /// header and load footer can be pulled into view.
 ///
@@ -36,7 +33,7 @@ import 'package:pullex/src/internal/slivers.dart';
 ///   behave in a subtree.
 // ScrollPhysics is @immutable, but viewportRender caches the viewport lookup
 // so it runs once per physics instance instead of on every scroll update.
-// ignore: MUST_BE_IMMUTABLE
+// ignore: must_be_immutable
 class RefreshPhysics extends ScrollPhysics {
   /// How far, in logical pixels, the content can move past the header
   /// ([maxOverScrollExtent]) or past the end of the content and the footer
@@ -151,10 +148,10 @@ class RefreshPhysics extends ScrollPhysics {
     return true;
   }
 
-  //  It seem that it was odd to do so,but I have no choose to do this for updating the state value(enablePullDown and enablePullUp),
-  // in Scrollable.dart _shouldUpdatePosition method,it use physics.runtimeType to check if the two physics is the same,this
-  // will lead to whether the newPhysics should replace oldPhysics,If flutter can provide a method such as "shouldUpdate",
-  // It can work perfectly.
+  // Scrollable replaces its physics and scroll position only when the
+  // runtimeType of a physics in the chain changes, and offers no other hook.
+  // Alternating the reported type lets PullexRefresh force that replacement
+  // when its controller or the RefreshConfiguration changes.
   @override
   Type get runtimeType {
     if (updateFlag == 0) {
@@ -286,17 +283,18 @@ class RefreshPhysics extends ScrollPhysics {
     final double bottomBoundary =
         position.maxScrollExtent + maxUnderScrollExtent! + bottomExtra!;
 
+    // ScrollMetrics does not tell a drag from a fling; only the activity,
+    // which ScrollPosition exposes only to its subclasses, does.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     if (scrollPosition.activity is BallisticScrollActivity) {
       if (topHitBoundary != double.infinity) {
         if (value < -topHitBoundary! && -topHitBoundary! <= position.pixels) {
-          // hit top edge
           return value + topHitBoundary!;
         }
       }
       if (bottomHitBoundary != double.infinity) {
         if (position.pixels < bottomHitBoundary! + position.maxScrollExtent &&
             bottomHitBoundary! + position.maxScrollExtent < value) {
-          // hit bottom edge
           return value - bottomHitBoundary! - position.maxScrollExtent;
         }
       }
@@ -304,28 +302,28 @@ class RefreshPhysics extends ScrollPhysics {
     if (maxOverScrollExtent != double.infinity &&
         value < topBoundary &&
         topBoundary < position.pixels) {
-      // hit top edge
       return value - topBoundary;
     }
     if (maxUnderScrollExtent != double.infinity &&
         position.pixels < bottomBoundary &&
         bottomBoundary < value) {
-      // hit bottom edge
       return value - bottomBoundary;
     }
 
-    // check user is dragging,it is import,some devices may not bounce with different frame and time,bouncing return the different velocity
+    // A position already past a boundary is held there only while the user
+    // drags; a fling or a spring-back is left to bounce. Velocities depend on
+    // the device's frame timing, so the activity, not the velocity, tells
+    // them apart.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     if (scrollPosition.activity is DragScrollActivity) {
       if (maxOverScrollExtent != double.infinity &&
           value < position.pixels &&
           position.pixels <= topBoundary) {
-        // underscroll
         return value - position.pixels;
       }
       if (maxUnderScrollExtent != double.infinity &&
           bottomBoundary <= position.pixels &&
           position.pixels < value) {
-        // overscroll
         return value - position.pixels;
       }
     }

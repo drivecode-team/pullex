@@ -15,10 +15,6 @@ import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/refresh_physics.dart';
 import 'package:pullex/src/internal/slivers.dart';
 
-// ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
-// ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
-// ignore_for_file: DEPRECATED_MEMBER_USE
-
 /// Callback, fired when two-level refresh is opened or closed.
 typedef OnTwoLevel = void Function(bool isOpen);
 
@@ -109,14 +105,58 @@ class PullexRefresh extends StatefulWidget {
   /// Builder for advanced use cases requiring full control of slivers.
   final RefresherBuilder? builder;
 
-  /// ScrollView configuration for non-ScrollView child.
+  /// The scroll direction of the scroll view built around [child].
+  ///
+  /// When [child] is a [ScrollView], null keeps its own value; otherwise null
+  /// means [Axis.vertical]. Ignored when [child] is a [Scrollable].
   final Axis? scrollDirection;
+
+  /// Whether the scroll view built around [child] scrolls against the
+  /// reading direction.
+  ///
+  /// When [child] is a [ScrollView], null keeps its own value; otherwise null
+  /// means false. Ignored when [child] is a [Scrollable].
   final bool? reverse;
+
+  /// The controller of the scroll view built around [child].
+  ///
+  /// When [child] is a [ScrollView], null keeps its own controller. Ignored
+  /// when [child] is a [Scrollable].
   final ScrollController? scrollController;
+
+  /// Whether the scroll view built around [child] is the primary scroll view
+  /// associated with the parent [PrimaryScrollController].
+  ///
+  /// When [child] is a [ScrollView], null keeps its own value. Ignored when
+  /// [child] is a [Scrollable].
   final bool? primary;
+
+  /// The physics of the scroll view built around [child], wrapped in the
+  /// refresh physics.
+  ///
+  /// When [child] is a [ScrollView], null keeps its own physics; otherwise
+  /// null means [AlwaysScrollableScrollPhysics]. Ignored when [child] is a
+  /// [Scrollable].
   final ScrollPhysics? physics;
+
+  /// The cache extent of the scroll view built around [child].
+  ///
+  /// When [child] is a [ScrollView], null keeps its own value. Ignored when
+  /// [child] is a [Scrollable].
   final double? cacheExtent;
+
+  /// The number of children that contribute semantic information in the
+  /// scroll view built around [child].
+  ///
+  /// When [child] is a [ScrollView], null keeps its own value. Ignored when
+  /// [child] is a [Scrollable].
   final int? semanticChildCount;
+
+  /// How drag start behavior is handled by the scroll view built around
+  /// [child].
+  ///
+  /// When [child] is a [ScrollView], null keeps its own value; otherwise null
+  /// means [DragStartBehavior.start]. Ignored when [child] is a [Scrollable].
   final DragStartBehavior? dragStartBehavior;
 
   /// Creates a PullexRefresh widget for common use cases.
@@ -194,13 +234,16 @@ class PullexRefreshState extends State<PullexRefresh> {
 
   final LoadIndicator defaultFooter = BaseFooter();
 
-  //build slivers from child Widget
   List<Widget>? _buildSliversByChild(BuildContext context, Widget? child,
       RefreshConfiguration? configuration) {
     List<Widget>? slivers;
     if (child is ScrollView) {
       if (child is BoxScrollView) {
-        //avoid system inject padding when own indicator top or bottom
+        // BoxScrollView.buildSlivers pads a list that has no padding with the
+        // MediaQuery insets, which would move the header away from the edge,
+        // so only an explicit padding is applied. ScrollView offers no public
+        // way to get its slivers.
+        // ignore: invalid_use_of_protected_member
         Widget sliver = child.buildChildLayout(context);
         if (child.padding != null) {
           slivers = [SliverPadding(sliver: sliver, padding: child.padding!)];
@@ -208,6 +251,8 @@ class PullexRefreshState extends State<PullexRefresh> {
           slivers = [sliver];
         }
       } else {
+        // Same reason as buildChildLayout above.
+        // ignore: invalid_use_of_protected_member
         slivers = List.from(child.buildSlivers(context), growable: true);
       }
     } else if (child is! Scrollable) {
@@ -326,13 +371,11 @@ class PullexRefreshState extends State<PullexRefresh> {
                 (isBouncingPhysics ? double.infinity : 60.0),
             topHitBoundary: conf?.topHitBoundary ??
                 (isBouncingPhysics ? double.infinity : 0.0),
-            // need to fix default value by ios or android later
             bottomHitBoundary: conf?.bottomHitBoundary ??
                 (isBouncingPhysics ? double.infinity : 0.0))
         .applyTo(!_canDrag ? NeverScrollableScrollPhysics() : physics);
   }
 
-  // build the customScrollView
   Widget? _buildBodyBySlivers(
       Widget? childView, List<Widget>? slivers, RefreshConfiguration? conf) {
     Widget? body;
@@ -355,6 +398,9 @@ class PullexRefreshState extends State<PullexRefresh> {
 
       if (childView is ScrollView) {
         primary = primary ?? childView.primary;
+        // scrollCacheExtent replaces cacheExtent only from Flutter 3.41, above
+        // the 3.27 floor.
+        // ignore: deprecated_member_use
         cacheExtent = cacheExtent ?? childView.cacheExtent;
         key = key ?? childView.key;
         semanticChildCount = semanticChildCount ?? childView.semanticChildCount;
@@ -371,8 +417,9 @@ class PullexRefreshState extends State<PullexRefresh> {
         scrollController = scrollController ?? childView.controller;
       }
       body = CustomScrollView(
-        // ignore: DEPRECATED_MEMBER_USE_FROM_SAME_PACKAGE
         controller: scrollController,
+        // Same reason as childView.cacheExtent above.
+        // ignore: deprecated_member_use
         cacheExtent: cacheExtent,
         key: key,
         scrollDirection: scrollDirection ?? Axis.vertical,
@@ -474,8 +521,7 @@ class PullexRefreshState extends State<PullexRefresh> {
   void initState() {
     if (widget.controller.initialRefresh) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        //  if mounted,it avoid one situation: when init done,then dispose the widget before build.
-        //  this   situation mostly TabBarView
+        // A TabBarView can dispose the refresher before its first frame ends.
         if (mounted) widget.controller.requestRefresh();
       });
     }
@@ -508,8 +554,8 @@ class PullexRefreshState extends State<PullexRefresh> {
       body = RefreshConfiguration(child: body!);
     }
     return LayoutBuilder(
-      builder: (c2, cons) {
-        viewportExtent = cons.biggest.height;
+      builder: (_, constraints) {
+        viewportExtent = constraints.biggest.height;
         return body!;
       },
     );

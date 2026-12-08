@@ -7,7 +7,6 @@
     This file is part of the pullex package.
  */
 
-// ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -25,18 +24,34 @@ typedef OffsetCallBack = void Function(double offset);
 /// A generic callback that reports mode changes.
 typedef ModeChangeCallBack<T> = void Function(T? mode);
 
-/// a widget  implements ios pull down refresh effect and Android material RefreshIndicator overScroll effect
+/// The base class of the headers a [PullexRefresh] places before its
+/// content.
+///
+/// Extend it together with [RefreshIndicatorState] for a header with its own
+/// animations; [CustomHeader] covers headers built from the status alone.
 abstract class RefreshIndicator extends StatefulWidget {
-  /// refresh display style
+  /// How the header is placed relative to the content.
+  ///
+  /// Each header chooses its own default.
   final RefreshStyle? refreshStyle;
 
-  /// the visual extent indicator
+  /// The extent, in logical pixels, of the header while it floats, for
+  /// example while refreshing.
+  ///
+  /// Except with [RefreshStyle.front], the header takes this space before the
+  /// content. Each header chooses its own default.
   final double height;
 
-  //layout offset
+  /// The vertical offset, in logical pixels, at which the header is painted.
+  ///
+  /// Defaults to 0.
   final double offset;
 
-  /// the stopped time when refresh complete or fail
+  /// How long the completed or failed status stays visible before the header
+  /// springs back.
+  ///
+  /// [RefreshIndicatorState.endRefresh] waits for it unless a subclass
+  /// overrides that method. Each header chooses its own default.
   final Duration completeDuration;
 
   const RefreshIndicator(
@@ -47,15 +62,22 @@ abstract class RefreshIndicator extends StatefulWidget {
       this.refreshStyle = RefreshStyle.follow});
 }
 
-/// a widget  implements  pull up load
+/// The base class of the footers a [PullexRefresh] places after its content.
+///
+/// Extend it together with [LoadIndicatorState] for a footer with its own
+/// animations; [CustomFooter] covers footers built from the status alone.
 abstract class LoadIndicator extends StatefulWidget {
-  /// load more display style
+  /// When the footer is shown.
+  ///
+  /// Defaults to [LoadStyle.showAlways].
   final LoadStyle loadStyle;
 
-  /// the visual extent indicator
+  /// The space, in logical pixels, the footer takes after the content.
+  ///
+  /// Each footer chooses its own default.
   final double height;
 
-  /// callback when user click footer
+  /// Called when the user taps the footer.
   final VoidCallback? onClick;
 
   const LoadIndicator(
@@ -65,67 +87,68 @@ abstract class LoadIndicator extends StatefulWidget {
       this.height = 60.0});
 }
 
-/// Internal Implementation of Head Indicator
+/// The state of a [RefreshIndicator], which turns the scroll position and
+/// the controller into the header's status.
 ///
-/// you can extends RefreshIndicatorState for custom header,if you want to active complex animation effect
-///
-/// here is the most simple example
+/// Extend it for a header with its own animations: build the content in
+/// [buildContent] and override the [RefreshProcessor] methods to follow the
+/// pull and the refresh.
 ///
 /// ```dart
-///
 /// class RunningHeaderState extends RefreshIndicatorState<RunningHeader>
-///    with TickerProviderStateMixin {
-///  AnimationController _scaleAnimation;
-///  AnimationController _offsetController;
-///  Tween<Offset> offsetTween;
+///     with TickerProviderStateMixin {
+///   late final AnimationController _scaleController;
+///   late final AnimationController _offsetController;
+///   late final Animation<Offset> _offset;
 ///
-///  @override
-///  void initState() {
-///    _scaleAnimation = AnimationController(vsync: this);
-///    _offsetController = AnimationController(
-///        vsync: this, duration: Duration(milliseconds: 1000));
-///    offsetTween = Tween(end: Offset(0.6, 0.0), begin: Offset(0.0, 0.0));
-///    super.initState();
-///  }
+///   @override
+///   void initState() {
+///     super.initState();
+///     _scaleController = AnimationController(vsync: this);
+///     _offsetController = AnimationController(
+///       vsync: this,
+///       duration: const Duration(milliseconds: 1000),
+///     );
+///     _offset = Tween<Offset>(begin: Offset.zero, end: const Offset(0.6, 0.0))
+///         .animate(_offsetController);
+///   }
 ///
-///  @override
-///  void onOffsetChange(double offset) {
-///    if (!floating) {
-///      _scaleAnimation.value = offset / 80.0;
-///    }
-///    super.onOffsetChange(offset);
-///  }
+///   @override
+///   void onOffsetChange(double offset) {
+///     if (!floating) {
+///       _scaleController.value = offset / 80.0;
+///     }
+///     super.onOffsetChange(offset);
+///   }
 ///
-///  @override
-///  void resetValue() {
-///    _scaleAnimation.value = 0.0;
-///    _offsetController.value = 0.0;
-///  }
+///   @override
+///   void resetValue() {
+///     _scaleController.value = 0.0;
+///     _offsetController.value = 0.0;
+///   }
 ///
-///  @override
-///  void dispose() {
-///    _scaleAnimation.dispose();
-///    _offsetController.dispose();
-///    super.dispose();
-///  }
+///   @override
+///   void dispose() {
+///     _scaleController.dispose();
+///     _offsetController.dispose();
+///     super.dispose();
+///   }
 ///
-///  @override
-///  Future<void> endRefresh() {
-///    return _offsetController.animateTo(1.0).whenComplete(() {});
-///  }
+///   @override
+///   Future<void> endRefresh() => _offsetController.animateTo(1.0);
 ///
-///  @override
-/// Widget buildContent(BuildContext context, RefreshStatus mode) {
-///    return SlideTransition(
-///      child: ScaleTransition(
-///        child: (mode != RefreshStatus.idle || mode != RefreshStatus.canRefresh)
-///            ? Image.asset("images/custom_2.gif")
-///            : Image.asset("images/custom_1.jpg"),
-///        scale: _scaleAnimation,
-///      ),
-///      position: offsetTween.animate(_offsetController),
-///    );
-///  }
+///   @override
+///   Widget buildContent(BuildContext context, RefreshStatus? mode) {
+///     return SlideTransition(
+///       position: _offset,
+///       child: ScaleTransition(
+///         scale: _scaleController,
+///         child: mode == RefreshStatus.idle || mode == RefreshStatus.canRefresh
+///             ? Image.asset('images/custom_1.jpg')
+///             : Image.asset('images/custom_2.gif'),
+///       ),
+///     );
+///   }
 /// }
 /// ```
 abstract class RefreshIndicatorState<T extends RefreshIndicator>
@@ -196,7 +219,6 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   bool get _isSettling =>
       mode == RefreshStatus.completed || mode == RefreshStatus.failed;
 
-  // handle the  state change between canRefresh and idle canRefresh  before refreshing
   @override
   void _dispatchModeByOffset(double offset) {
     if (mode == RefreshStatus.twoLeveling) {
@@ -211,19 +233,22 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
       return;
     }
     if (floating) return;
-    // no matter what activity is done, when offset ==0.0 and !floating,it should be set to idle for setting ifCanDrag
+    // Whatever the activity, a header back at rest is idle, which also gives
+    // back the drag a completed refresh may have locked.
     if (offset == 0.0) {
       mode = RefreshStatus.idle;
     }
 
-    // If FrontStyle overScroll,it shouldn't disable gesture in scrollable
+    // Pulling a front-style header at the top must not leave the Scrollable
+    // ignoring pointers.
     if (_position!.extentBefore == 0.0 &&
         widget.refreshStyle == RefreshStyle.front) {
       _position!.context.setIgnorePointer(false);
     }
-    // Sometimes different devices return velocity differently, so it's impossible to judge from velocity whether the user
-    // has invoked animateTo (0.0) or the user is dragging the view.Sometimes animateTo (0.0) does not return velocity = 0.0
-    // velocity < 0.0 may be spring up,>0.0 spring down
+    // Devices report velocities differently and animateTo(0.0) does not
+    // always end at zero velocity, so the activity type tells a drag or an
+    // animation apart. A fling counts only with enableBallisticRefresh and
+    // only toward the header (negative velocity).
     if ((configuration!.enableBallisticRefresh && activity!.velocity < 0.0) ||
         activity is DragScrollActivity ||
         activity is DrivenScrollActivity) {
@@ -243,15 +268,12 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
           !_isSettling) {
         mode = RefreshStatus.idle;
       }
-    }
-    //mostly for spring back
-    else if (activity is BallisticScrollActivity) {
+    } else if (activity is BallisticScrollActivity) {
       if (RefreshStatus.canRefresh == mode) {
         _restartSpringBackFromRest();
         _readyThenRefresh();
       }
       if (mode == RefreshStatus.canTwoLevel) {
-        // enter twoLevel
         floating = true;
         update();
         if (!mounted) return;
@@ -268,7 +290,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   void _restartSpringBackFromRest() {
     final ScrollPosition? position = _position;
     // ScrollPosition offers no public way to restart a running spring-back.
-    // ignore: invalid_use_of_protected_member
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     final ScrollActivity? current = position?.activity;
     if (position != null &&
         widget.refreshStyle != RefreshStyle.front &&
@@ -313,12 +335,9 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
               .setCanDrag(configuration!.enableScrollWhenRefreshCompleted);
         }
         update();
-        /*
-          handle two Situation:
-          1.when user dragging to refreshing, then user scroll down not to see the indicator,then it will not spring back,
-          the _onOffsetChange didn't callback,it will keep failed or success state.
-          2. As FrontStyle,when user dragging in 0~100 in refreshing state,it should be reset after the state change
-          */
+        // A header scrolled out of view during the refresh does not spring
+        // back, so no offset change would end the completed or failed status,
+        // and a front-style header dragged while refreshing has to be reset.
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) {
             return;
@@ -374,7 +393,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
       if (!mounted || mode != RefreshStatus.twoLevelOpening) return;
       // Only the current activity tells whether another scroll replaced this
       // one; ScrollPosition offers no public way to wait for it.
-      // ignore: invalid_use_of_protected_member
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       final ScrollActivity? current = _position?.activity;
       if (current is DrivenScrollActivity) {
         _reportTwoLevelingAfter(current.done);
@@ -384,18 +403,23 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     });
   }
 
-  // the method can provide a callback to implements some animation
   @override
   Future<void> readyToRefresh() {
     return Future.value();
   }
 
-  // it mean the state will enter success or fail
+  /// Waits for [RefreshIndicator.completeDuration] so the completed or failed
+  /// status stays visible before the header springs back.
   @override
   Future<void> endRefresh() {
     return Future.delayed(widget.completeDuration);
   }
 
+  /// Whether [buildContent] is turned upside down when the scroll view grows
+  /// upward ([AxisDirection.up]).
+  ///
+  /// Returns true; headers that lay out that direction themselves return
+  /// false.
   bool needReverseAll() {
     return true;
   }
@@ -424,9 +448,16 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   }
 }
 
+/// The state of a [LoadIndicator], which turns the scroll position and the
+/// controller into the footer's status.
+///
+/// Extend it for a footer with its own animations: build the content in
+/// [buildContent] and override the [LoadingProcessor] methods to follow the
+/// scroll and the load.
 abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     with IndicatorStateMixin<T, LoadStatus>, LoadingProcessor {
-  // use to update between one page and above one page
+  // Whether the footer is laid out with no height because the content does
+  // not fill the viewport and hideFooterWhenNotFull is set.
   bool _isHide = false;
   bool _enableLoading = false;
   LoadStatus? _lastMode = LoadStatus.idle;
@@ -442,6 +473,8 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     return overScrollPastEnd;
   }
 
+  /// Makes the footer float, runs [readyToLoad] and then sets the status to
+  /// [LoadStatus.loading].
   void enterLoading() {
     setState(() {
       floating = true;
@@ -461,6 +494,8 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     return Future.delayed(Duration(milliseconds: 0));
   }
 
+  /// Stops a floating footer from floating once [endLoading] completes, and
+  /// springs the content back if it is scrolled past its end.
   void finishLoading() {
     if (!floating) {
       return;
@@ -470,7 +505,9 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
         return;
       }
 
-      // this line for patch bug temporary:indicator disappears fastly when load more complete
+      // The correction makes the next layout apply the new extent to the
+      // running activity, so the footer springs back when it stops floating
+      // instead of disappearing at once.
       if (mounted) Scrollable.of(context).position.correctBy(0.00001);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _position?.outOfRange == true) {
@@ -516,10 +553,10 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
         mode == LoadStatus.failed ||
         mode == LoadStatus.noMore) {
       _readyToLoadRan = false;
-      // #292,#265,#208
-      // stop the slow bouncing when load more too fast
-      // Only the running activity knows the scroll velocity.
-      // ignore: invalid_use_of_protected_member
+      // A load that ends quickly leaves a slow bounce running, which is
+      // stopped here (upstream flutter_pulltorefresh issues #208, #265 and
+      // #292). Only the running activity knows the scroll velocity.
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       if (_position!.activity!.velocity < 0 &&
           _lastMode == LoadStatus.loading &&
           !_position!.outOfRange &&
@@ -677,42 +714,54 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
   }
 }
 
-/// mixin in IndicatorState,it will get position and remove when dispose,init mode state
-///
-/// help to finish the work that the header indicator and footer indicator need to do
+/// The behavior [RefreshIndicatorState] and [LoadIndicatorState] share:
+/// following the scroll position and the controller's status, and stopping
+/// on dispose.
 mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
   // Controllers that already had a header. A header mounting for such a
   // controller is re-created (TabBarView, re-key) and starts idle; the first
   // header keeps the controller's initialRefreshStatus.
   static final Expando<bool> _controllersWithHeader = Expando<bool>();
 
+  /// The nearest [PullexRefresh] above the indicator.
   PullexRefresh? refresher;
 
+  /// The nearest [RefreshConfiguration] above the indicator.
   RefreshConfiguration? configuration;
+
+  /// The state of [refresher].
   PullexRefreshState? refresherState;
 
   bool _floating = false;
 
   set floating(bool floating) => _floating = floating;
 
+  /// Whether the indicator takes its layout extent, for example while
+  /// refreshing or loading.
+  ///
+  /// Setting it does not rebuild the indicator; call [update] for that.
   bool get floating => _floating;
 
   set mode(V? mode) => _mode?.value = mode;
 
+  /// The status of the indicator, kept in the controller's
+  /// [RefreshController.headerMode] or [RefreshController.footerMode].
+  ///
+  /// Setting it to a new status notifies the controller's listeners.
   V? get mode => _mode?.value;
 
   RefreshNotifier<V?>? _mode;
 
   // The status machines tell drags, flings and animateTo apart by the running
   // activity, which ScrollPosition exposes only to its subclasses.
-  // ignore: invalid_use_of_protected_member
+  // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
   ScrollActivity? get activity => _position!.activity;
 
-  // it doesn't support get the ScrollController as the listener, because it will cause "multiple scrollview use one ScrollController"
-  // error,only replace the ScrollPosition to listen the offset
+  // The offset comes from the ScrollPosition: a ScrollController of the
+  // indicator's own would be attached to a second scroll view.
   ScrollPosition? _position;
 
-  // update ui
+  /// Rebuilds the indicator if it is still mounted.
   void update() {
     if (mounted) setState(() {});
   }
@@ -728,6 +777,7 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
     _dispatchModeByOffset(overscrollPast);
   }
 
+  /// Stops following the scroll position and the controller's status.
   void disposeListener() {
     _mode?.removeListener(_handleModeChange);
     _position?.removeListener(_handleOffsetChange);
@@ -777,7 +827,7 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
             headerMode.value == RefreshStatus.idle) {
           // The value was set without a notification, so assigning it again
           // would not notify either.
-          // ignore: invalid_use_of_protected_member
+          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
           headerMode.notifyListeners();
         }
       });
@@ -787,7 +837,6 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
 
   @override
   void dispose() {
-    //1.3.7: here need to careful after add asSliver builder
     disposeListener();
     super.dispose();
   }
@@ -800,8 +849,6 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
 
   @override
   void didUpdateWidget(T oldWidget) {
-    // needn't to update _headerMode,because it's state will never change
-    // 1.3.7: here need to careful after add asSliver builder
     _updateListener();
     super.didUpdateWidget(oldWidget);
   }
@@ -819,44 +866,85 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
   Widget buildContent(BuildContext context, V? mode);
 }
 
-/// head Indicator exposure interface
+/// The hooks through which a header follows the pull and the refresh.
+///
+/// [RefreshIndicatorState] mixes it in, and [HeaderLinkProxy] forwards these
+/// calls to the [State] of the header it links to, which mixes it in too.
 abstract mixin class RefreshProcessor {
-  /// out of edge offset callback
+  /// Called on every scroll update with how far, in logical pixels, the
+  /// header is pulled into view.
+  ///
+  /// The value is negative once the content is scrolled past the header.
   void onOffsetChange(double offset) {}
 
-  /// mode change callback
+  /// Called with the new status whenever the header status changes.
   void onModeChange(RefreshStatus? mode) {}
 
-  /// when indicator is ready into refresh,it will call back and waiting for this function finish,then callback onRefresh
+  /// Called when the header is about to refresh.
+  ///
+  /// After a pull, the status becomes [RefreshStatus.refreshing] and
+  /// [PullexRefresh.onRefresh] is called once the returned future completes.
+  /// A refresh started by [RefreshController.requestRefresh] does not wait
+  /// for it. The default completes at once.
   Future readyToRefresh() {
     return Future.value();
   }
 
-  // when indicator is ready to dismiss layout ,it will callback and then spring back after finish
+  /// Called when the refresh completes or fails; the header springs back once
+  /// the returned future completes.
+  ///
+  /// The default completes at once; [RefreshIndicatorState] waits for
+  /// [RefreshIndicator.completeDuration] instead.
   Future endRefresh() {
     return Future.value();
   }
 
-  // when indicator has been spring back,it  need to reset value
+  /// Resets the values the header's animations use.
+  ///
+  /// Called whenever the status becomes [RefreshStatus.idle] or
+  /// [RefreshStatus.canRefresh].
   void resetValue() {}
 }
 
-/// footer Indicator exposure interface
+/// The hooks through which a footer follows the scroll and the load.
+///
+/// [LoadIndicatorState] mixes it in, and [FooterLinkProxy] forwards
+/// [onOffsetChange] and [onModeChange] to the [State] of the footer it links
+/// to, which mixes it in too.
 abstract mixin class LoadingProcessor {
+  /// Called on every scroll update with how far, in logical pixels, the
+  /// content is scrolled past its end.
+  ///
+  /// Not called while the footer is hidden because the content does not fill
+  /// the viewport.
   void onOffsetChange(double offset) {}
 
+  /// Called with the new status whenever the footer status changes.
+  ///
+  /// Not called while the footer is hidden because the content does not fill
+  /// the viewport.
   void onModeChange(LoadStatus? mode) {}
 
-  /// when indicator is ready into refresh,it will call back and waiting for this function finish,then callback onRefresh
+  /// Called when the footer is about to load.
+  ///
+  /// After a scroll to the end, the status becomes [LoadStatus.loading] and
+  /// [PullexRefresh.onLoading] is called once the returned future completes.
+  /// A load started by [RefreshController.requestLoading] does not wait for
+  /// it. The default completes at once.
   Future readyToLoad() {
     return Future.value();
   }
 
-  // when indicator is ready to dismiss layout ,it will callback and then spring back after finish
+  /// Called when a load ends; a floating footer stops floating once the
+  /// returned future completes.
+  ///
+  /// The default completes at once.
   Future endLoading() {
     return Future.value();
   }
 
-  // when indicator has been spring back,it  need to reset value
+  /// Resets the values the footer's animations use.
+  ///
+  /// [LoadIndicatorState] does not call it.
   void resetValue() {}
 }

@@ -12,16 +12,38 @@ import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/theme_bridge.dart';
 
-// Constants
 const double _kDragSizeFactorLimit = 1.5;
 const double _defaultHeaderHeight = 80.0;
 const double _waterDropHeight = 100.0;
 
+/// A header in the style of the Material refresh indicator: a spinner on a
+/// raised disc that slides down in front of the content.
 class MaterialHeader extends RefreshIndicator {
+  /// The semantics label of the spinner.
+  ///
+  /// Defaults to the localized label of the Material refresh indicator, or
+  /// English without `MaterialLocalizations`.
   final String? semanticsLabel;
+
+  /// The semantics value of the spinner.
   final String? semanticsValue;
+
+  /// The color of the spinner, which fades in as the user pulls.
+  ///
+  /// Defaults to the ambient `ThemeData.primaryColor`; [WaterDropMaterialHeader]
+  /// defaults it to white.
   final Color? color;
+
+  /// Where the disc rests while refreshing: `distance / height` of the way
+  /// along its slide into view.
+  ///
+  /// Defaults to 50; [WaterDropMaterialHeader] defaults it to 60.
   final double distance;
+
+  /// The color of the disc.
+  ///
+  /// Defaults to white. [WaterDropMaterialHeader] defaults it to the ambient
+  /// `ThemeData.primaryColor` and paints the drop with it too.
   final Color? backgroundColor;
 
   const MaterialHeader({
@@ -179,6 +201,8 @@ class _MaterialHeaderState extends RefreshIndicatorState<MaterialHeader>
   }
 }
 
+/// A [MaterialHeader] whose disc is pulled out of a stretching drop of
+/// [backgroundColor].
 class WaterDropMaterialHeader extends MaterialHeader {
   const WaterDropMaterialHeader({
     super.key,

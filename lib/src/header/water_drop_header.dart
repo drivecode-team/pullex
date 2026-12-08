@@ -14,12 +14,32 @@ import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/theme_bridge.dart';
 import 'package:pullex/pullex.dart';
 
-/// QQ iOS refresh header effect
+/// A header that stretches a drop of [waterDropColor] as the user pulls and
+/// fades it out when the refresh starts.
 class WaterDropHeader extends RefreshIndicator {
+  /// The widget shown while refreshing.
+  ///
+  /// Defaults to a Cupertino spinner on iOS and a Material one elsewhere.
   final Widget? refresh;
+
+  /// The widget shown after a successful refresh.
+  ///
+  /// Defaults to a check mark and the localized completed text.
   final Widget? complete;
+
+  /// The widget shown after a failed refresh.
+  ///
+  /// Defaults to a close icon and the localized failed text.
   final Widget? failed;
+
+  /// The icon on the drop at rest and while pulling.
+  ///
+  /// Defaults to a small white autorenew icon.
   final Widget idleIcon;
+
+  /// The color of the drop.
+  ///
+  /// Defaults to grey.
   final Color waterDropColor;
 
   const WaterDropHeader({
@@ -158,7 +178,7 @@ class _WaterDropHeaderState extends RefreshIndicatorState<WaterDropHeader>
                         ? 10
                         : 0,
                 child: CustomPaint(
-                  painter: _QqPainter(
+                  painter: _WaterDropPainter(
                     color: widget.waterDropColor,
                     listener: _animationController,
                   ),
@@ -196,7 +216,7 @@ class _WaterDropHeaderState extends RefreshIndicatorState<WaterDropHeader>
   }
 }
 
-class _QqPainter extends CustomPainter {
+class _WaterDropPainter extends CustomPainter {
   final Color? color;
   final Animation<double>? listener;
 
@@ -204,7 +224,7 @@ class _QqPainter extends CustomPainter {
 
   final Paint _painter = Paint();
 
-  _QqPainter({this.color, this.listener}) : super(repaint: listener);
+  _WaterDropPainter({this.color, this.listener}) : super(repaint: listener);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -268,7 +288,7 @@ class _QqPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_QqPainter oldDelegate) {
+  bool shouldRepaint(_WaterDropPainter oldDelegate) {
     return oldDelegate.value != value || oldDelegate.color != color;
   }
 }

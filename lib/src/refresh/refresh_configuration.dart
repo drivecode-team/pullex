@@ -10,16 +10,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:pullex/src/refresh/pullex_refresh.dart';
 
-/// Configuration for PullexRefresh widgets in the subtree.
-/// Works similarly to [ScrollConfiguration], provides global defaults for indicators and behaviors.
+/// Configures the [PullexRefresh] widgets in its subtree.
+///
+/// Like [ScrollConfiguration], it provides shared defaults, here for the
+/// indicators and their behavior.
 ///
 /// See also:
-/// * [PullexRefresh], a widget to easily attach pull-to-refresh and load-more functionality.
+/// * [PullexRefresh], which adds pull-to-refresh and load-more to a scroll
+///   view.
 class RefreshConfiguration extends InheritedWidget {
-  /// Global default header builder
+  /// Builds the header of every [PullexRefresh] below that sets none.
   final IndicatorBuilder? headerBuilder;
 
-  /// Global default footer builder
+  /// Builds the footer of every [PullexRefresh] below that sets none.
   final IndicatorBuilder? footerBuilder;
 
   /// The spring that returns an open second floor to fully open.
@@ -37,64 +40,76 @@ class RefreshConfiguration extends InheritedWidget {
   /// Defaults to `SpringDescription(mass: 2.2, stiffness: 150, damping: 16)`.
   final SpringDescription springDescription;
 
-  /// If true, refresh is triggered immediately when reaching trigger distance
+  /// Whether a pull starts the refresh as soon as it reaches
+  /// [headerTriggerDistance], without waiting for the release.
   final bool skipCanRefresh;
 
-  /// Determines whether footer should follow content when not full
+  /// Decides, from the footer status, whether a footer below content that does
+  /// not fill the viewport sits right after the content.
+  ///
+  /// When null, only a footer in [LoadStatus.noMore] does.
   final ShouldFollowContent? shouldFooterFollowWhenNotFull;
 
-  /// Hides footer if content is not full
+  /// Whether the footer is hidden, and cannot load, while the content does not
+  /// fill the viewport and the status is not [LoadStatus.noMore].
   final bool hideFooterWhenNotFull;
 
-  /// Enables scrolling while two-level view is open
+  /// Whether the user can scroll while the second floor is open.
   final bool enableScrollWhenTwoLevel;
 
-  /// Enables scrolling while refresh completes and springs back
+  /// Whether the user can scroll while a completed or failed refresh springs
+  /// back.
   final bool enableScrollWhenRefreshCompleted;
 
-  /// Enables refresh triggered by ballistic scroll activity
+  /// Whether a fling can start a refresh.
   final bool enableBallisticRefresh;
 
-  /// Enables loading triggered by ballistic scroll activity
+  /// Whether a fling can start a load.
   final bool enableBallisticLoad;
 
-  /// Enables loading when footer is in failed state
+  /// Whether a footer in the failed state can start a load.
   final bool enableLoadingWhenFailed;
 
-  /// Enables loading when footer is in no-more-data state
+  /// Whether a footer in the no-more-data state can start a load.
   final bool enableLoadingWhenNoData;
 
-  /// Distance required to trigger refresh
+  /// The pull distance, in logical pixels, that arms a refresh.
   final double headerTriggerDistance;
 
-  /// Distance required to trigger two-level
+  /// The pull distance, in logical pixels, that arms the second floor.
   final double twiceTriggerDistance;
 
-  /// Distance to close two-level view (only if enableScrollWhenTwoLevel is true)
+  /// How far, in logical pixels, the user must push an open second floor
+  /// toward closing for it to close on release; applies only when
+  /// [enableScrollWhenTwoLevel] is true.
   final double closeTwoLevelDistance;
 
-  /// Distance required to trigger loading
+  /// The distance, in logical pixels, from the end of the content that arms a
+  /// load.
   final double footerTriggerDistance;
 
-  /// Drag speed multiplier when overscrolling
+  /// The factor applied to drag distances while overscrolling.
   final double dragSpeedRatio;
 
-  /// Max overscroll distance
+  /// How far, in logical pixels, the content can move past the header.
   final double? maxOverScrollExtent;
 
-  /// Max underscroll distance
+  /// How far, in logical pixels, the content can move past its end and the
+  /// footer.
   final double? maxUnderScrollExtent;
 
-  /// Top hit boundary for inertia scrolling
+  /// How far, in logical pixels, a fling can carry the content past the top
+  /// edge before it stops there.
   final double? topHitBoundary;
 
-  /// Bottom hit boundary for inertia scrolling
+  /// How far, in logical pixels, a fling can carry the content past its end
+  /// before it stops there.
   final double? bottomHitBoundary;
 
-  /// Enables vibration when refresh is triggered
+  /// Whether the device vibrates when a refresh starts.
   final bool enableRefreshVibrate;
 
-  /// Enables vibration when load-more is triggered
+  /// Whether the device vibrates when a load starts.
   final bool enableLoadMoreVibrate;
 
   const RefreshConfiguration({

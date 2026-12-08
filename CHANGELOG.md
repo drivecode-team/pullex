@@ -46,6 +46,7 @@
 - README: code samples use the current API (`PullexRefresh`, `MaterialHeader`, `PullexLocalizations.delegate`), a Requirements section lists the supported Dart and Flutter versions, and a table maps `flutter_pulltorefresh` names to pullex names. Demo GIFs load from GitHub and are no longer included in the published package, which shrinks the download.
 - LICENSE: restored the standard MIT wording and added the original author's copyright line next to DriveCode's.
 - The package now imports `material.dart` and `cupertino.dart` in a single internal file, ahead of their deprecation in newer Flutter releases. Built-in headers and footers look and behave as before, with the same default colors and icons.
+- API documentation: the built-in headers and footers, `RefreshConfiguration`, `RefreshController`, the scroll-view parameters of `PullexRefresh` and `PullexLocalizations` now describe their behavior and defaults. Analyzer suppressions are per line, each with its reason.
 
 ## 1.0.4 – 2025-10-23
 
