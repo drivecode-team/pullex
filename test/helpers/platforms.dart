@@ -8,3 +8,12 @@ const TargetPlatformVariant bothPlatforms =
   TargetPlatform.iOS,
   TargetPlatform.android,
 });
+
+/// The desktop platforms, where the refresher adds no screen reader action
+/// and no live region.
+const TargetPlatformVariant desktopPlatforms =
+    TargetPlatformVariant(<TargetPlatform>{
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+  TargetPlatform.linux,
+});
