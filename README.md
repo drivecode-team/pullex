@@ -1,22 +1,23 @@
 # Pullex 🚀
 
-A modern, flexible and production-ready **Pull-To-Refresh** & **Load-More** widget for Flutter.  
-Forked from [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) — rewritten and modernized for **Flutter 3 & Dart 3** with improved architecture, localization, and full null-safety.
+A flexible **Pull-To-Refresh** & **Load-More** widget for Flutter.  
+Forked from [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) and updated for **Flutter 3 & Dart 3**, with null safety and built-in localizations.
 
 ---
 
-## ✨ What's New in 1.0.4
+## ✨ What's New in 1.1.0
 
-- Improved localization and translations
-- Renamed **`PullexRefreshController` → `RefreshController`**
-- Fixed all static analysis warnings (`lints` compliant)
-- Achieved 100% pub.dev score
-- Minor documentation and code cleanup
+- Fixes in refresh and load-more state handling: switching or re-keying a `RefreshController`, calls made after the refresher is disposed, `initialRefreshStatus`, `requestRefresh()` / `requestLoading()` on slow frames, and two-level header transitions
+- `MaterialHeader` works under `CupertinoApp` and `WidgetsApp`
+- `WaterDropHeader` no longer overflows at large text scales
+- Minimum supported versions are now Dart 3.6 and Flutter 3.27
+
+See the [CHANGELOG](CHANGELOG.md) for the full list.
 
 ---
 
 ### 🔁 Migration from `PullexRefreshController` → `RefreshController`
-⚠️ Starting from **v1.0.1**, the old class name **`PullexRefreshController`** has been renamed to **`RefreshController`**
+⚠️ In **v1.0.1** the class **`PullexRefreshController`** was renamed to **`RefreshController`**.
 
 ### ❌ Before
 ```dart
@@ -26,26 +27,34 @@ final controller = PullexRefreshController();
 ```dart
 final controller = RefreshController();
 ```
-> 💡 **Tip:** You only need to rename the class in your imports — no API behavior has changed.
+> 💡 **Tip:** Only the class name changed; the controller API and behavior are the same.
 
 ---
 
 ## ⚙️ Features
 
-- ✅ Modern architecture — Flutter 3.x & Dart 3 compatible
+- ✅ Null-safe, written for Flutter 3 and Dart 3
 - ✅ Ready-to-use headers:
     - `BaseHeader`
-    - `CustomHeader`
-    - `MaterialClassicHeader`
+    - `MaterialHeader`
+    - `WaterDropMaterialHeader`
     - `WaterDropHeader`
+    - `StretchHeader`
     - `StretchCircleHeader`
     - `TwoLevelHeader`
-- ✅ Custom Footer support
-- ✅ LinkHeader / LinkFooter proxy support
-- ✅ Fully customizable and easy to integrate
+    - `CustomHeader`
+- ✅ Ready-to-use footers: `BaseFooter`, `CustomFooter`
+- ✅ `HeaderLinkProxy` / `FooterLinkProxy` for indicators placed outside the scroll view
+- ✅ `RefreshConfiguration` for shared defaults in a subtree
 - ✅ 12 built-in localizations
-- ✅ Zero dependencies (pure Dart)
-- ✅ Production-ready — used in live apps
+- ✅ No dependencies other than the Flutter SDK
+
+---
+
+## 📋 Requirements
+
+- Dart 3.6 or later
+- Flutter 3.27 or later
 
 ---
 
@@ -55,7 +64,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.0.4
+  pullex: ^1.1.0
 ```
 
 ## 🧩 Basic Usage
@@ -64,11 +73,11 @@ import 'package:pullex/pullex.dart';
 
 final controller = RefreshController();
 
-SmartRefresher(
+PullexRefresh(
   controller: controller,
   enablePullDown: true,
   enablePullUp: true,
-  header: const MaterialClassicHeader(),
+  header: const MaterialHeader(),
   onRefresh: () async {
     // your refresh logic
     controller.refreshCompleted();
@@ -78,11 +87,13 @@ SmartRefresher(
     controller.loadComplete();
   },
   child: ListView.builder(
-  itemCount: 30,
-  itemBuilder: (_, i) => ListTile(title: Text('Item $i')),
+    itemCount: 30,
+    itemBuilder: (_, i) => ListTile(title: Text('Item $i')),
   ),
 );
 ```
+
+Call `controller.dispose()` when the widget that owns the controller is disposed.
 
 ---
 
@@ -90,11 +101,11 @@ SmartRefresher(
 
 | Base Header | Custom Header | Load More Base Header | Material Header |
 |-------------|---------------|----------------------|-----------------|
-| ![Base Header](assets/gif/base_header.gif) | ![Custom Header](assets/gif/custom_header.gif) | ![Load More Base Header](assets/gif/load_more_base_header.gif) | ![Material Header](assets/gif/material_header.gif) |
+| ![Base Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/base_header.gif) | ![Custom Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/custom_header.gif) | ![Load More Base Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/load_more_base_header.gif) | ![Material Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/material_header.gif) |
 
 | Stretch Circle Header | Two Level Refresh | Water Drop Header |  |
 |-----------------------|-------------------|-------------------|--|
-| ![Stretch Header](assets/gif/stretch_header.gif) | ![Two Level Refresh](assets/gif/two_level_refresh.gif) | ![Water Drop Header](assets/gif/water_drop_header.gif) |  |
+| ![Stretch Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/stretch_header.gif) | ![Two Level Refresh](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/two_level_refresh.gif) | ![Water Drop Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/water_drop_header.gif) |  |
 
 ---
 
@@ -119,10 +130,12 @@ Pullex supports 12 languages out of the box:
 
 ### Setup localization:
 
+`PullexLocalizations.delegate` comes from `pullex`; the `Global*` delegates come from the `flutter_localizations` package.
+
 ```dart
 MaterialApp(
   localizationsDelegates: [
-    RefreshLocalizations.delegate,
+    PullexLocalizations.delegate,
     GlobalMaterialLocalizations.delegate,
     GlobalWidgetsLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
@@ -148,13 +161,16 @@ MaterialApp(
 
 ## 🚚 Migration from `flutter_pulltorefresh`
 
-Pullex is a **modernized fork** of `flutter_pulltorefresh`, fully compatible with Flutter 3:
+Pullex is a maintained fork of `flutter_pulltorefresh`. The main renames:
 
-- Cleaner and safer public API
-- Updated internal scroll physics
-- Improved headers and footers
-- Built-in localization
-- Actively maintained
+| `flutter_pulltorefresh` | `pullex` |
+|-------------------------|----------|
+| `SmartRefresher` | `PullexRefresh` |
+| `ClassicHeader` / `ClassicFooter` | `BaseHeader` / `BaseFooter` |
+| `MaterialClassicHeader` | `MaterialHeader` |
+| `LinkHeader` / `LinkFooter` | `HeaderLinkProxy` / `FooterLinkProxy` |
+| `RefreshLocalizations` | `PullexLocalizations` |
+| Enum values in `UpperCamelCase` (`RefreshStyle.Follow`) | `lowerCamelCase` (`RefreshStyle.follow`) |
 
 ---
 
@@ -181,7 +197,8 @@ ui/water_drop_header/water_drop_header_example.dart
 Run:
 
 ```bash
-flutter run -d your_device
+cd example
+flutter run
 ```
 
 ---

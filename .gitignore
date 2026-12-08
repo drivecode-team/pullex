@@ -13,3 +13,9 @@ ios/Runner/GeneratedPluginRegistrant.*
 pubspec.lock
 .idea
 
+
+coverage/
+test/**/failures/
+
+# Generated API docs
+doc/api/

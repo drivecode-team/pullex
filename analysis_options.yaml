@@ -1,1 +1,5 @@
+analyzer:
+  exclude:
+    - build/**
+    - docs/**
 include: package:lints/recommended.yaml
