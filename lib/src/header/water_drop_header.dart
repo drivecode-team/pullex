@@ -9,11 +9,9 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart'
-    hide RefreshIndicatorState, RefreshIndicator;
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/theme_bridge.dart';
 import 'package:pullex/pullex.dart';
 
 /// QQ iOS refresh header effect
@@ -25,21 +23,19 @@ class WaterDropHeader extends RefreshIndicator {
   final Color waterDropColor;
 
   const WaterDropHeader({
-    Key? key,
+    super.key,
     this.refresh,
     this.complete,
-    Duration completeDuration = const Duration(milliseconds: 600),
+    super.completeDuration = const Duration(milliseconds: 600),
     this.failed,
-    this.waterDropColor = Colors.grey,
+    this.waterDropColor = PullexColors.grey,
     this.idleIcon = const Icon(
-      Icons.autorenew,
+      PullexIcons.autorenew,
       size: 15,
-      color: Colors.white,
+      color: PullexColors.white,
     ),
   }) : super(
-          key: key,
           height: 60.0,
-          completeDuration: completeDuration,
           refreshStyle: RefreshStyle.unFollow,
         );
 
@@ -94,37 +90,51 @@ class _WaterDropHeaderState extends RefreshIndicatorState<WaterDropHeader>
           SizedBox(
             width: 25.0,
             height: 25.0,
-            child: defaultTargetPlatform == TargetPlatform.iOS
-                ? const CupertinoActivityIndicator()
-                : const CircularProgressIndicator(strokeWidth: 2.0),
+            child: platformSpinner(),
           );
     } else if (mode == RefreshStatus.completed) {
       child = widget.complete ??
           Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.done, color: Colors.grey),
+              const Icon(PullexIcons.done, color: PullexColors.grey),
               const SizedBox(width: 15.0),
-              Text(
-                (PullexLocalizations.of(context)?.currentLocalization ??
-                        EnRefreshString())
-                    .refreshCompleteText!,
-                style: const TextStyle(color: Colors.grey),
+              // Shrinks the text only when the row would overflow (large text
+              // scales), so the status is never cut off and normal sizes keep
+              // their exact layout. A min-size row keeps this working under
+              // the unbounded width of a horizontal list.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    (PullexLocalizations.of(context)?.currentLocalization ??
+                            EnRefreshString())
+                        .refreshCompleteText!,
+                    style: const TextStyle(color: PullexColors.grey),
+                  ),
+                ),
               ),
             ],
           );
     } else if (mode == RefreshStatus.failed) {
       child = widget.failed ??
           Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.close, color: Colors.grey),
+              const Icon(PullexIcons.close, color: PullexColors.grey),
               const SizedBox(width: 15.0),
-              Text(
-                (PullexLocalizations.of(context)?.currentLocalization ??
-                        EnRefreshString())
-                    .refreshFailedText!,
-                style: const TextStyle(color: Colors.grey),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    (PullexLocalizations.of(context)?.currentLocalization ??
+                            EnRefreshString())
+                        .refreshFailedText!,
+                    style: const TextStyle(color: PullexColors.grey),
+                  ),
+                ),
               ),
             ],
           );

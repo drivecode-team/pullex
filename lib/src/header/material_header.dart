@@ -7,10 +7,10 @@
     This file is part of the pullex package.
 */
 
-import 'package:flutter/material.dart'
-    hide RefreshIndicator, RefreshIndicatorState;
+import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/theme_bridge.dart';
 
 // Constants
 const double _kDragSizeFactorLimit = 1.5;
@@ -25,19 +25,16 @@ class MaterialHeader extends RefreshIndicator {
   final Color? backgroundColor;
 
   const MaterialHeader({
-    Key? key,
-    double height = _defaultHeaderHeight,
+    super.key,
+    super.height = _defaultHeaderHeight,
     this.semanticsLabel,
     this.semanticsValue,
     this.color,
-    double offset = 0,
+    super.offset = 0,
     this.distance = 50.0,
     this.backgroundColor,
   }) : super(
-          key: key,
           refreshStyle: RefreshStyle.front,
-          offset: offset,
-          height: height,
         );
 
   @override
@@ -63,8 +60,9 @@ class _MaterialHeaderState extends RefreshIndicatorState<MaterialHeader>
       upperBound: 1.0,
       duration: const Duration(milliseconds: 500),
     )..addListener(() {
-        if (mounted && _position != null && _position!.pixels <= 0)
+        if (mounted && _position != null && _position!.pixels <= 0) {
           setState(() {});
+        }
       });
 
     _positionController = AnimationController(
@@ -96,7 +94,7 @@ class _MaterialHeaderState extends RefreshIndicatorState<MaterialHeader>
 
   @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
-    return _buildIndicator(widget.backgroundColor ?? Colors.white);
+    return _buildIndicator(widget.backgroundColor ?? PullexColors.white);
   }
 
   Widget _buildIndicator(Color outerColor) {
@@ -106,9 +104,9 @@ class _MaterialHeaderState extends RefreshIndicatorState<MaterialHeader>
         scale: _scaleFactor,
         child: Align(
           alignment: Alignment.topCenter,
-          child: RefreshProgressIndicator(
-            semanticsLabel: widget.semanticsLabel ??
-                MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+          child: refreshProgressIndicator(
+            semanticsLabel:
+                widget.semanticsLabel ?? refreshIndicatorSemanticLabel(context),
             semanticsValue: widget.semanticsValue,
             value: floating ? null : _valueAni.value,
             valueColor: _valueColor,
@@ -147,13 +145,13 @@ class _MaterialHeaderState extends RefreshIndicatorState<MaterialHeader>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final ThemeData theme = Theme.of(context);
+    final Color primaryColor = themePrimaryColor(context);
     _position = Scrollable.of(context).position;
 
     _valueColor = _positionController.drive(
       ColorTween(
-        begin: (widget.color ?? theme.primaryColor).withValues(alpha: 0.0),
-        end: (widget.color ?? theme.primaryColor).withValues(alpha: 1.0),
+        begin: (widget.color ?? primaryColor).withValues(alpha: 0.0),
+        end: (widget.color ?? primaryColor).withValues(alpha: 1.0),
       ).chain(
         CurveTween(
           curve: const Interval(0.0, 1.0 / _kDragSizeFactorLimit),
@@ -183,22 +181,15 @@ class _MaterialHeaderState extends RefreshIndicatorState<MaterialHeader>
 
 class WaterDropMaterialHeader extends MaterialHeader {
   const WaterDropMaterialHeader({
-    Key? key,
-    String? semanticsLabel,
-    double distance = 60.0,
-    double offset = 0,
-    String? semanticsValue,
-    Color color = Colors.white,
-    Color? backgroundColor,
+    super.key,
+    super.semanticsLabel,
+    super.distance = 60.0,
+    super.offset = 0,
+    super.semanticsValue,
+    Color super.color = PullexColors.white,
+    super.backgroundColor,
   }) : super(
-          key: key,
           height: _defaultHeaderHeight,
-          color: color,
-          distance: distance,
-          offset: offset,
-          backgroundColor: backgroundColor,
-          semanticsValue: semanticsValue,
-          semanticsLabel: semanticsLabel,
         );
 
   @override
@@ -240,11 +231,11 @@ class _WaterDropMaterialHeaderState extends _MaterialHeaderState {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final ThemeData theme = Theme.of(context);
+    final Color primaryColor = themePrimaryColor(context);
     _valueColor = _positionController.drive(
       ColorTween(
-        begin: (widget.color ?? theme.primaryColor).withValues(alpha: 0.0),
-        end: (widget.color ?? theme.primaryColor).withValues(alpha: 1.0),
+        begin: (widget.color ?? primaryColor).withValues(alpha: 0.0),
+        end: (widget.color ?? primaryColor).withValues(alpha: 1.0),
       ).chain(
         CurveTween(
           curve: const Interval(0.0, 1.0 / _kDragSizeFactorLimit),
@@ -308,8 +299,7 @@ class _WaterDropMaterialHeaderState extends _MaterialHeaderState {
 
   @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
-    final Color color =
-        widget.backgroundColor ?? Theme.of(context).primaryColor;
+    final Color color = widget.backgroundColor ?? themePrimaryColor(context);
 
     return SizedBox(
       height: _waterDropHeight,

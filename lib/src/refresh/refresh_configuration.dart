@@ -22,7 +22,19 @@ class RefreshConfiguration extends InheritedWidget {
   /// Global default footer builder
   final IndicatorBuilder? footerBuilder;
 
-  /// Custom spring animation for scrolling
+  /// The spring that returns an open second floor to fully open.
+  ///
+  /// It applies only while the second floor is open
+  /// ([RefreshStatus.twoLeveling]) and [enableScrollWhenTwoLevel] lets the
+  /// user drag it: when the content is pushed toward closing by no more than
+  /// [closeTwoLevelDistance] and released without a fling back toward open,
+  /// this spring settles it at fully open.
+  ///
+  /// Nothing else uses it. The spring-back after a pull is released, after a
+  /// refresh completes or fails, and after a load follows the platform scroll
+  /// physics; opening and closing the second floor are timed animations.
+  ///
+  /// Defaults to `SpringDescription(mass: 2.2, stiffness: 150, damping: 16)`.
   final SpringDescription springDescription;
 
   /// If true, refresh is triggered immediately when reaching trigger distance
@@ -86,8 +98,8 @@ class RefreshConfiguration extends InheritedWidget {
   final bool enableLoadMoreVibrate;
 
   const RefreshConfiguration({
-    Key? key,
-    required Widget child,
+    super.key,
+    required super.child,
     this.headerBuilder,
     this.footerBuilder,
     this.dragSpeedRatio = 1.0,
@@ -118,16 +130,15 @@ class RefreshConfiguration extends InheritedWidget {
   })  : assert(headerTriggerDistance > 0),
         assert(twiceTriggerDistance > 0),
         assert(closeTwoLevelDistance > 0),
-        assert(dragSpeedRatio > 0),
-        super(key: key, child: child);
+        assert(dragSpeedRatio > 0);
 
   /// Constructs a RefreshConfiguration by copying attributes from ancestor nodes.
   ///
   /// Useful when a specific subtree needs a slightly different configuration.
   RefreshConfiguration.copyAncestor({
-    Key? key,
+    super.key,
     required BuildContext context,
-    required Widget child,
+    required super.child,
     IndicatorBuilder? headerBuilder,
     IndicatorBuilder? footerBuilder,
     double? dragSpeedRatio,
@@ -200,16 +211,24 @@ class RefreshConfiguration extends InheritedWidget {
         enableLoadMoreVibrate = enableLoadMoreVibrate ??
             RefreshConfiguration.of(context)!.enableLoadMoreVibrate,
         shouldFooterFollowWhenNotFull = shouldFooterFollowWhenNotFull ??
-            RefreshConfiguration.of(context)!.shouldFooterFollowWhenNotFull,
-        super(key: key, child: child);
+            RefreshConfiguration.of(context)!.shouldFooterFollowWhenNotFull;
 
   static RefreshConfiguration? of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<RefreshConfiguration>();
   }
 
+  // Builders, callbacks and SpringDescription compare by identity, so an
+  // inline closure or a non-const spring notifies on every rebuild.
   @override
   bool updateShouldNotify(covariant RefreshConfiguration oldWidget) {
-    return skipCanRefresh != oldWidget.skipCanRefresh ||
+    return headerBuilder != oldWidget.headerBuilder ||
+        footerBuilder != oldWidget.footerBuilder ||
+        springDescription != oldWidget.springDescription ||
+        shouldFooterFollowWhenNotFull !=
+            oldWidget.shouldFooterFollowWhenNotFull ||
+        enableBallisticLoad != oldWidget.enableBallisticLoad ||
+        enableLoadingWhenNoData != oldWidget.enableLoadingWhenNoData ||
+        skipCanRefresh != oldWidget.skipCanRefresh ||
         hideFooterWhenNotFull != oldWidget.hideFooterWhenNotFull ||
         dragSpeedRatio != oldWidget.dragSpeedRatio ||
         enableScrollWhenRefreshCompleted !=

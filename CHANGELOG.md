@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `StretchHeader` accepts a `key`.
+
+### Changed
+- Minimum supported versions are now Dart 3.6 and Flutter 3.27.
+- Example app: header pickers use `SegmentedButton` instead of the deprecated `Radio` API; Android build updated to Gradle 8.14.
+
+### Fixed
+- `BaseFooter` with `LoadStyle.showWhenLoading` or `LoadStyle.hideAlways` no longer flashes the "Pull up to load more" prompt and icon while it collapses after `loadComplete()`. Custom footers still receive `LoadStatus.idle` at that moment.
+- `MaterialHeader`, the default header on Android, no longer throws under `CupertinoApp` or `WidgetsApp`; without `MaterialLocalizations` its semantics label falls back to "Refresh".
+- `WaterDropHeader`'s completed and failed rows no longer overflow at large text scales; the text shrinks only when it does not fit.
+- Replacing a `PullexRefresh` by a new key while keeping its `RefreshController` no longer fails the "one controller with multiple PullexRefresh widgets" assertion or leaves the controller unbound. Two refreshers that really share a controller are now reported at the end of the frame.
+- Passing a different `RefreshController` to a mounted `PullexRefresh` hands the refresher over to it: pulls, `requestRefresh()`, `requestLoading()` and footer statuses follow the new controller, and the old one can be used by another `PullexRefresh`. Switching away from an already disposed controller no longer throws. Switching while `requestRefresh()` or `requestLoading()` is still scrolling no longer leaves the list unable to scroll or the header or footer stuck open.
+- `requestRefresh()`, `requestLoading()`, `requestTwoLevel()` and `twoLevelComplete()` no longer throw when the `PullexRefresh` is removed or the controller is disposed before they finish. Called after the `PullexRefresh` was removed, they do nothing (`requestRefresh()` and `requestLoading()` return `null`).
+- `RefreshController(initialRefreshStatus: ...)` is no longer reset to idle when the header mounts for the first time. A header re-created for the same controller (for example in a `TabBarView`) still starts idle.
+- `requestTwoLevel()` no longer interrupts a running or finishing refresh, or an already open second floor; it leaves the status unchanged and calls no `onTwoLevel`. Likewise, `requestRefresh()` while the second floor is open, opening or closing leaves it as it is and calls no `onRefresh`.
+- `refreshCompleted()` or `refreshFailed()` called while `requestRefresh()` is still scrolling to the header, or right after `requestRefresh(needMove: false)`, now ends the refresh instead of being followed by `refreshing` and an extra `onRefresh` call. `loadComplete()`, `loadFailed()` and `loadNoData()` do the same for `requestLoading()`, including right after `requestLoading(needMove: false)`.
+- `loadComplete()`, `loadFailed()` and `loadNoData()` request the frame that applies the new status, so a footer without a running animation no longer keeps showing "loading" until something else redraws the app.
+- `requestRefresh()` and `requestLoading()` show the header or footer even when the next frame comes later than 50 ms (slow devices, a heavy first frame with `initialRefresh: true`). The header used to end up scrolled out of view.
+- Front-style headers (`MaterialHeader`, `RefreshStyle.front`) in a right-to-left vertical list are painted at the same height as in a left-to-right one instead of up to a header height lower.
+- Front-style headers are now visible in a horizontal list that grows to the left (right-to-left, or a reversed left-to-right list) instead of being painted outside the viewport.
+- A `Scrollable` child whose `viewportBuilder` returns a `ShrinkWrappingViewport`, or a viewport with a `const` or fixed-length slivers list, no longer throws. A viewport rebuilt around a `const` list uses the default cache extent; with `ShrinkWrappingViewport` the header can be pulled only with bouncing scroll physics. With `enableTwoLevel: true` and `enablePullDown: false` a `Scrollable` child now gets a header, like any other child.
+- With non-bouncing scroll physics (Android) and `maxOverScrollExtent` left unset, a header that the default overscroll limit stopped short of its trigger distance can now be pulled far enough to trigger: `HeaderLinkProxy` reaches refresh and `TwoLevelHeader` reaches the second floor. Headers that could already reach their triggers keep the same overscroll limit.
+- `RefreshController(initialRefreshStatus: RefreshStatus.refreshing)` now shows the header as refreshing, without calling `onRefresh`. It used to keep the status while the header stayed hidden. A `refreshCompleted()` or `refreshFailed()` that arrives before the end of the first frame now closes the header; `MaterialHeader` used to stay open with its spinner and ignore further pulls.
+- Dragging back from the end of the list after the footer showed "Release to load more" returns the footer to its previous status instead of keeping the prompt after the release.
+- With `enableScrollWhenRefreshCompleted: true`, touching the list while the header springs back after a completed or failed refresh no longer switches it to idle while it is still visible; scrolling it out of view still does.
+- `refreshCompleted()` or `refreshFailed()` called while a header plays its ready animation after the release (for example `WaterDropHeader`) now ends the refresh instead of being followed by `refreshing` and an `onRefresh` call.
+- A pull past `twiceTriggerDistance` no longer switches between `canRefresh` and `canTwoLevel` on every drag frame.
+- `requestRefresh()` and `requestLoading()` run the header's `readyToRefresh` and the footer's `readyToLoad` once, like a pull does, so headers and footers with a ready animation look the same either way.
+- `requestTwoLevel()` reports `twoLeveling` only when the second floor is fully open, and `twoLevelComplete()` called while the second floor is still opening is no longer followed by `twoLeveling`.
+- A header at least as tall as `headerTriggerDistance` no longer leaves the list scrolled into its content after a slow pull and release, at any frame rate. While refreshing, such a header may still sit partly above the top edge when it was released just past the trigger.
+- Changing `headerBuilder`, `footerBuilder`, `springDescription`, `shouldFooterFollowWhenNotFull`, `enableBallisticLoad` or `enableLoadingWhenNoData` of a `RefreshConfiguration` now applies to an already visible `PullexRefresh`. Builders and `springDescription` are compared by identity, so pass functions and constants that do not change between builds: an inline closure or a non-`const` spring makes every rebuild of the configuration rebuild the refreshers below it.
+- Changing a `RefreshConfiguration` setting that does not affect scrolling (for example `headerTriggerDistance`), or rebuilding it with inline builder closures, no longer replaces the `ScrollPosition` of the `PullexRefresh` below it, so listeners added to that position keep working. Changes to `springDescription`, `maxOverScrollExtent`, `maxUnderScrollExtent`, `dragSpeedRatio`, the hit boundaries and the `enableScrollWhen…` flags still apply right away.
+- The footer no longer starts loading, or throws "Build scheduled during frame" in debug builds, when a list about as tall as the viewport is laid out again while it settles, for example when `requestRefresh()` is called while the header still springs back after a refresh. Drags, flings and `animateTo` calls that reach the end of the list still load.
+- A header mounted again while the controller is refreshing (returning to a `TabBarView` tab that is not kept alive, turning `enablePullDown` off and on, or switching to another header type) still starts idle, but `headerMode` listeners now hear of it after the frame, so a listener that calls `setState` no longer fails with "setState() called during build".
+- `TwoLevelHeader` now forwards its key.
+- Screen readers now focus the `MaterialHeader` indicator where it is drawn when `offset` is set, instead of `offset` pixels above it.
+
+### Maintenance
+- Added a test suite: controller, header and footer state machines, scroll physics, localizations, golden images of every built-in header and footer, and a regression test for issue #10.
+- Added continuous integration for formatting, analysis, tests with coverage, golden images and the example app.
+- README: code samples use the current API (`PullexRefresh`, `MaterialHeader`, `PullexLocalizations.delegate`), a Requirements section lists the supported Dart and Flutter versions, and a table maps `flutter_pulltorefresh` names to pullex names. Demo GIFs load from GitHub and are no longer included in the published package, which shrinks the download.
+- LICENSE: restored the standard MIT wording and added the original author's copyright line next to DriveCode's.
+- The package now imports `material.dart` and `cupertino.dart` in a single internal file, ahead of their deprecation in newer Flutter releases. Built-in headers and footers look and behave as before, with the same default colors and icons.
+
 ## 1.0.4 – 2025-10-23
 
 ### Maintenance

@@ -8,8 +8,6 @@
 */
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart'
-    hide RefreshIndicatorState, RefreshIndicator;
 import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/pullex.dart';
 
@@ -59,22 +57,17 @@ class CustomHeader extends RefreshIndicator {
   final VoidCallback? onResetValue;
 
   const CustomHeader({
-    Key? key,
+    super.key,
     required this.builder,
     this.readyToRefresh,
     this.endRefresh,
     this.onOffsetChange,
     this.onModeChange,
     this.onResetValue,
-    double height = 60.0,
-    Duration completeDuration = const Duration(milliseconds: 600),
-    RefreshStyle refreshStyle = RefreshStyle.follow,
-  }) : super(
-          key: key,
-          completeDuration: completeDuration,
-          refreshStyle: refreshStyle,
-          height: height,
-        );
+    super.height = 60.0,
+    super.completeDuration = const Duration(milliseconds: 600),
+    RefreshStyle super.refreshStyle = RefreshStyle.follow,
+  });
 
   @override
   State<StatefulWidget> createState() => _CustomHeaderState();
@@ -135,22 +128,17 @@ class CustomFooter extends LoadIndicator {
   final VoidCallback? onResetValue;
 
   const CustomFooter({
-    Key? key,
+    super.key,
     required this.builder,
     this.onOffsetChange,
     this.onModeChange,
     this.readyLoading,
     this.endLoading,
     this.onResetValue,
-    VoidCallback? onClick,
-    double height = 60.0,
-    LoadStyle loadStyle = LoadStyle.showAlways,
-  }) : super(
-          key: key,
-          loadStyle: loadStyle,
-          height: height,
-          onClick: onClick,
-        );
+    super.onClick,
+    super.height = 60.0,
+    super.loadStyle = LoadStyle.showAlways,
+  });
 
   @override
   State<StatefulWidget> createState() => _CustomFooterState();

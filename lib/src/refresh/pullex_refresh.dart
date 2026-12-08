@@ -59,7 +59,8 @@ enum LoadStyle { showAlways, hideAlways, showWhenLoading }
 /// The [RefreshController] manages header and footer state.
 /// Supports both pull-down refresh and pull-up load.
 ///
-/// Header examples: [BaseHeader], [WaterDropMaterialHeader], [MaterialHeader], [WaterDropHeader], [BezierCircleHeader].
+/// Header examples: [BaseHeader], [MaterialHeader], [WaterDropMaterialHeader],
+/// [WaterDropHeader], [StretchHeader], [TwoLevelHeader].
 /// Footer example: [BaseFooter].
 /// For custom headers or footers, use [CustomHeader] or [CustomFooter].
 ///
@@ -69,6 +70,13 @@ enum LoadStyle { showAlways, hideAlways, showWhenLoading }
 class PullexRefresh extends StatefulWidget {
   /// Content widget. If child is a [ScrollView], internal slivers will be used.
   /// If not, content will be wrapped in [SliverToBoxAdapter].
+  ///
+  /// A [Scrollable] child keeps its own `viewportBuilder`, which must return a
+  /// [Viewport] or a [ShrinkWrappingViewport]; the header and footer are added
+  /// to its slivers. When that slivers list cannot grow (a `const` or
+  /// fixed-length list), the viewport is rebuilt around a new list with the
+  /// default cache extent. With a [ShrinkWrappingViewport] the header can be
+  /// pulled only with bouncing scroll physics.
   final Widget? child;
 
   /// Header indicator widget displayed before content (top, bottom, left or right depending on scroll direction).
@@ -113,7 +121,7 @@ class PullexRefresh extends StatefulWidget {
 
   /// Creates a PullexRefresh widget for common use cases.
   PullexRefresh({
-    Key? key,
+    super.key,
     required this.controller,
     this.child,
     this.header,
@@ -132,13 +140,12 @@ class PullexRefresh extends StatefulWidget {
     this.physics,
     this.scrollDirection,
     this.scrollController,
-  })  : builder = null,
-        super(key: key);
+  }) : builder = null;
 
   /// Creates a PullexRefresh widget using a custom builder.
   /// Useful when integrating with advanced widgets like NestedScrollView.
   PullexRefresh.builder({
-    Key? key,
+    super.key,
     required this.controller,
     required this.builder,
     this.enablePullDown = true,
@@ -157,8 +164,7 @@ class PullexRefresh extends StatefulWidget {
         semanticChildCount = null,
         dragStartBehavior = null,
         cacheExtent = null,
-        primary = null,
-        super(key: key);
+        primary = null;
 
   /// Finds the nearest ancestor [PullexRefresh] widget.
   static PullexRefresh? of(BuildContext? context) {
@@ -176,6 +182,7 @@ class PullexRefresh extends StatefulWidget {
 
 class PullexRefreshState extends State<PullexRefresh> {
   RefreshPhysics? _physics;
+  RefreshConfiguration? _physicsConfiguration;
   bool _updatePhysics = false;
   double viewportExtent = 0;
   bool _canDrag = true;
@@ -211,24 +218,84 @@ class PullexRefreshState extends State<PullexRefresh> {
       ];
     }
     if (widget.enablePullDown || widget.enableTwoLevel) {
-      slivers?.insert(
-          0,
-          widget.header ??
-              (configuration?.headerBuilder != null
-                  ? configuration?.headerBuilder!()
-                  : null) ??
-              defaultHeader);
+      slivers?.insert(0, _resolveHeader(configuration));
     }
-    //insert header or footer
     if (widget.enablePullUp) {
-      slivers?.add(widget.footer ??
-          (configuration?.footerBuilder != null
-              ? configuration?.footerBuilder!()
-              : null) ??
-          defaultFooter);
+      slivers?.add(_resolveFooter(configuration));
     }
 
     return slivers;
+  }
+
+  Widget _resolveHeader(RefreshConfiguration? configuration) {
+    return widget.header ??
+        configuration?.headerBuilder?.call() ??
+        defaultHeader;
+  }
+
+  Widget _resolveFooter(RefreshConfiguration? configuration) {
+    return widget.footer ??
+        configuration?.footerBuilder?.call() ??
+        defaultFooter;
+  }
+
+  Widget _addIndicatorsToViewport(
+      Widget viewport, RefreshConfiguration? configuration) {
+    if (viewport is! Viewport && viewport is! ShrinkWrappingViewport) {
+      assert(
+        false,
+        'PullexRefresh supports a Scrollable child whose viewportBuilder '
+        'returns a Viewport or a ShrinkWrappingViewport, got '
+        '${viewport.runtimeType}.',
+      );
+      return viewport;
+    }
+    final List<Widget> slivers =
+        (viewport as MultiChildRenderObjectWidget).children;
+    final Widget? header = widget.enablePullDown || widget.enableTwoLevel
+        ? _resolveHeader(configuration)
+        : null;
+    final Widget? footer =
+        widget.enablePullUp ? _resolveFooter(configuration) : null;
+    try {
+      if (header != null) slivers.insert(0, header);
+      if (footer != null) slivers.add(footer);
+      return viewport;
+    } on UnsupportedError {
+      // Dart cannot tell whether a list is growable, so a const or
+      // fixed-length slivers list is only detected when growing it fails.
+      return _rebuildViewport(viewport, <Widget>[
+        if (header != null) header,
+        ...slivers,
+        if (footer != null) footer,
+      ]);
+    }
+  }
+
+  // Copies only the parameters Flutter 3.27 offers without deprecation, so
+  // cacheExtent, cacheExtentStyle and paintOrder fall back to their defaults.
+  Widget _rebuildViewport(Widget viewport, List<Widget> slivers) {
+    if (viewport is ShrinkWrappingViewport) {
+      return ShrinkWrappingViewport(
+        key: viewport.key,
+        axisDirection: viewport.axisDirection,
+        crossAxisDirection: viewport.crossAxisDirection,
+        offset: viewport.offset,
+        clipBehavior: viewport.clipBehavior,
+        slivers: slivers,
+      );
+    }
+    final Viewport source = viewport as Viewport;
+    return Viewport(
+      key: source.key,
+      axisDirection: source.axisDirection,
+      crossAxisDirection: source.crossAxisDirection,
+      anchor: source.anchor,
+      offset: source.offset,
+      center: source.center,
+      clipBehavior: source.clipBehavior,
+      slivers: slivers,
+    );
   }
 
   ScrollPhysics _getScrollPhysics(
@@ -239,6 +306,7 @@ class PullexRefreshState extends State<PullexRefresh> {
                     .getScrollPhysics(context)
                     .runtimeType ==
                 BouncingScrollPhysics);
+    _physicsConfiguration = conf;
     return _physics = RefreshPhysics(
             dragSpeedRatio: conf?.dragSpeedRatio ?? 1,
             springDescription: conf?.springDescription ??
@@ -330,49 +398,40 @@ class PullexRefreshState extends State<PullexRefresh> {
         axisDirection: childView.axisDirection,
         semanticChildCount: childView.semanticChildCount,
         dragStartBehavior: childView.dragStartBehavior,
-        viewportBuilder: (context, offset) {
-          Viewport viewport =
-              childView.viewportBuilder(context, offset) as Viewport;
-          if (widget.enablePullDown) {
-            viewport.children.insert(
-                0,
-                widget.header ??
-                    (conf?.headerBuilder != null
-                        ? conf?.headerBuilder!()
-                        : null) ??
-                    defaultHeader);
-          }
-          //insert header or footer
-          if (widget.enablePullUp) {
-            viewport.children.add(widget.footer ??
-                (conf?.footerBuilder != null ? conf?.footerBuilder!() : null) ??
-                defaultFooter);
-          }
-          return viewport;
-        },
+        viewportBuilder: (context, offset) => _addIndicatorsToViewport(
+            childView.viewportBuilder(context, offset), conf),
       );
     }
 
     return body;
   }
 
+  // Compares against the configuration rather than _physics, which holds
+  // platform defaults for unset fields and would differ on every check.
+  // Springs compare by value because SpringDescription has no ==, and an equal
+  // spring built inline must not replace the scroll position on each rebuild.
   bool _ifNeedUpdatePhysics() {
-    RefreshConfiguration? conf = RefreshConfiguration.of(context);
+    final RefreshConfiguration? conf = RefreshConfiguration.of(context);
     if (conf == null || _physics == null) {
       return false;
     }
-
-    if (conf.topHitBoundary != _physics!.topHitBoundary ||
-        _physics!.bottomHitBoundary != conf.bottomHitBoundary ||
-        conf.maxOverScrollExtent != _physics!.maxOverScrollExtent ||
-        _physics!.maxUnderScrollExtent != conf.maxUnderScrollExtent ||
-        _physics!.dragSpeedRatio != conf.dragSpeedRatio ||
-        _physics!.enableScrollWhenTwoLevel != conf.enableScrollWhenTwoLevel ||
-        _physics!.enableScrollWhenRefreshCompleted !=
-            conf.enableScrollWhenRefreshCompleted) {
+    final RefreshConfiguration? built = _physicsConfiguration;
+    if (built == null) {
       return true;
     }
-    return false;
+    final SpringDescription spring = conf.springDescription;
+    final SpringDescription builtSpring = built.springDescription;
+    return conf.topHitBoundary != built.topHitBoundary ||
+        conf.bottomHitBoundary != built.bottomHitBoundary ||
+        conf.maxOverScrollExtent != built.maxOverScrollExtent ||
+        conf.maxUnderScrollExtent != built.maxUnderScrollExtent ||
+        conf.dragSpeedRatio != built.dragSpeedRatio ||
+        conf.enableScrollWhenTwoLevel != built.enableScrollWhenTwoLevel ||
+        conf.enableScrollWhenRefreshCompleted !=
+            built.enableScrollWhenRefreshCompleted ||
+        spring.mass != builtSpring.mass ||
+        spring.stiffness != builtSpring.stiffness ||
+        spring.damping != builtSpring.damping;
   }
 
   void setCanDrag(bool canDrag) {
@@ -386,19 +445,25 @@ class PullexRefreshState extends State<PullexRefresh> {
 
   @override
   void didUpdateWidget(PullexRefresh oldWidget) {
-    // TODO: implement didUpdateWidget
-    if (widget.controller != oldWidget.controller) {
-      widget.controller.headerMode!.value =
-          oldWidget.controller.headerMode!.value;
-      widget.controller.footerMode!.value =
-          oldWidget.controller.footerMode!.value;
-    }
     super.didUpdateWidget(oldWidget);
+    final RefreshController oldController = oldWidget.controller;
+    final RefreshController newController = widget.controller;
+    if (identical(oldController, newController)) return;
+    final RefreshStatus? headerStatus = oldController.headerStatus;
+    final LoadStatus? footerStatus = oldController.footerStatus;
+    if (headerStatus != null) newController.headerMode?.value = headerStatus;
+    if (footerStatus != null) newController.footerMode?.value = footerStatus;
+    oldController.detachPosition();
+    newController.bindState(this);
+    // RefreshPhysics holds the controller, and Scrollable replaces physics and
+    // position only when the physics type chain changes. The new position
+    // also makes every indicator subscribe to the new controller through its
+    // Scrollable.of dependency.
+    _updatePhysics = !_updatePhysics;
   }
 
   @override
   void didChangeDependencies() {
-    // TODO: implement didChangeDependencies
     super.didChangeDependencies();
     if (_ifNeedUpdatePhysics()) {
       _updatePhysics = !_updatePhysics;
@@ -407,7 +472,6 @@ class PullexRefreshState extends State<PullexRefresh> {
 
   @override
   void initState() {
-    // TODO: implement initState
     if (widget.controller.initialRefresh) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         //  if mounted,it avoid one situation: when init done,then dispose the widget before build.
@@ -421,7 +485,6 @@ class PullexRefreshState extends State<PullexRefresh> {
 
   @override
   void dispose() {
-    // TODO: implement dispose
     widget.controller.detachPosition();
     super.dispose();
   }

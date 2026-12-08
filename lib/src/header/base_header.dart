@@ -7,11 +7,9 @@
     This file is part of the pullex package.
  */
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart'
-    hide RefreshIndicatorState, RefreshIndicator;
+import 'package:flutter/widgets.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/theme_bridge.dart';
 import 'package:pullex/pullex.dart';
 
 /// direction that icon should place to the text
@@ -59,12 +57,12 @@ class BaseHeader extends RefreshIndicator {
   final TextStyle textStyle;
 
   const BaseHeader({
-    Key? key,
-    RefreshStyle refreshStyle = RefreshStyle.follow,
-    double height = 60.0,
-    Duration completeDuration = const Duration(milliseconds: 600),
+    super.key,
+    RefreshStyle super.refreshStyle = RefreshStyle.follow,
+    super.height = 60.0,
+    super.completeDuration = const Duration(milliseconds: 600),
     this.outerBuilder,
-    this.textStyle = const TextStyle(color: Colors.grey),
+    this.textStyle = const TextStyle(color: PullexColors.grey),
     this.releaseText,
     this.refreshingText,
     this.canTwoLevelIcon,
@@ -76,16 +74,13 @@ class BaseHeader extends RefreshIndicator {
     this.iconPos = IconPosition.left,
     this.spacing = 15.0,
     this.refreshingIcon,
-    this.failedIcon = const Icon(Icons.error, color: Colors.grey),
-    this.completeIcon = const Icon(Icons.done, color: Colors.grey),
-    this.idleIcon = const Icon(Icons.arrow_downward, color: Colors.grey),
-    this.releaseIcon = const Icon(Icons.refresh, color: Colors.grey),
-  }) : super(
-          key: key,
-          refreshStyle: refreshStyle,
-          completeDuration: completeDuration,
-          height: height,
-        );
+    this.failedIcon = const Icon(PullexIcons.error, color: PullexColors.grey),
+    this.completeIcon = const Icon(PullexIcons.done, color: PullexColors.grey),
+    this.idleIcon =
+        const Icon(PullexIcons.arrowDownward, color: PullexColors.grey),
+    this.releaseIcon =
+        const Icon(PullexIcons.refresh, color: PullexColors.grey),
+  });
 
   @override
   State<BaseHeader> createState() => _BaseHeaderState();
@@ -130,11 +125,7 @@ class _BaseHeaderState extends RefreshIndicatorState<BaseHeader> {
                                 SizedBox(
                                   width: 25.0,
                                   height: 25.0,
-                                  child: defaultTargetPlatform ==
-                                          TargetPlatform.iOS
-                                      ? const CupertinoActivityIndicator()
-                                      : const CircularProgressIndicator(
-                                          strokeWidth: 2.0),
+                                  child: platformSpinner(),
                                 )
                             : widget.twoLevelView;
     return icon ?? Container();
@@ -142,13 +133,11 @@ class _BaseHeaderState extends RefreshIndicatorState<BaseHeader> {
 
   @override
   bool needReverseAll() {
-    // TODO: implement needReverseAll
     return false;
   }
 
   @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
-    // TODO: implement buildContent
     Widget textWidget = _buildText(mode);
     Widget iconWidget = _buildIcon(mode);
     List<Widget> children = <Widget>[iconWidget, textWidget];
@@ -208,37 +197,56 @@ class BaseFooter extends LoadIndicator {
   final Duration completeDuration;
 
   const BaseFooter({
-    Key? key,
-    VoidCallback? onClick,
-    LoadStyle loadStyle = LoadStyle.showAlways,
-    double height = 60.0,
+    super.key,
+    super.onClick,
+    super.loadStyle = LoadStyle.showAlways,
+    super.height = 60.0,
     this.outerBuilder,
-    this.textStyle = const TextStyle(color: Colors.grey),
+    this.textStyle = const TextStyle(color: PullexColors.grey),
     this.loadingText,
     this.noDataText,
     this.noMoreIcon,
     this.idleText,
     this.failedText,
     this.canLoadingText,
-    this.failedIcon = const Icon(Icons.error, color: Colors.grey),
+    this.failedIcon = const Icon(PullexIcons.error, color: PullexColors.grey),
     this.iconPos = IconPosition.left,
     this.spacing = 15.0,
     this.completeDuration = const Duration(milliseconds: 300),
     this.loadingIcon,
-    this.canLoadingIcon = const Icon(Icons.autorenew, color: Colors.grey),
-    this.idleIcon = const Icon(Icons.arrow_upward, color: Colors.grey),
-  }) : super(
-          key: key,
-          loadStyle: loadStyle,
-          height: height,
-          onClick: onClick,
-        );
+    this.canLoadingIcon =
+        const Icon(PullexIcons.autorenew, color: PullexColors.grey),
+    this.idleIcon =
+        const Icon(PullexIcons.arrowUpward, color: PullexColors.grey),
+  });
 
   @override
   State<BaseFooter> createState() => _BaseFooterState();
 }
 
 class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
+  // The idle prompt would flash while a footer that only appears for loading
+  // collapses after loadComplete, so it stays hidden until the footer is gone.
+  bool _hidingAfterLoad = false;
+
+  @override
+  void onModeChange(LoadStatus? mode) {
+    // Still floating means this idle comes from loading, so the footer is
+    // about to collapse.
+    _hidingAfterLoad = mode == LoadStatus.idle &&
+        floating &&
+        widget.loadStyle != LoadStyle.showAlways;
+    super.onModeChange(mode);
+  }
+
+  @override
+  void onOffsetChange(double offset) {
+    if (_hidingAfterLoad && !floating && offset == 0.0) {
+      setState(() => _hidingAfterLoad = false);
+    }
+    super.onOffsetChange(offset);
+  }
+
   Widget _buildText(LoadStatus? mode) {
     RefreshString strings =
         PullexLocalizations.of(context)?.currentLocalization ??
@@ -262,9 +270,7 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
             SizedBox(
               width: 25.0,
               height: 25.0,
-              child: defaultTargetPlatform == TargetPlatform.iOS
-                  ? const CupertinoActivityIndicator()
-                  : const CircularProgressIndicator(strokeWidth: 2.0),
+              child: platformSpinner(),
             )
         : mode == LoadStatus.noMore
             ? widget.noMoreIcon
@@ -278,13 +284,26 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
 
   @override
   Future endLoading() {
-    // TODO: implement endLoading
-    return Future.delayed(widget.completeDuration);
+    return Future.delayed(widget.completeDuration)
+        .whenComplete(_showIdleOnceSettled);
+  }
+
+  // Without a spring back (short list, or new items fill the gap) no offset
+  // change follows the collapse, so check once it has been laid out.
+  void _showIdleOnceSettled() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_hidingAfterLoad) {
+        return;
+      }
+      final ScrollPosition position = Scrollable.of(context).position;
+      if (position.pixels <= position.maxScrollExtent) {
+        setState(() => _hidingAfterLoad = false);
+      }
+    });
   }
 
   @override
   Widget buildContent(BuildContext context, LoadStatus? mode) {
-    // TODO: implement buildChild
     Widget textWidget = _buildText(mode);
     Widget iconWidget = _buildIcon(mode);
     List<Widget> children = <Widget>[iconWidget, textWidget];
@@ -304,12 +323,22 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
       alignment: WrapAlignment.center,
       children: children,
     );
+    // Hidden content keeps its size, so an outerBuilder background does not
+    // jump, and its semantics, so the tappable footer keeps a label.
+    final Widget content = Visibility(
+      visible: !_hidingAfterLoad,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      maintainSemantics: true,
+      child: container,
+    );
     return widget.outerBuilder != null
-        ? widget.outerBuilder!(container)
+        ? widget.outerBuilder!(content)
         : Container(
             height: widget.height,
             child: Center(
-              child: container,
+              child: content,
             ),
           );
   }

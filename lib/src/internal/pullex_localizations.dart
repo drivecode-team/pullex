@@ -8,55 +8,100 @@
  */
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-/// Implementation of localized strings for the [ClassicHeader], [ClassicFooter], [TwoLevelHeader].
+/// Localized strings for the built-in indicators: [BaseHeader], [BaseFooter],
+/// [WaterDropHeader] and [TwoLevelHeader].
 ///
-/// Supported languages: English, Chinese, French, Ukrainian (you can add more via PR).
+/// Supported languages (12): English, Chinese, French, Ukrainian, Italian,
+/// Japanese, German, Spanish, Dutch, Swedish, Portuguese and Korean.
 ///
 /// ## Sample code
 ///
-/// To include the localizations provided by this class in a [MaterialApp],
-/// add `PullexLocalizations.delegates` to [MaterialApp.localizationsDelegates],
-/// and specify the locales your app supports with [MaterialApp.supportedLocales]:
+/// To include the localizations provided by this class in a `MaterialApp`,
+/// add [PullexLocalizations.delegate] to `MaterialApp.localizationsDelegates`,
+/// and specify the locales your app supports with `MaterialApp.supportedLocales`:
 ///
 /// ```dart
 /// MaterialApp(
-///   localizationsDelegates: PullexLocalizations.delegates,
+///   localizationsDelegates: const [
+///     PullexLocalizations.delegate,
+///     GlobalMaterialLocalizations.delegate,
+///     GlobalWidgetsLocalizations.delegate,
+///   ],
 ///   supportedLocales: const [
 ///     Locale('en'), // English
-///     Locale('zh'), // Chinese
+///     Locale('uk'), // Ukrainian
 ///     // ...
 ///   ],
 /// );
 /// ```
 ///
-/// If you don't have the language you need here and you want to add it, please open a PR.
+/// `GlobalMaterialLocalizations` and `GlobalWidgetsLocalizations` come from the
+/// `flutter_localizations` package.
+///
+/// If the language you need is missing, please open a PR.
 ///
 /// **Steps:**
-/// 1. Create a class `XxRefreshString` that implements `RefreshString`, and translate the strings.
-/// 2. Add it into `values`.
+/// 1. Create a class `XxRefreshString` that implements [RefreshString], and translate the strings.
+/// 2. Add it to `values`, keyed by the language code:
 ///
 /// ```dart
 /// final Map<String, RefreshString> values = {
 ///   'en': EnRefreshString(),
-///   'zh': ChRefreshString(),
-///   'fr': FrRefreshString(),
-///   'uk': UkRefreshString(),
-///   'xx': XxRefreshString(), // 'xx' indicates your language code
+///   // ...the other supported languages
+///   'xx': XxRefreshString(), // 'xx' is your language code
 /// };
 /// ```
 ///
-/// 3. Update the delegate method `isSupported`.
+/// 3. Add the language code to `RefreshLocalizationsDelegate.isSupported`:
 ///
 /// ```dart
 /// @override
 /// bool isSupported(Locale locale) {
-///   return ['en', 'zh', 'fr', 'uk', 'xx'].contains(locale.languageCode);
+///   return [
+///     'en',
+///     // ...the other supported languages
+///     'xx',
+///   ].contains(locale.languageCode);
 /// }
 /// ```
 ///
-/// See issue #175 for more details.
+/// ## Locales without a translation
+///
+/// [delegate] supports only the languages listed in `values`. In any other
+/// locale it is not loaded, [PullexLocalizations.of] returns `null` and the
+/// built-in headers and footers show the English strings.
+///
+/// In debug builds Flutter also reports a warning that no
+/// `PullexLocalizations` delegate supports the app locale; in widget tests
+/// that warning fails the test. To silence it, add your own delegate for the
+/// language and list it before [delegate]:
+///
+/// ```dart
+/// class ArabicPullexLocalizationsDelegate
+///     extends LocalizationsDelegate<PullexLocalizations> {
+///   const ArabicPullexLocalizationsDelegate();
+///
+///   @override
+///   bool isSupported(Locale locale) => locale.languageCode == 'ar';
+///
+///   // Uses the English strings; add an 'ar' entry to `values` to translate.
+///   @override
+///   Future<PullexLocalizations> load(Locale locale) =>
+///       SynchronousFuture<PullexLocalizations>(PullexLocalizations(locale));
+///
+///   @override
+///   bool shouldReload(ArabicPullexLocalizationsDelegate old) => false;
+/// }
+///
+/// MaterialApp(
+///   localizationsDelegates: const [
+///     ArabicPullexLocalizationsDelegate(),
+///     PullexLocalizations.delegate,
+///   ],
+/// );
+/// ```
 
 class PullexLocalizations {
   final Locale locale;
@@ -97,6 +142,11 @@ class RefreshLocalizationsDelegate
     extends LocalizationsDelegate<PullexLocalizations> {
   const RefreshLocalizationsDelegate();
 
+  /// Whether pullex has a translation for the language of [locale].
+  ///
+  /// Other locales fall back to English in the built-in indicators; see
+  /// [PullexLocalizations] for the debug warning they cause and how to
+  /// silence it.
   @override
   bool isSupported(Locale locale) {
     return [
@@ -127,7 +177,7 @@ class RefreshLocalizationsDelegate
 }
 
 /// interface implements different language
-abstract class RefreshString {
+abstract mixin class RefreshString {
   /// pull down refresh idle text
   String? idleRefreshText;
 
@@ -163,7 +213,7 @@ abstract class RefreshString {
 }
 
 /// Chinese
-class ChRefreshString implements RefreshString {
+mixin class ChRefreshString implements RefreshString {
   @override
   String? canLoadingText = "松手开始加载数据";
 
@@ -199,7 +249,7 @@ class ChRefreshString implements RefreshString {
 }
 
 /// English
-class EnRefreshString implements RefreshString {
+mixin class EnRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Release to load more";
 
@@ -235,7 +285,7 @@ class EnRefreshString implements RefreshString {
 }
 
 /// French
-class FrRefreshString implements RefreshString {
+mixin class FrRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Relâchez pour charger davantage";
 
@@ -271,7 +321,7 @@ class FrRefreshString implements RefreshString {
 }
 
 // Ukrainian
-class UkRefreshString implements RefreshString {
+mixin class UkRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Відпустіть, щоб завантажити більше";
 
@@ -307,7 +357,7 @@ class UkRefreshString implements RefreshString {
 }
 
 /// Italian
-class ItRefreshString implements RefreshString {
+mixin class ItRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Rilascia per caricare altro";
 
@@ -343,7 +393,7 @@ class ItRefreshString implements RefreshString {
 }
 
 /// Japanese
-class JpRefreshString implements RefreshString {
+mixin class JpRefreshString implements RefreshString {
   @override
   String? canLoadingText = "指を離して更に読み込む";
 
@@ -379,7 +429,7 @@ class JpRefreshString implements RefreshString {
 }
 
 /// German
-class DeRefreshString implements RefreshString {
+mixin class DeRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Loslassen, um mehr zu laden";
 
@@ -415,7 +465,7 @@ class DeRefreshString implements RefreshString {
 }
 
 /// Spanish
-class EsRefreshString implements RefreshString {
+mixin class EsRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Suelte para cargar más";
 
@@ -451,7 +501,7 @@ class EsRefreshString implements RefreshString {
 }
 
 /// Dutch
-class NlRefreshString implements RefreshString {
+mixin class NlRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Laat los om meer te laden";
 
@@ -487,7 +537,7 @@ class NlRefreshString implements RefreshString {
 }
 
 /// Swedish
-class SvRefreshString implements RefreshString {
+mixin class SvRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Släpp för att ladda mer";
 
@@ -523,7 +573,7 @@ class SvRefreshString implements RefreshString {
 }
 
 // Portuguese - Brazil
-class PtRefreshString implements RefreshString {
+mixin class PtRefreshString implements RefreshString {
   @override
   String? canLoadingText = "Solte para carregar mais";
 
@@ -559,7 +609,7 @@ class PtRefreshString implements RefreshString {
 }
 
 /// Korean
-class KrRefreshString implements RefreshString {
+mixin class KrRefreshString implements RefreshString {
   @override
   String? canLoadingText = "당겨서 불러오기";
 

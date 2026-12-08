@@ -15,14 +15,13 @@ import 'package:pullex/pullex.dart';
 ///  Render header sliver widget
 class SliverRefresh extends SingleChildRenderObjectWidget {
   const SliverRefresh({
-    Key? key,
+    super.key,
     this.paintOffsetY,
     this.refreshIndicatorLayoutExtent = 0.0,
     this.floating = false,
-    Widget? child,
+    super.child,
     this.refreshStyle,
-  })  : assert(refreshIndicatorLayoutExtent >= 0.0),
-        super(key: key, child: child);
+  }) : assert(refreshIndicatorLayoutExtent >= 0.0);
 
   /// The amount of space the indicator should occupy in the sliver in a
   /// resting state when in the refreshing mode.
@@ -75,7 +74,12 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
       this.refreshStyle})
       : assert(refreshIndicatorExtent >= 0.0),
         _refreshIndicatorExtent = refreshIndicatorExtent,
-        _hasLayoutExtent = hasLayoutExtent {
+        _hasLayoutExtent = hasLayoutExtent,
+        // A header created already floating (initialRefreshStatus refreshing)
+        // takes its extent on the first layout; compensating for it would
+        // scroll the header back above the edge.
+        layoutExtentOffsetCompensation =
+            hasLayoutExtent ? refreshIndicatorExtent : 0.0 {
     this.child = child;
   }
 
@@ -118,16 +122,9 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   // so that when [refreshIndicatorLayoutExtent] or [hasLayoutExtent] changes,
   // the appropriate delta can be applied to keep everything in the same place
   // visually.
-  double layoutExtentOffsetCompensation = 0.0;
+  double layoutExtentOffsetCompensation;
 
   @override
-  void performResize() {
-    // TODO: implement performResize
-    super.performResize();
-  }
-
-  @override
-  // TODO: implement centerOffsetAdjustment
   double get centerOffsetAdjustment {
     if (refreshStyle == RefreshStyle.front) {
       final RenderViewportBase renderViewport =
@@ -139,7 +136,6 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
 
   @override
   void layout(Constraints constraints, {bool parentUsesSize = false}) {
-    // TODO: implement layout
     if (refreshStyle == RefreshStyle.front) {
       final RenderViewportBase renderViewport =
           parent as RenderViewportBase<ContainerParentDataMixin<RenderSliver>>;
@@ -277,8 +273,7 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
           break;
         case RefreshStyle.front:
           geometry = SliverGeometry(
-            paintOrigin: constraints.axisDirection == AxisDirection.up ||
-                    constraints.crossAxisDirection == AxisDirection.left
+            paintOrigin: axisDirectionIsReversed(constraints.axisDirection)
                 ? boxExtent
                 : 0.0,
             visible: true,
@@ -299,8 +294,12 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     context.paintChild(child!, Offset(offset.dx, offset.dy + paintOffsetY!));
   }
 
+  // Semantics and localToGlobal map the child through this transform, so it
+  // has to match the offset paint applies.
   @override
-  void applyPaintTransform(RenderObject child, Matrix4 transform) {}
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {
+    transform.multiply(Matrix4.translationValues(0.0, paintOffsetY!, 0.0));
+  }
 }
 
 /// Render footer sliver widget
@@ -317,14 +316,14 @@ class SliverLoading extends SingleChildRenderObjectWidget {
   final bool? shouldFollowContent;
 
   SliverLoading({
-    Key? key,
+    super.key,
     this.mode,
     this.floating,
     this.shouldFollowContent,
     this.layoutExtent,
     this.hideWhenNotFull,
-    Widget? child,
-  }) : super(key: key, child: child);
+    super.child,
+  });
 
   @override
   RenderSliverLoading createRenderObject(BuildContext context) {
@@ -387,7 +386,8 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
   }
 
   bool _computeIfFull(SliverConstraints cons) {
-    final RenderViewport viewport = parent as RenderViewport;
+    final RenderViewportBase<ContainerParentDataMixin<RenderSliver>> viewport =
+        parent as RenderViewportBase<ContainerParentDataMixin<RenderSliver>>;
     RenderSliver? sliverP = viewport.firstChild;
     double totalScrollExtent = cons.precedingScrollExtent;
     while (sliverP != this) {
@@ -509,9 +509,9 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
 class SliverRefreshBody extends SingleChildRenderObjectWidget {
   /// Creates a sliver that contains a single box widget.
   const SliverRefreshBody({
-    Key? key,
-    Widget? child,
-  }) : super(key: key, child: child);
+    super.key,
+    super.child,
+  });
 
   @override
   RenderSliverRefreshBody createRenderObject(BuildContext context) =>
@@ -521,8 +521,8 @@ class SliverRefreshBody extends SingleChildRenderObjectWidget {
 class RenderSliverRefreshBody extends RenderSliverSingleBoxAdapter {
   /// Creates a [RenderSliver] that wraps a [RenderBox].
   RenderSliverRefreshBody({
-    RenderBox? child,
-  }) : super(child: child);
+    super.child,
+  });
 
   @override
   void performLayout() {

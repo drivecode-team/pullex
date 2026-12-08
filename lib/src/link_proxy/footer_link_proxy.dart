@@ -39,15 +39,11 @@ class FooterLinkProxy extends LoadIndicator {
   final Key linkKey;
 
   const FooterLinkProxy({
-    Key? key,
+    super.key,
     required this.linkKey,
-    double height = 0.0,
-    LoadStyle loadStyle = LoadStyle.showAlways,
-  }) : super(
-          height: height,
-          loadStyle: loadStyle,
-          key: key,
-        );
+    super.height = 0.0,
+    super.loadStyle = LoadStyle.showAlways,
+  });
 
   @override
   State<StatefulWidget> createState() => _FooterLinkProxyState();

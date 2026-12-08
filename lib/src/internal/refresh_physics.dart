@@ -17,32 +17,85 @@ import 'package:pullex/src/internal/slivers.dart';
 // ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
 // ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
 
-/// a scrollPhysics for config refresh scroll effect,enable viewport out of edge whatever physics it is
-/// in [ClampingScrollPhysics], it doesn't allow to flip out of edge,but in RefreshPhysics,it will allow to do that,
-/// by parent physics passing,it also can attach the different of iOS and Android different scroll effect
-/// it also handles interception scrolling when refreshed, or when the second floor is open and closed.
-/// with [SpringDescription] passing,you can custom spring back animate,the more paramter can be setting in [RefreshConfiguration]
+/// Scroll physics that let the viewport overscroll its edges so the refresh
+/// header and load footer can be pulled into view.
 ///
-/// see also:
+/// Overscroll is allowed even when the parent physics would clamp, as
+/// [ClampingScrollPhysics] does; the parent still supplies the platform feel
+/// (bouncing on iOS, clamping on Android). The physics also limit scrolling
+/// while a refresh is running and while the second floor opens or closes.
 ///
-/// * [RefreshConfiguration], a configuration for Controlling how SmartRefresher widgets behave in a subtree
+/// [springDescription] drives only the ballistic simulation on an open second
+/// floor ([RefreshStatus.twoLeveling], draggable when
+/// [enableScrollWhenTwoLevel] is true). The spring-back after a pull, a
+/// refresh or a load ignores it and follows the parent physics.
+///
+/// See also:
+///
+/// * [RefreshConfiguration], which configures how [PullexRefresh] widgets
+///   behave in a subtree.
+// ScrollPhysics is @immutable, but viewportRender caches the viewport lookup
+// so it runs once per physics instance instead of on every scroll update.
 // ignore: MUST_BE_IMMUTABLE
 class RefreshPhysics extends ScrollPhysics {
+  /// How far, in logical pixels, the content can move past the header
+  /// ([maxOverScrollExtent]) or past the end of the content and the footer
+  /// ([maxUnderScrollExtent]).
+  ///
+  /// `double.infinity` means no limit. Must not be null. [PullexRefresh]
+  /// passes the [RefreshConfiguration] values or, when they are null, no limit
+  /// with bouncing parent physics and 60 and 0 otherwise. In that last case
+  /// the limit past the header grows when it would stop a pull short of the
+  /// header's trigger distance.
   final double? maxOverScrollExtent, maxUnderScrollExtent;
+
+  /// How far, in logical pixels, a fling can carry the content past the top
+  /// edge ([topHitBoundary]) or past the end of the content
+  /// ([bottomHitBoundary]) before it stops there.
+  ///
+  /// `double.infinity` disables the stop. Applies only while the content
+  /// moves ballistically, not while it is dragged.
   final double? topHitBoundary, bottomHitBoundary;
+
+  /// The spring that settles an open second floor after a drag.
+  ///
+  /// See the class description for when it applies. When null, the parent's
+  /// spring is used.
   final SpringDescription? springDescription;
+
+  /// The factor applied to drag distances while the content is overscrolled
+  /// or the second floor is open.
+  ///
+  /// Defaults to 1 when null.
   final double? dragSpeedRatio;
+
+  /// The [RefreshConfiguration.enableScrollWhenTwoLevel] and
+  /// [RefreshConfiguration.enableScrollWhenRefreshCompleted] values the
+  /// physics were built with.
+  ///
+  /// The physics only carry them; the header reads the configuration itself.
   final bool? enableScrollWhenTwoLevel, enableScrollWhenRefreshCompleted;
+
+  /// The controller whose header and footer statuses and scroll position
+  /// decide where the content may scroll.
+  ///
+  /// Must be attached to the scroll position these physics apply to.
   final RefreshController? controller;
+
+  /// A value that alternates between 0 and 1 to make [Scrollable] adopt new
+  /// physics.
+  ///
+  /// [Scrollable] replaces its physics and position when the [runtimeType]
+  /// of the physics changes, and this value selects which type is reported.
   final int? updateFlag;
 
-  /// find out the viewport when bouncing,for compute the layoutExtent in header and footer
-  /// This does not have any impact on performance. it only  execute once
+  /// The viewport that holds the header and footer slivers, looked up on
+  /// first use and then reused.
   RenderViewport? viewportRender;
 
   /// Creates scroll physics that bounce back from the edge.
   RefreshPhysics(
-      {ScrollPhysics? parent,
+      {super.parent,
       this.updateFlag,
       this.maxUnderScrollExtent,
       this.springDescription,
@@ -52,8 +105,7 @@ class RefreshPhysics extends ScrollPhysics {
       this.bottomHitBoundary,
       this.enableScrollWhenRefreshCompleted,
       this.enableScrollWhenTwoLevel,
-      this.maxOverScrollExtent})
-      : super(parent: parent);
+      this.maxOverScrollExtent});
 
   @override
   RefreshPhysics applyTo(ScrollPhysics? ancestor) {
@@ -71,6 +123,9 @@ class RefreshPhysics extends ScrollPhysics {
         maxOverScrollExtent: maxOverScrollExtent);
   }
 
+  /// Searches the elements below [context] for a [RenderViewport].
+  ///
+  /// Returns null when [context] is null or has no viewport below it.
   RenderViewport? findViewport(BuildContext? context) {
     if (context == null) {
       return null;
@@ -90,7 +145,6 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   bool shouldAcceptUserOffset(ScrollMetrics position) {
-    // TODO: implement shouldAcceptUserOffset
     if (parent is NeverScrollableScrollPhysics) {
       return false;
     }
@@ -102,7 +156,6 @@ class RefreshPhysics extends ScrollPhysics {
   // will lead to whether the newPhysics should replace oldPhysics,If flutter can provide a method such as "shouldUpdate",
   // It can work perfectly.
   @override
-  // TODO: implement runtimeType
   Type get runtimeType {
     if (updateFlag == 0) {
       return RefreshPhysics;
@@ -113,7 +166,6 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    // TODO: implement applyPhysicsToUserOffset
     viewportRender ??=
         findViewport(controller!.position?.context.storageContext);
 
@@ -169,6 +221,8 @@ class RefreshPhysics extends ScrollPhysics {
     return total + absDelta;
   }
 
+  /// The share of a drag applied when the content is overscrolled by
+  /// [overscrollFraction] of the viewport, falling from 0.52 to 0.
   double frictionFactor(double overscrollFraction) =>
       0.52 * math.pow(1 - overscrollFraction, 2);
 
@@ -198,12 +252,14 @@ class RefreshPhysics extends ScrollPhysics {
     }
     double topExtra = 0.0;
     double? bottomExtra = 0.0;
+    bool isHeaderResting = false;
     if (enablePullDown) {
       final RenderSliverRefresh sliverHeader =
           viewportRender!.firstChild as RenderSliverRefresh;
       topExtra = sliverHeader.hasLayoutExtent
           ? 0.0
           : sliverHeader.refreshIndicatorLayoutExtent;
+      isHeaderResting = !sliverHeader.hasLayoutExtent;
     }
     if (enablePullUp) {
       final RenderSliverLoading? sliverFooter =
@@ -211,19 +267,22 @@ class RefreshPhysics extends ScrollPhysics {
       bottomExtra = (!notFull && sliverFooter!.geometry!.scrollExtent != 0) ||
               (notFull &&
                   controller!.footerStatus == LoadStatus.noMore &&
-                  !RefreshConfiguration.of(
+                  !_configurationOf(
                           controller!.position!.context.storageContext)!
                       .enableLoadingWhenNoData) ||
               (notFull &&
-                  (RefreshConfiguration.of(
+                  (_configurationOf(
                               controller!.position!.context.storageContext)
                           ?.hideFooterWhenNotFull ??
                       false))
           ? 0.0
           : sliverFooter!.layoutExtent;
     }
-    final double topBoundary =
-        position.minScrollExtent - maxOverScrollExtent! - topExtra;
+    double overScrollExtent = maxOverScrollExtent! + topExtra;
+    if (isHeaderResting) {
+      overScrollExtent = _reachTriggers(scrollPosition, overScrollExtent);
+    }
+    final double topBoundary = position.minScrollExtent - overScrollExtent;
     final double bottomBoundary =
         position.maxScrollExtent + maxUnderScrollExtent! + bottomExtra!;
 
@@ -271,6 +330,42 @@ class RefreshPhysics extends ScrollPhysics {
       }
     }
     return 0.0;
+  }
+
+  // The default limit of a non-bouncing parent allows maxOverScrollExtent
+  // past the resting header, which ends short of the trigger when the header
+  // is shorter than the trigger distance (HeaderLinkProxy has no height,
+  // TwoLevelHeader is shorter than twiceTriggerDistance). Only then, and only
+  // while the app leaves maxOverScrollExtent unset, the allowance is measured
+  // from the farthest enabled trigger instead; a limit that already reaches
+  // the trigger is kept.
+  double _reachTriggers(ScrollPosition position, double overScrollExtent) {
+    if (overScrollExtent == double.infinity) return overScrollExtent;
+    final BuildContext context = position.context.storageContext;
+    final RefreshConfiguration? configuration = _configurationOf(context);
+    if (configuration == null ||
+        configuration.maxOverScrollExtent != null ||
+        overScrollExtent >=
+            math.max(configuration.headerTriggerDistance,
+                configuration.twiceTriggerDistance)) {
+      return overScrollExtent;
+    }
+    final PullexRefresh? refresher = PullexRefresh.of(context);
+    if (refresher == null) return overScrollExtent;
+    final double trigger = math.max(
+      refresher.enablePullDown ? configuration.headerTriggerDistance : 0.0,
+      refresher.enableTwoLevel ? configuration.twiceTriggerDistance : 0.0,
+    );
+    return overScrollExtent < trigger
+        ? trigger + maxOverScrollExtent!
+        : overScrollExtent;
+  }
+
+  // The context belongs to the Scrollable, which replaces its scroll position
+  // whenever a dependency notifies, so the configuration is read without
+  // subscribing to it.
+  static RefreshConfiguration? _configurationOf(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<RefreshConfiguration>();
   }
 
   @override

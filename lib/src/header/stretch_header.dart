@@ -7,11 +7,11 @@
     This file is part of the pullex package.
  */
 
-import 'package:flutter/material.dart'
-    hide RefreshIndicatorState, RefreshIndicator;
 import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/theme_bridge.dart';
 import 'dart:math' as math;
 
 enum StretchDismissType { none, rectSpread, scaleToCenter }
@@ -36,6 +36,7 @@ class StretchHeader extends RefreshIndicator {
   final double rectHeight;
 
   StretchHeader({
+    super.key,
     this.child = const Text(""),
     this.onOffsetChange,
     this.onModeChange,
@@ -46,7 +47,10 @@ class StretchHeader extends RefreshIndicator {
     this.dismissType = StretchDismissType.rectSpread,
     this.rectHeight = 70,
     this.stretchColor,
-  }) : super(refreshStyle: RefreshStyle.unFollow, height: rectHeight);
+  }) : super(
+          refreshStyle: RefreshStyle.unFollow,
+          height: rectHeight,
+        );
 
   @override
   State<StatefulWidget> createState() => _StretchHeaderState();
@@ -66,14 +70,6 @@ class _StretchHeaderState extends RefreshIndicatorState<StretchHeader>
     );
     _stretchDismissCtl = AnimationController(vsync: this);
     super.initState();
-  }
-
-  @override
-  void didUpdateWidget(covariant StretchHeader oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.dismissType != widget.dismissType) {
-      setState(() {}); // force rebuild → AnimatedBuilder перемалює ClipPath
-    }
   }
 
   @override
@@ -154,8 +150,8 @@ class _StretchHeaderState extends RefreshIndicatorState<StretchHeader>
                     child: ClipPath(
                       child: Container(
                         height: widget.rectHeight + 30,
-                        color: widget.stretchColor ??
-                            Theme.of(context).primaryColor,
+                        color:
+                            widget.stretchColor ?? themePrimaryColor(context),
                       ),
                       clipper: _StretchPainter(
                         value: _stretchBounceCtl.value,
@@ -307,7 +303,7 @@ class StretchCircleHeader extends StatefulWidget {
   StretchCircleHeader({
     this.stretchColor,
     this.rectHeight = 70,
-    this.circleColor = Colors.white,
+    this.circleColor = PullexColors.white,
     this.enableChildOverflow = false,
     this.dismissType = StretchDismissType.rectSpread,
     this.circleType = StretchCircleType.progress,
@@ -407,10 +403,11 @@ class _StretchCircleHeaderState extends State<StretchCircleHeader>
                       ),
                       Center(
                         child: SizedBox(
-                          child: CircularProgressIndicator(
+                          child: circularSpinner(
                             valueColor: mode == RefreshStatus.refreshing
                                 ? AlwaysStoppedAnimation(widget.circleColor)
-                                : AlwaysStoppedAnimation(Colors.transparent),
+                                : AlwaysStoppedAnimation(
+                                    PullexColors.transparent),
                             strokeWidth: 2,
                           ),
                           height: widget.circleRadius * 2 + 5,
