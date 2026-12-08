@@ -549,6 +549,9 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     }
 
     update();
+    if (mode == LoadStatus.idle || mode == LoadStatus.canLoading) {
+      resetValue();
+    }
     if (mode == LoadStatus.idle ||
         mode == LoadStatus.failed ||
         mode == LoadStatus.noMore) {
@@ -908,9 +911,8 @@ abstract mixin class RefreshProcessor {
 
 /// The hooks through which a footer follows the scroll and the load.
 ///
-/// [LoadIndicatorState] mixes it in, and [FooterLinkProxy] forwards
-/// [onOffsetChange] and [onModeChange] to the [State] of the footer it links
-/// to, which mixes it in too.
+/// [LoadIndicatorState] mixes it in, and [FooterLinkProxy] forwards these
+/// calls to the [State] of the footer it links to, which mixes it in too.
 abstract mixin class LoadingProcessor {
   /// Called on every scroll update with how far, in logical pixels, the
   /// content is scrolled past its end.
@@ -945,6 +947,8 @@ abstract mixin class LoadingProcessor {
 
   /// Resets the values the footer's animations use.
   ///
-  /// [LoadIndicatorState] does not call it.
+  /// Called whenever the status becomes [LoadStatus.idle] or
+  /// [LoadStatus.canLoading], except while the footer is hidden because the
+  /// content does not fill the viewport.
   void resetValue() {}
 }

@@ -120,7 +120,8 @@ class RefreshPhysics extends ScrollPhysics {
         maxOverScrollExtent: maxOverScrollExtent);
   }
 
-  /// Searches the elements below [context] for a [RenderViewport].
+  /// Searches the elements below [context], depth first, for a
+  /// [RenderViewport] and returns the first one found.
   ///
   /// Returns null when [context] is null or has no viewport below it.
   RenderViewport? findViewport(BuildContext? context) {
@@ -129,9 +130,9 @@ class RefreshPhysics extends ScrollPhysics {
     }
     RenderViewport? result;
     context.visitChildElements((Element e) {
+      if (result != null) return;
       final RenderObject? renderObject = e.findRenderObject();
       if (renderObject is RenderViewport) {
-        assert(result == null);
         result = renderObject;
       } else {
         result = findViewport(e);

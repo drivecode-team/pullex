@@ -57,8 +57,15 @@ class RefreshConfiguration extends InheritedWidget {
   /// Whether the user can scroll while the second floor is open.
   final bool enableScrollWhenTwoLevel;
 
-  /// Whether the user can scroll while a completed or failed refresh springs
-  /// back.
+  /// Whether the user can scroll while the header springs back after a
+  /// completed or failed refresh.
+  ///
+  /// When false, scrolling is locked from the moment the header's
+  /// `endRefresh` finishes, by default after its `completeDuration`, until the
+  /// header is idle again. While the completed or failed status is shown
+  /// before that, the user can scroll either way.
+  ///
+  /// Defaults to false.
   final bool enableScrollWhenRefreshCompleted;
 
   /// Whether a fling can start a refresh.

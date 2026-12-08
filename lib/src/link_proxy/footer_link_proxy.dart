@@ -51,6 +51,18 @@ class FooterLinkProxy extends LoadIndicator {
 
 class _FooterLinkProxyState extends LoadIndicatorState<FooterLinkProxy> {
   @override
+  void resetValue() {
+    ((widget.linkKey as GlobalKey).currentState as LoadingProcessor)
+        .resetValue();
+  }
+
+  @override
+  Future<void> endLoading() {
+    return ((widget.linkKey as GlobalKey).currentState as LoadingProcessor)
+        .endLoading();
+  }
+
+  @override
   void onModeChange(LoadStatus? mode) {
     ((widget.linkKey as GlobalKey).currentState as LoadingProcessor)
         .onModeChange(mode);
@@ -60,6 +72,12 @@ class _FooterLinkProxyState extends LoadIndicatorState<FooterLinkProxy> {
   void onOffsetChange(double offset) {
     ((widget.linkKey as GlobalKey).currentState as LoadingProcessor)
         .onOffsetChange(offset);
+  }
+
+  @override
+  Future<void> readyToLoad() {
+    return ((widget.linkKey as GlobalKey).currentState as LoadingProcessor)
+        .readyToLoad();
   }
 
   @override
