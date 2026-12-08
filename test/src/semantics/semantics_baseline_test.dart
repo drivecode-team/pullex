@@ -53,8 +53,9 @@ const String _builderSkeleton = r'''
 
 const String _footerPrompt = 'Pull up to load more';
 
-// Scrolled to the end, so the idle footer is on screen. With onClick it is
-// one button the size of the footer; without it, only its text is a node.
+// Scrolled to the end, so the idle footer is on screen. It is one node the
+// size of the footer, so it takes one place in the list; with onClick that
+// node is also a button with a tap.
 const String _footerButtonSkeleton = r'''
 "host" @0,0 400x400
   "" @0,0 400x400
@@ -78,7 +79,7 @@ const String _footerWithoutOnClickSkeleton = r'''
 "host" @0,0 400x400
   "" @0,0 400x400
     "" [implicitScrolling] {scrollDown} @0,0 400x400
-      "Pull up to load more" @77,360 285x20
+      "Pull up to load more" @0,340 400x60
       "item 0" [hidden] @0,-250 400x40
       "item 1" [hidden] @0,-210 400x50
       "item 2" [hidden] @0,-160 400x50

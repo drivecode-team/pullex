@@ -290,6 +290,16 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     }
   }
 
+  // Like a pinned header, the header is not one of the items of the scroll
+  // view. Counted among them, it would push the items past scrollChildCount.
+  // It is still read where it is drawn, as before: ahead of the items at the
+  // top or left edge, after them in a reversed or right-to-left list.
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.addTagForChildren(RenderViewport.excludeFromScrolling);
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     context.paintChild(child!, Offset(offset.dx, offset.dy + paintOffsetY!));

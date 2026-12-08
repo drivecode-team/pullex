@@ -149,8 +149,10 @@ class PullexRefresh extends StatefulWidget {
   /// The number of children that contribute semantic information in the
   /// scroll view built around [child].
   ///
-  /// When [child] is a [ScrollView], null keeps its own value. Ignored when
-  /// [child] is a [Scrollable].
+  /// When [child] is a [ScrollView], null keeps its own value, plus one place
+  /// for the footer when [enablePullUp] is true. A value given here is used as
+  /// is, so it should count the footer too. Ignored when [child] is a
+  /// [Scrollable], whose own value also gets the place for the footer.
   final int? semanticChildCount;
 
   /// How drag start behavior is handled by the scroll view built around
@@ -415,7 +417,8 @@ class PullexRefreshState extends State<PullexRefresh> {
         // ignore: deprecated_member_use
         cacheExtent = cacheExtent ?? childView.cacheExtent;
         key = key ?? childView.key;
-        semanticChildCount = semanticChildCount ?? childView.semanticChildCount;
+        semanticChildCount =
+            semanticChildCount ?? _withFooterSlot(childView.semanticChildCount);
         reverse = reverse ?? childView.reverse;
         dragStartBehavior = dragStartBehavior ?? childView.dragStartBehavior;
         scrollDirection = scrollDirection ?? childView.scrollDirection;
@@ -455,7 +458,7 @@ class PullexRefreshState extends State<PullexRefresh> {
             conf, childView.physics ?? AlwaysScrollableScrollPhysics()),
         controller: childView.controller,
         axisDirection: childView.axisDirection,
-        semanticChildCount: childView.semanticChildCount,
+        semanticChildCount: _withFooterSlot(childView.semanticChildCount),
         dragStartBehavior: childView.dragStartBehavior,
         viewportBuilder: (context, offset) => _addIndicatorsToViewport(
             childView.viewportBuilder(context, offset), conf),
@@ -464,6 +467,14 @@ class PullexRefreshState extends State<PullexRefresh> {
 
     return body;
   }
+
+  // The footer is one more child of the scroll view's semantics node, after
+  // the items, so TalkBack reads it as a list item; without a place in the
+  // count it is an item past the end ("5 of 4"). The place stays while the
+  // footer is hidden: counting it only while shown would need a rebuild after
+  // each layout and leave a frame with the footer outside the count.
+  int? _withFooterSlot(int? childCount) =>
+      childCount != null && widget.enablePullUp ? childCount + 1 : childCount;
 
   // Compares against the configuration rather than _physics, which holds
   // platform defaults for unset fields and would differ on every check.

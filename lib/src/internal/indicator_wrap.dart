@@ -726,8 +726,12 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
                   widget.onClick!();
                 }
               },
+              // One node whatever the content holds (a spinner and a text, or
+              // several texts), so the footer takes the one place the
+              // refresher keeps for it in the item count of the scroll view.
+              // Nested buttons stay separate nodes inside it.
               child: Semantics(
-                container: widget.onClick != null,
+                container: true,
                 button: widget.onClick != null ? true : null,
                 onTap: widget.onClick != null ? _handleSemanticsTap : null,
                 child: buildContent(context, mode),
