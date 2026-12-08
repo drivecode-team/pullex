@@ -41,6 +41,7 @@
 - A header mounted again while the controller is refreshing (returning to a `TabBarView` tab that is not kept alive, turning `enablePullDown` off and on, or switching to another header type) still starts idle, but `headerMode` listeners now hear of it after the frame, so a listener that calls `setState` no longer fails with "setState() called during build".
 - `TwoLevelHeader` now forwards its key.
 - Screen readers now focus the `MaterialHeader` indicator where it is drawn when `offset` is set, instead of `offset` pixels above it.
+- Corrected indicator texts: the Korean release prompts now say "release" instead of "pull", French and Italian no longer show the untranslated word "secondfloor", and wording errors in Japanese, German and Dutch are fixed.
 - With non-bouncing scroll physics (Android), the header can be pulled in a scroll view that lays out another widget after its viewport, for example a `ScrollView` whose `buildViewport` returns a `Stack` with an overlay.
 - Footers now call `resetValue()` when the status becomes `LoadStatus.idle` or `LoadStatus.canLoading`, as headers do for `idle` and `canRefresh`, so `CustomFooter.onResetValue` is called.
 - `FooterLinkProxy` now forwards `readyToLoad`, `endLoading` and `resetValue` to the linked footer, like `HeaderLinkProxy` does for headers.

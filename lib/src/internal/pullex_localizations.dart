@@ -312,7 +312,7 @@ mixin class FrRefreshString implements RefreshString {
   String? canRefreshText = "Relâchez pour rafraîchir";
 
   @override
-  String? canTwoLevelText = "Relâchez pour entrer secondfloor";
+  String? canTwoLevelText = "Relâchez pour accéder au second niveau";
 
   @override
   String? idleLoadingText = "Tirez pour charger davantage";
@@ -384,7 +384,7 @@ mixin class ItRefreshString implements RefreshString {
   String? canRefreshText = "Rilascia per aggiornare";
 
   @override
-  String? canTwoLevelText = "Rilascia per accedere a secondfloor";
+  String? canTwoLevelText = "Rilascia per accedere al secondo livello";
 
   @override
   String? idleLoadingText = "Tira per caricare altro";
@@ -435,7 +435,7 @@ mixin class JpRefreshString implements RefreshString {
   String? loadingText = "読み込み中…";
 
   @override
-  String? noMoreText = "データはありません";
+  String? noMoreText = "これ以上データはありません";
 
   @override
   String? refreshCompleteText = "更新完了";
@@ -459,7 +459,7 @@ mixin class DeRefreshString implements RefreshString {
   String? canTwoLevelText = "Lassen Sie los, um den zweiten Stock zu betreten";
 
   @override
-  String? idleLoadingText = "Hochziehen, mehr laden";
+  String? idleLoadingText = "Hochziehen, um mehr zu laden";
 
   @override
   String? idleRefreshText = "Ziehen für Aktualisierung";
@@ -471,7 +471,7 @@ mixin class DeRefreshString implements RefreshString {
   String? loadingText = "Lade…";
 
   @override
-  String? noMoreText = "Keine weitere Daten";
+  String? noMoreText = "Keine weiteren Daten";
 
   @override
   String? refreshCompleteText = "Aktualisierung fertig";
@@ -528,7 +528,7 @@ mixin class NlRefreshString implements RefreshString {
   String? canRefreshText = "Laat los om te vernieuwen";
 
   @override
-  String? canTwoLevelText = "Laat los om naar tweede verdieping te gaan";
+  String? canTwoLevelText = "Laat los om naar de tweede verdieping te gaan";
 
   @override
   String? idleLoadingText = "Trek omhoog om meer te laden";
@@ -630,13 +630,13 @@ mixin class PtRefreshString implements RefreshString {
 /// Korean
 mixin class KrRefreshString implements RefreshString {
   @override
-  String? canLoadingText = "당겨서 불러오기";
+  String? canLoadingText = "놓아서 불러오기";
 
   @override
-  String? canRefreshText = "당겨서 새로 고침";
+  String? canRefreshText = "놓아서 새로 고침";
 
   @override
-  String? canTwoLevelText = "두 번째 레벨로 이동";
+  String? canTwoLevelText = "놓아서 두 번째 레벨로 이동";
 
   @override
   String? idleLoadingText = "위로 당겨서 불러오기";

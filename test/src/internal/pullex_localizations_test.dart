@@ -36,6 +36,33 @@ const Map<String, String> _idleRefreshTexts = <String, String>{
   'ko': '아래로 당겨서 새로 고침',
 };
 
+// Strings corrected after review against the English meanings, per language
+// and key. Each one was a mistranslation, so they are pinned individually.
+const Map<String, Map<String, String>> _correctedTexts =
+    <String, Map<String, String>>{
+  'ko': <String, String>{
+    'canRefreshText': '놓아서 새로 고침',
+    'canLoadingText': '놓아서 불러오기',
+    'canTwoLevelText': '놓아서 두 번째 레벨로 이동',
+  },
+  'fr': <String, String>{
+    'canTwoLevelText': 'Relâchez pour accéder au second niveau',
+  },
+  'it': <String, String>{
+    'canTwoLevelText': 'Rilascia per accedere al secondo livello',
+  },
+  'ja': <String, String>{
+    'noMoreText': 'これ以上データはありません',
+  },
+  'de': <String, String>{
+    'idleLoadingText': 'Hochziehen, um mehr zu laden',
+    'noMoreText': 'Keine weiteren Daten',
+  },
+  'nl': <String, String>{
+    'canTwoLevelText': 'Laat los om naar de tweede verdieping te gaan',
+  },
+};
+
 Map<String, String?> _strings(RefreshString s) => <String, String?>{
       'idleRefreshText': s.idleRefreshText,
       'canRefreshText': s.canRefreshText,
@@ -154,6 +181,40 @@ void main() {
                 strings['idleRefreshText'], isNot(english['idleRefreshText']),
                 reason: '$code is translated');
           }
+        }
+      });
+
+      test('corrected strings carry the meaning of their English key', () {
+        for (final String code in _correctedTexts.keys) {
+          final Map<String, String?> strings =
+              _strings(PullexLocalizations(Locale(code)).currentLocalization!);
+          final Map<String, String> expected = _correctedTexts[code]!;
+          for (final String key in expected.keys) {
+            expect(strings[key], expected[key], reason: '$code.$key');
+          }
+        }
+      });
+
+      test('Korean release texts say release, not pull', () {
+        final Map<String, String?> korean = _strings(
+            PullexLocalizations(const Locale('ko')).currentLocalization!);
+        for (final String key in <String>[
+          'canRefreshText',
+          'canLoadingText',
+          'canTwoLevelText',
+        ]) {
+          expect(korean[key], startsWith('놓아서'), reason: key);
+          expect(korean[key], isNot(contains('당겨서')), reason: key);
+        }
+      });
+
+      test('no language leaves the second floor untranslated', () {
+        for (final String code
+            in _documentedCodes.where((String c) => c != 'en')) {
+          final String? text = PullexLocalizations(Locale(code))
+              .currentLocalization!
+              .canTwoLevelText;
+          expect(text!.toLowerCase(), isNot(contains('floor')), reason: code);
         }
       });
 
