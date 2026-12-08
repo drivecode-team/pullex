@@ -7,6 +7,7 @@ import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart' show LoadingProcessor;
 
 import '../../helpers/helpers.dart';
+import '../../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 /// Height of every footer under test, so layout extents compare across kinds.
 const double _footerHeight = 60;
@@ -706,6 +707,7 @@ void main() {
         harness.controller.loadComplete();
         await tester.pump();
         await tester.pump();
+        await tester.pump(kStatusFadeSettle);
 
         expect(harness.footerStatus, LoadStatus.idle);
         expect(footerText(tester), 'Pull up to load more');

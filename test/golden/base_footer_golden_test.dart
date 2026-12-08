@@ -16,9 +16,13 @@ const Duration _requestLoadingSettle = Duration(milliseconds: 400);
 // Lets the indeterminate spinner draw a visible arc before the capture.
 const Duration _spinnerTime = Duration(milliseconds: 300);
 
+// Lets the 200 ms status cross-fade end before the capture.
+const Duration _fadeTime = Duration(milliseconds: 250);
+
 // A showWhenLoading footer stays for `completeDuration` (300 ms) after
-// loadComplete before it collapses; the capture happens inside that window.
-const Duration _afterLoadTime = Duration(milliseconds: 100);
+// loadComplete before it collapses; the capture happens inside that window,
+// after the 200 ms status cross-fade.
+const Duration _afterLoadTime = Duration(milliseconds: 250);
 
 // At text scale 2.0 this wraps onto more lines than the 60 pixel footer
 // holds, so the footer scales its content down to fit.
@@ -74,7 +78,7 @@ void main() {
           position.jumpTo(position.maxScrollExtent - 100);
           await tester.pump();
           final TestGesture gesture = await slowPullUp(tester, 150);
-          await tester.pump(const Duration(milliseconds: 100));
+          await tester.pump(_fadeTime);
           expect(harness.footerStatus, LoadStatus.canLoading);
 
           await expectGolden(

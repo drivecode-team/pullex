@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 import '../header_cases.dart';
 
 void main() {
@@ -26,6 +27,7 @@ void main() {
           expect(headerText(tester), 'idle');
 
           final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'release');
           await release(tester, gesture);
           await pumpUntil(
@@ -33,9 +35,11 @@ void main() {
             () => harness.headerStatus == RefreshStatus.refreshing,
             harness: harness,
           );
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'refreshing');
           harness.controller.refreshCompleted();
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'done');
           await pumpUntil(
             tester,
@@ -46,6 +50,7 @@ void main() {
 
           final TestGesture deepPull = await slowPull(tester, 400, steps: 20);
           expect(harness.headerStatus, RefreshStatus.canTwoLevel);
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'second floor ahead');
           await release(tester, deepPull);
           await pumpUntil(

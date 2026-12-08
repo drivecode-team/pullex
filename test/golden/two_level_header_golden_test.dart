@@ -13,7 +13,8 @@ const String _component = 'two_level_header';
 // the 150 pixel twiceTriggerDistance takes a long pull (about 170 pixels).
 const double _pullToTwoLevel = 2000;
 
-const Duration _hold = Duration(milliseconds: 100);
+// Lets the 200 ms status cross-fade end before the capture.
+const Duration _hold = Duration(milliseconds: 250);
 
 // Extra settle time after twoLeveling, so the capture never depends on the
 // exact frame in which the opening scroll ends.

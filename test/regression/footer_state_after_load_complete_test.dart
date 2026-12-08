@@ -18,7 +18,9 @@ const Duration sampleWindow = Duration(milliseconds: 600);
 // anything under one pixel is not a visible footer.
 const double minVisibleExtent = 1;
 
-const Duration collapseProbeTime = Duration(milliseconds: 100);
+// After the 100 ms fade-out of the loading status and before the footer
+// collapses, `completeDuration` (300 ms) after loadComplete.
+const Duration collapseProbeTime = Duration(milliseconds: 150);
 
 const Key footerBackgroundKey = ValueKey<String>('footer-background');
 

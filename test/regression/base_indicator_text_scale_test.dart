@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../helpers/helpers.dart';
+import '../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 // BaseHeader and BaseFooter lay out an icon and a text in a Wrap inside a
 // 60 px tall box. At text scale 2.0 on a 360 px wide phone the text wrapped
@@ -80,6 +81,7 @@ Future<void> setHeaderStatus(
     controller.headerMode!.value = status;
   }
   await tester.pump();
+  await tester.pump(kStatusFadeSettle);
 }
 
 Future<void> returnHeaderToIdle(
@@ -203,6 +205,7 @@ void main() {
             );
             harness.controller.footerMode!.value = status;
             await tester.pump();
+            await tester.pump(kStatusFadeSettle);
             expect(harness.footerStatus, status);
 
             expectInside(
@@ -384,23 +387,31 @@ void main() {
       );
     }
 
-    for (final MapEntry<String, Widget> header in <String, Widget>{
-      'BaseHeader with RefreshStyle.behind': const BaseHeader(
-        refreshStyle: RefreshStyle.behind,
-        idleText: 'Pull down to refresh the whole list of items',
+    for (final MapEntry<String, (Widget, double)> header
+        in <String, (Widget, double)>{
+      'BaseHeader with RefreshStyle.behind': (
+        const BaseHeader(
+          refreshStyle: RefreshStyle.behind,
+          idleText: 'Pull down to refresh the whole list of items',
+        ),
+        indicatorHeight,
       ),
-      'TwoLevelHeader shown from the top': const TwoLevelHeader(
-        displayAlignment: TwoLevelDisplayAlignment.fromTop,
-        idleText: 'Pull down to refresh the whole list of items',
+      'TwoLevelHeader shown from the top': (
+        const TwoLevelHeader(
+          displayAlignment: TwoLevelDisplayAlignment.fromTop,
+          idleText: 'Pull down to refresh the whole list of items',
+        ),
+        80,
       ),
     }.entries) {
       testWidgets(
         'a ${header.key} with content that overflows keeps it top-aligned '
         'while it is partly revealed',
         (WidgetTester tester) async {
+          final (Widget widget, double fullHeight) = header.value;
           final RefreshHarness harness = await pumpRefresher(
             tester,
-            header: header.value,
+            header: widget,
             textScale: largeTextScale,
             surfaceSize: narrowPhone,
           );
@@ -413,8 +424,29 @@ void main() {
             matching: find.byType(Icon, skipOffstage: false),
             skipOffstage: false,
           );
-          expect(tester.getRect(icon).top,
-              moreOrLessEquals(visible.top, epsilon: edgeTolerance));
+          // The content is fitted and centered in the full indicator height
+          // measured from the top of the header, not in the part the pull
+          // has revealed, so its top is what the pull reveals first. Content
+          // scaled to the width ends up a few pixels below that top.
+          final Rect iconRect = tester.getRect(icon);
+          final Rect content = iconRect
+              .expandToInclude(indicatorTextRect(tester, findHeader().first));
+          expect(
+            content.center.dy,
+            moreOrLessEquals(
+              visible.top + fullHeight / 2,
+              epsilon: edgeTolerance,
+            ),
+            reason: 'the content at $content is not centered in the '
+                'indicator height below the top of the header at $visible',
+          );
+          expect(content.height, lessThanOrEqualTo(fullHeight + edgeTolerance),
+              reason: 'the content at $content is not fitted to the '
+                  'indicator height');
+          expect(
+              iconRect.top, greaterThanOrEqualTo(visible.top - edgeTolerance));
+          expect(iconRect.top, lessThan(visible.bottom),
+              reason: 'the top of the content is not revealed first');
 
           await release(tester, gesture);
           await pumpUntil(

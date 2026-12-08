@@ -17,8 +17,9 @@ const double _pullBelowTrigger = 180;
 const Duration _spinnerTime = Duration(milliseconds: 300);
 
 // The completed and failed rows stay for `completeDuration` (600 ms); the
-// capture happens well inside that window.
-const Duration _resultTime = Duration(milliseconds: 100);
+// capture happens well inside that window, after the 200 ms status
+// cross-fade.
+const Duration _resultTime = Duration(milliseconds: 250);
 
 // At text scale 2.0 this wraps onto more lines than the 60 pixel header
 // holds, so the header scales its content down to fit.

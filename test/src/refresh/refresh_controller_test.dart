@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 const List<RefreshStatus> twoLevelStatuses = <RefreshStatus>[
   RefreshStatus.twoLevelOpening,
@@ -112,10 +113,14 @@ void main() {
           harness.controller.refreshCompleted();
           expect(harness.headerStatus, RefreshStatus.completed);
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'Refresh completed');
 
-          await pumpFor(tester,
-              kBaseHeaderCompleteDuration - const Duration(milliseconds: 50));
+          await pumpFor(
+              tester,
+              kBaseHeaderCompleteDuration -
+                  kStatusFadeSettle -
+                  const Duration(milliseconds: 50));
           expect(harness.headerStatus, RefreshStatus.completed);
           expect(visibleHeaderExtent(tester), greaterThan(0));
 
@@ -211,10 +216,14 @@ void main() {
           harness.controller.refreshFailed();
           expect(harness.headerStatus, RefreshStatus.failed);
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'Refresh failed');
 
-          await pumpFor(tester,
-              kBaseHeaderCompleteDuration - const Duration(milliseconds: 50));
+          await pumpFor(
+              tester,
+              kBaseHeaderCompleteDuration -
+                  kStatusFadeSettle -
+                  const Duration(milliseconds: 50));
           expect(harness.headerStatus, RefreshStatus.failed);
 
           await pumpUntil(
@@ -375,6 +384,7 @@ void main() {
 
           harness.controller.requestRefresh(needCallback: false);
           await pumpFor(tester, kRequestRefreshSettle);
+          await tester.pump(kStatusFadeSettle);
 
           expect(harness.headerStatus, RefreshStatus.refreshing);
           expect(harness.refreshCalls, 0);
@@ -485,6 +495,7 @@ void main() {
 
           harness.controller.requestLoading(needCallback: false);
           await pumpFor(tester, kRequestLoadingSettle);
+          await tester.pump(kStatusFadeSettle);
 
           expect(harness.footerStatus, LoadStatus.loading);
           expect(harness.loadCalls, 0);

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 const List<String> _documentedCodes = <String>[
   'en',
@@ -383,6 +384,7 @@ void main() {
         for (final RefreshStatus status in headerTexts.keys) {
           controller.headerMode!.value = status;
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), headerTexts[status], reason: '$status');
         }
         await pumpUntil(
@@ -391,6 +393,7 @@ void main() {
         await tester.pump();
         controller.refreshCompleted();
         await tester.pump();
+        await tester.pump(kStatusFadeSettle);
         expect(headerText(tester), 'header complete');
         await pumpUntil(
             tester, () => controller.headerStatus == RefreshStatus.idle);
@@ -405,6 +408,7 @@ void main() {
         for (final LoadStatus status in footerTexts.keys) {
           controller.footerMode!.value = status;
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           expect(footerText(tester), footerTexts[status], reason: '$status');
         }
         await pumpFor(tester, const Duration(seconds: 1));

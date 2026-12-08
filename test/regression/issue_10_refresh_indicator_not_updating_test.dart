@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../helpers/helpers.dart';
+import '../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 // GitHub issue #10: the header text and icon stay on the idle prompt while
 // the controller moves through canRefresh, refreshing and completed.
@@ -48,6 +49,7 @@ Future<TestGesture> pullToCanRefresh(
   final TestGesture gesture = await slowPull(tester, kPullToRefresh);
   expect(harness.headerStatus, RefreshStatus.canRefresh,
       reason: harness.describe());
+  await tester.pump(kStatusFadeSettle);
   return gesture;
 }
 
@@ -63,6 +65,7 @@ Future<void> releaseToRefreshing(
     harness: harness,
   );
   await tester.pump();
+  await tester.pump(kStatusFadeSettle);
 }
 
 Future<void> finishRefresh(
@@ -76,6 +79,7 @@ Future<void> finishRefresh(
     harness.controller.refreshCompleted();
   }
   await tester.pump();
+  await tester.pump(kStatusFadeSettle);
 }
 
 Future<void> waitForIdle(WidgetTester tester, RefreshHarness harness) async {
@@ -85,6 +89,7 @@ Future<void> waitForIdle(WidgetTester tester, RefreshHarness harness) async {
     harness: harness,
   );
   await tester.pump();
+  await tester.pump(kStatusFadeSettle);
 }
 
 void main() {

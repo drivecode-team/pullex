@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 import '../header_cases.dart';
 
 Finder idleIcon() => find.byIcon(Icons.arrow_downward, skipOffstage: false);
@@ -164,6 +165,7 @@ void main() {
               inHeader(find.byType(CircularProgressIndicator)), findsNothing);
 
           await pullToRefreshing(tester, harness);
+          await tester.pump(kStatusFadeSettle);
 
           final bool isIOS = defaultTargetPlatform == TargetPlatform.iOS;
           expect(inHeader(find.byType(CupertinoActivityIndicator)),
@@ -212,6 +214,7 @@ void main() {
           );
 
           await pullToRefreshing(tester, harness);
+          await tester.pump(kStatusFadeSettle);
           expect(headerText(tester), 'header spinner Refreshing…');
           expect(
               inHeader(find.byType(CircularProgressIndicator)), findsNothing);
@@ -240,6 +243,7 @@ void main() {
 
           sample();
           final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+          await tester.pump(kStatusFadeSettle);
           sample();
           await release(tester, gesture);
           await pumpUntil(
@@ -247,9 +251,11 @@ void main() {
             () => harness.headerStatus == RefreshStatus.refreshing,
             harness: harness,
           );
+          await tester.pump(kStatusFadeSettle);
           sample();
           harness.controller.refreshCompleted();
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           sample();
           await pumpUntil(
             tester,
@@ -260,6 +266,7 @@ void main() {
           await pullToRefreshing(tester, harness);
           harness.controller.refreshFailed();
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
           sample();
           await pumpUntil(
             tester,

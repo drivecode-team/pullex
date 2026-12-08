@@ -11,7 +11,8 @@
 // for visual compatibility, so this file is the only one in lib/ that imports
 // these libraries. 2.0 replaces it with a widgets-only theme.
 // ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
+import 'package:flutter/cupertino.dart'
+    show CupertinoActivityIndicator, CupertinoTheme;
 import 'package:flutter/foundation.dart';
 // Same reason as the cupertino import above.
 // ignore: deprecated_member_use
@@ -26,14 +27,14 @@ import 'package:flutter/material.dart'
         Theme;
 import 'package:flutter/widgets.dart';
 
-/// Material colors used as defaults by the built-in indicators.
+/// Colors used as defaults by the built-in indicators.
 ///
-/// Each value is the identical Material constant, so defaults stay `==` to
-/// what 1.0 shipped (`Colors.grey` is a `MaterialColor`, not a plain `Color`).
+/// The Material values are the identical Material constants, so defaults stay
+/// `==` to what 1.0 shipped.
 class PullexColors {
   PullexColors._();
 
-  /// `Colors.grey`.
+  /// `Colors.grey`, the 1.0 default of the status text and icons.
   static const Color grey = Colors.grey;
 
   /// `Colors.redAccent`.
@@ -44,6 +45,48 @@ class PullexColors {
 
   /// `Colors.white`.
   static const Color white = Colors.white;
+
+  /// The default color of the status text and icons of the built-in
+  /// indicators: a grey that follows the ambient brightness.
+  ///
+  /// [resolveIndicatorColor] paints it as `Color(0xFF616161)` on light themes
+  /// and `Color(0xFF9E9E9E)` on dark ones. Only this constant is replaced; any
+  /// other color, even one with the same value, is painted as it is.
+  static const Color indicatorForeground = _IndicatorForeground();
+}
+
+// Users cannot create this type, so a color of this type is always the
+// built-in default and never a color the user chose.
+class _IndicatorForeground extends Color {
+  const _IndicatorForeground() : super(_lightIndicatorForeground);
+}
+
+// Colors.grey.shade700: 5.4:1 or more on every light Material and Cupertino
+// background, where Colors.grey reaches only 2.6:1.
+const int _lightIndicatorForeground = 0xFF616161;
+
+// Colors.grey, the 1.0 default, which already reaches 4.9:1 or more on dark
+// backgrounds.
+const int _darkIndicatorForeground = 0xFF9E9E9E;
+
+/// The color to paint for [color]: the grey for the ambient brightness if
+/// [color] is [PullexColors.indicatorForeground], otherwise [color] itself.
+///
+/// The brightness comes from the ambient `CupertinoTheme`, which a Material
+/// `Theme` also provides, and falls back to the platform brightness, so it
+/// is right in Material, Cupertino and plain widgets apps. Registers a
+/// dependency on both, so callers rebuild when the brightness changes.
+Color? resolveIndicatorColor(BuildContext context, Color? color) {
+  if (color is! _IndicatorForeground) {
+    return color;
+  }
+  final Brightness brightness =
+      CupertinoTheme.maybeBrightnessOf(context) ?? Brightness.light;
+  return Color(
+    brightness == Brightness.dark
+        ? _darkIndicatorForeground
+        : _lightIndicatorForeground,
+  );
 }
 
 /// Material icons used as defaults by the built-in indicators.

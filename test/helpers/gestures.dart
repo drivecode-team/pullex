@@ -111,12 +111,13 @@ Future<TestGesture> slowPull(
 }
 
 /// Like [slowPull], then pumps [hold] so indicator animations driven by the
-/// offset settle before a golden capture.
+/// offset, and the 200 ms status cross-fade of `BaseHeader`, settle before a
+/// golden capture.
 Future<TestGesture> pullAndHold(
   WidgetTester tester,
   double distance, {
   int steps = 10,
-  Duration hold = const Duration(milliseconds: 100),
+  Duration hold = const Duration(milliseconds: 250),
   Finder? scrollable,
 }) async {
   final TestGesture gesture =

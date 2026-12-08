@@ -25,6 +25,11 @@ enum TwoLevelDisplayAlignment {
   fromBottom,
 }
 
+// The text and icons sit on the decoration, not on the theme background, so
+// their default is a fixed color that reads on the default red fill (5:1)
+// and on lighter decorations.
+const Color _foreground = Color(0xFF212121);
+
 /// A header with a second floor, like the one in the Taobao and Ctrip apps.
 ///
 /// A short pull refreshes like [BaseHeader]. With
@@ -129,13 +134,13 @@ class TwoLevelHeader extends StatelessWidget {
   /// The icon shown while releasing would start a refresh
   /// ([RefreshStatus.canRefresh]).
   ///
-  /// Defaults to a grey refresh icon.
+  /// Defaults to a near-black refresh icon, like [textStyle].
   final Widget? releaseIcon;
 
   /// The icon shown at rest and while pulling short of the trigger
   /// ([RefreshStatus.idle]).
   ///
-  /// Defaults to a grey downward arrow.
+  /// Defaults to a near-black downward arrow, like [textStyle].
   final Widget? idleIcon;
 
   /// The icon shown while refreshing ([RefreshStatus.refreshing]).
@@ -145,12 +150,12 @@ class TwoLevelHeader extends StatelessWidget {
 
   /// The icon shown after a successful refresh ([RefreshStatus.completed]).
   ///
-  /// Defaults to a grey check mark.
+  /// Defaults to a near-black check mark, like [textStyle].
   final Widget? completeIcon;
 
   /// The icon shown after a failed refresh ([RefreshStatus.failed]).
   ///
-  /// Defaults to a grey error icon.
+  /// Defaults to a near-black error icon, like [textStyle].
   final Widget? failedIcon;
 
   /// The icon shown while releasing would open the second floor
@@ -171,7 +176,8 @@ class TwoLevelHeader extends StatelessWidget {
 
   /// The style of the status text.
   ///
-  /// Defaults to dark grey (`Color(0xff555555)`).
+  /// Defaults to near-black (`Color(0xFF212121)`), which reads on the
+  /// default red [decoration] whatever the theme.
   final TextStyle textStyle;
 
   /// The space the header takes above the content while refreshing, in
@@ -193,7 +199,7 @@ class TwoLevelHeader extends StatelessWidget {
       this.decoration,
       this.displayAlignment = TwoLevelDisplayAlignment.fromBottom,
       this.completeDuration = const Duration(milliseconds: 600),
-      this.textStyle = const TextStyle(color: Color(0xff555555)),
+      this.textStyle = const TextStyle(color: _foreground),
       this.releaseText,
       this.refreshingText,
       this.canTwoLevelIcon,
@@ -204,13 +210,10 @@ class TwoLevelHeader extends StatelessWidget {
       this.iconPos = IconPosition.left,
       this.spacing = 15.0,
       this.refreshingIcon,
-      this.failedIcon = const Icon(PullexIcons.error, color: PullexColors.grey),
-      this.completeIcon =
-          const Icon(PullexIcons.done, color: PullexColors.grey),
-      this.idleIcon =
-          const Icon(PullexIcons.arrowDownward, color: PullexColors.grey),
-      this.releaseIcon =
-          const Icon(PullexIcons.refresh, color: PullexColors.grey),
+      this.failedIcon = const Icon(PullexIcons.error, color: _foreground),
+      this.completeIcon = const Icon(PullexIcons.done, color: _foreground),
+      this.idleIcon = const Icon(PullexIcons.arrowDownward, color: _foreground),
+      this.releaseIcon = const Icon(PullexIcons.refresh, color: _foreground),
       this.twoLevelWidget});
 
   @override

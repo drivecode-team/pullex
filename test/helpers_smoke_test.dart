@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import 'helpers/helpers.dart';
+import 'helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 void main() {
   group('test helpers', () {
@@ -16,6 +17,7 @@ void main() {
 
         final TestGesture gesture = await slowPull(tester, kPullToRefresh);
         expect(harness.headerStatus, RefreshStatus.canRefresh);
+        await tester.pump(kStatusFadeSettle);
         expect(headerText(tester), 'Release to refresh');
         expect(visibleHeaderExtent(tester), greaterThan(0));
 
@@ -26,6 +28,7 @@ void main() {
           harness: harness,
         );
         expect(harness.refreshCalls, 1);
+        await tester.pump(kStatusFadeSettle);
         expect(headerText(tester), 'Refreshing…');
         await pumpFor(tester, const Duration(milliseconds: 500));
         expect(visibleHeaderExtent(tester), moreOrLessEquals(60, epsilon: 1));

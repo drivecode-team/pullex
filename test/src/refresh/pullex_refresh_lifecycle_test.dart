@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/indicator_visuals.dart' show kStatusFadeSettle;
 
 /// Pulls past the trigger, releases and waits for `refreshing`.
 Future<void> _startRefreshByPull(RefreshHarness harness) async {
@@ -146,6 +147,7 @@ void main() {
             header: const BaseHeader(refreshingText: 'Still refreshing'),
           );
           await tester.pump();
+          await tester.pump(kStatusFadeSettle);
 
           expect(harness.headerStatus, RefreshStatus.refreshing);
           expect(headerText(tester), 'Still refreshing');

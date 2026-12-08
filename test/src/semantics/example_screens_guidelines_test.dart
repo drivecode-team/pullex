@@ -20,7 +20,6 @@ class _ExampleScreen {
     this.enablePullUp = false,
     this.enableTwoLevel = false,
     this.withSegmentedButton = false,
-    this.refreshingTextBelowContrast = false,
   });
 
   final String title;
@@ -29,11 +28,6 @@ class _ExampleScreen {
   final bool enablePullUp;
   final bool enableTwoLevel;
   final bool withSegmentedButton;
-
-  // BaseHeader draws its status text grey, below 4.5:1 on a light
-  // background, in every 1.0.x release. It is pinned so a change either way
-  // is noticed.
-  final bool refreshingTextBelowContrast;
 }
 
 enum _Choice { first, second }
@@ -42,14 +36,12 @@ final List<_ExampleScreen> _screens = <_ExampleScreen>[
   _ExampleScreen(
     'Base Indicator Example',
     header: () => const BaseHeader(),
-    refreshingTextBelowContrast: true,
   ),
   _ExampleScreen(
     'Load More Base Header Example',
     header: () => const BaseHeader(),
     footer: const BaseFooter(),
     enablePullUp: true,
-    refreshingTextBelowContrast: true,
   ),
   _ExampleScreen(
     'TwoLevel Refresh Example',
@@ -62,7 +54,6 @@ final List<_ExampleScreen> _screens = <_ExampleScreen>[
     ),
     enablePullUp: true,
     enableTwoLevel: true,
-    refreshingTextBelowContrast: true,
   ),
   _ExampleScreen(
     'Stretch Circle Header Example',
@@ -211,10 +202,7 @@ void main() {
         );
 
         testWidgets(
-          screen.refreshingTextBelowContrast
-              ? 'meets the tap target guidelines while refreshing, and the '
-                  'header text stays below the contrast guideline'
-              : 'meets all four guidelines while refreshing',
+          'meets all four guidelines while refreshing',
           (WidgetTester tester) async {
             final RefreshController controller = RefreshController();
             addTearDown(controller.dispose);
@@ -222,15 +210,13 @@ void main() {
             controller.requestRefresh();
             await pumpFor(tester, kRequestRefreshSettle);
             expect(controller.headerStatus, RefreshStatus.refreshing);
+            // Lets the status cross-fade end, so the text is fully opaque.
+            await tester.pump(const Duration(milliseconds: 300));
 
             await _expectTapTargetGuidelines(tester);
             final Evaluation contrast =
                 await textContrastGuideline.evaluate(tester);
-            expect(
-              contrast.passed,
-              !screen.refreshingTextBelowContrast,
-              reason: contrast.reason,
-            );
+            expect(contrast.passed, isTrue, reason: contrast.reason);
 
             controller.refreshCompleted();
             await pumpUntil(
