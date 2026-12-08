@@ -197,7 +197,7 @@ void main() {
         testWidgets(
           '${recipe.name}: a screen closed mid-refresh with its bloc, the '
           'request ${answered ? 'answered' : 'never answered'}, reports '
-          'nothing and the listener hears idle once (AC 19a)',
+          'nothing and the listener hears idle once',
           (WidgetTester tester) async {
             await pumpScreen(tester, recipe);
 
@@ -224,14 +224,12 @@ void main() {
             expect(tester.takeException(), isNull);
           },
           variant: bothPlatforms,
-          // Rule 11, which returns the header to idle, lands with T21d.
-          skip: true,
         );
       }
 
       testWidgets(
         '${recipe.name}: a handler that never settles fails the refresh '
-        'quietly after the timeout (AC 19b)',
+        'quietly after the timeout',
         (WidgetTester tester) async {
           await pumpScreen(tester, recipe);
 
@@ -253,7 +251,7 @@ void main() {
 
       testWidgets(
         '${recipe.name}: a state that is not the result of this refresh does '
-        'not settle it; its own result completes it (AC 19c)',
+        'not settle it; its own result completes it',
         (WidgetTester tester) async {
           await pumpScreen(tester, recipe);
           await start(tester);
@@ -276,7 +274,7 @@ void main() {
 
     testWidgets(
       'completer: a bloc that is already loading completes the refresh as '
-      'soon as its data arrives (AC 19d)',
+      'soon as its data arrives',
       (WidgetTester tester) async {
         bloc.add(const FeedStarted());
         await pumpScreen(tester, _BlocRecipe.completer);
@@ -299,8 +297,8 @@ void main() {
 
     testWidgets(
       'stream: a bloc that is already loading drops the loading state, so '
-      'the data is missed and the timeout fails the refresh (AC 19d, a '
-      'known limit of the alternative)',
+      'the data is missed and the timeout fails the refresh, a known limit '
+      'of the alternative',
       (WidgetTester tester) async {
         bloc.add(const FeedStarted());
         await pumpScreen(tester, _BlocRecipe.stream);
@@ -327,9 +325,9 @@ void main() {
       testWidgets(
         reportsError
             ? 'completer: an Error of the handler fails the refresh and is '
-                'reported once with library pullex (rule 8)'
+                'reported once with library pullex'
             : 'stream: an Error of the handler fails the refresh only as '
-                'hasError, so nothing is reported (rule 8)',
+                'hasError, so nothing is reported',
         (WidgetTester tester) async {
           await pumpScreen(tester, recipe);
           final StateError error = StateError('repository closed');
@@ -415,9 +413,9 @@ void main() {
       testWidgets(
         rethrows
             ? 'with rethrow shows the SnackBar and fails the refresh without '
-                'a report (AC 26)'
+                'a report'
             : 'without rethrow shows the SnackBar and completes the refresh: '
-                'a swallowed Exception is a success (AC 26)',
+                'a swallowed Exception is a success',
         (WidgetTester tester) async {
           await tester.pumpWidget(
             _SnackBarFeedScreen(

@@ -34,6 +34,10 @@ class RefreshRuns {
   // notification can end a run too.
   static final Expando<RefreshRuns> _byNotifier = Expando<RefreshRuns>();
 
+  // Runs opened per side on each controller, so that the idle scheduled for
+  // an unmounted run can tell that a newer run has opened since.
+  static final Expando<_OpenedRuns> _openedOn = Expando<_OpenedRuns>();
+
   RefreshController? _controller;
 
   // The notifiers listened to, kept so the listeners are removed from the
@@ -101,11 +105,40 @@ class RefreshRuns {
     _closeLeftSides();
   }
 
+  /// Closes the open [side] run because its indicator left the tree, and
+  /// returns the side to idle after the frame.
+  void unmountSide(RunSide side) {
+    if (_open.remove(side) == null) return;
+    final RefreshController? controller = _controller;
+    if (controller != null) _idleAfterFrame(controller, side);
+  }
+
+  /// Closes every open run as [unmountSide] does and lets go of the
+  /// controller.
+  void dispose() {
+    // Indicators close their own sides first; this returns a side to idle when
+    // its indicator skipped super.dispose or moved to another PullexRefresh
+    // with a GlobalKey.
+    for (final RunSide side in <RunSide>[..._open.keys]) {
+      unmountSide(side);
+    }
+    _headerMode?.removeListener(_closeLeftSides);
+    _footerMode?.removeListener(_closeLeftSides);
+    _forgetNotifier(_headerMode);
+    _forgetNotifier(_footerMode);
+    _controller = null;
+    _headerMode = null;
+    _footerMode = null;
+  }
+
   void _start(RunSide side, AsyncCallback callback) {
     // Registered before the call, so a completion method called before the
     // first await already closes it; an older run of the side is superseded.
+    final RefreshController? controller = _controller;
+    if (controller == null) return;
     final _Run run = _Run(side);
     _open[side] = run;
+    (_openedOn[controller] ??= _OpenedRuns()).add(side);
     unawaited(Future<void>.sync(callback).then<void>(
       (_) => _settle(run, null, null),
       onError: (Object error, StackTrace stack) => _settle(run, error, stack),
@@ -162,6 +195,25 @@ class RefreshRuns {
     }
   }
 
+  // The tree is locked while it unmounts, so listeners that call setState hear
+  // of the idle only after the frame. The closure holds the controller alone:
+  // its notifiers are read when it runs, since an owner may dispose the
+  // controller in the same frame.
+  static void _idleAfterFrame(RefreshController controller, RunSide side) {
+    final _OpenedRuns opened = _openedOn[controller] ??= _OpenedRuns();
+    final int openedThen = opened.of(side);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (opened.of(side) != openedThen || !_isBusy(controller, side)) return;
+      switch (side) {
+        case RunSide.refresh:
+          controller.headerMode?.value = RefreshStatus.idle;
+        case RunSide.load:
+          controller.footerMode?.value = LoadStatus.idle;
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   static bool _isBusy(RefreshController controller, RunSide side) {
     return switch (side) {
       RunSide.refresh => controller.headerStatus == RefreshStatus.refreshing,
@@ -174,4 +226,23 @@ class _Run {
   _Run(this.side);
 
   final RunSide side;
+}
+
+class _OpenedRuns {
+  int _refresh = 0;
+  int _load = 0;
+
+  int of(RunSide side) => switch (side) {
+        RunSide.refresh => _refresh,
+        RunSide.load => _load,
+      };
+
+  void add(RunSide side) {
+    switch (side) {
+      case RunSide.refresh:
+        _refresh++;
+      case RunSide.load:
+        _load++;
+    }
+  }
 }

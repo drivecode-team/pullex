@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show MaterialApp, Scaffold;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
+import 'package:pullex/src/internal/pullex_motion.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -14,10 +15,6 @@ import '../../helpers/helpers.dart';
 // way) and what moves it along (a new closure, a new controller).
 
 final PlatformFrameVariant _platformFrames = PlatformFrameVariant();
-
-// Rule 11, which returns the side of a run closed by an unmount to idle, lands
-// with T21d. Until then the tests that rely on it are skipped.
-const bool _awaitsT21d = true;
 
 class _OfflineException implements Exception {
   const _OfflineException();
@@ -152,6 +149,24 @@ class _Runs {
   }
 }
 
+class _CountingNotifier<T> extends RefreshNotifier<T> {
+  _CountingNotifier(super.value);
+
+  final List<VoidCallback> listeners = <VoidCallback>[];
+
+  @override
+  void addListener(VoidCallback listener) {
+    listeners.add(listener);
+    super.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    listeners.remove(listener);
+    super.removeListener(listener);
+  }
+}
+
 Widget _list({Key? key}) {
   return ListView.builder(
     key: key,
@@ -171,7 +186,7 @@ void main() {
       for (final _Outcome outcome in _Outcome.values) {
         testWidgets(
           'mid-${side.name} returns the side to idle with one notification '
-          'in the unmount frame, then ignores ${outcome.label} (AC 10)',
+          'in the unmount frame, then ignores ${outcome.label}',
           (WidgetTester tester) async {
             final SemanticsHandle semantics = tester.ensureSemantics();
             try {
@@ -218,13 +233,12 @@ void main() {
             }
           },
           variant: _platformFrames,
-          skip: _awaitsT21d,
         );
       }
 
       testWidgets(
         'mid-${side.name} still reports an Error that arrives after the '
-        'unmount, once (AC 10)',
+        'unmount, once',
         (WidgetTester tester) async {
           final Duration frame = _platformFrames.frame;
           final _Runs runs = _Runs();
@@ -250,12 +264,11 @@ void main() {
           expect(side.statusOf(harness.controller), side.idle);
         },
         variant: _platformFrames,
-        skip: _awaitsT21d,
       );
 
       testWidgets(
         'mid-${side.name} leaves a controller alone that an ancestor disposes '
-        'in the same frame (AC 10, rule 12)',
+        'in the same frame',
         (WidgetTester tester) async {
           final Duration frame = _platformFrames.frame;
           final RefreshController controller = RefreshController();
@@ -288,8 +301,7 @@ void main() {
 
     for (final _Outcome outcome in _Outcome.values) {
       testWidgets(
-        'whose controller is disposed afterwards ignores ${outcome.label} '
-        '(AC 11)',
+        'whose controller is disposed afterwards ignores ${outcome.label}',
         (WidgetTester tester) async {
           final RefreshController controller = RefreshController();
           final _Runs runs = _Runs();
@@ -311,8 +323,7 @@ void main() {
     }
 
     testWidgets(
-      'whose controller is disposed afterwards still reports an Error once '
-      '(AC 11, rule 10)',
+      'whose controller is disposed afterwards still reports an Error once',
       (WidgetTester tester) async {
         final RefreshController controller = RefreshController();
         final _Runs runs = _Runs();
@@ -337,12 +348,104 @@ void main() {
     );
   });
 
+  group(
+      'An open run whose controller is disposed while the PullexRefresh '
+      'stays mounted', () {
+    for (final _Side side in _Side.values) {
+      for (final _Outcome outcome in _Outcome.values) {
+        testWidgets(
+          'mid-${side.name} ignores ${outcome.label} and calls nothing again',
+          (WidgetTester tester) async {
+            final RefreshController controller = RefreshController();
+            final _Runs runs = _Runs();
+            final RefreshHarness harness =
+                await runs.pump(tester, controller: controller);
+            await side.start(tester, controller);
+            expect(side.asyncCallsOf(harness), 1, reason: harness.describe());
+
+            controller.dispose();
+            await tester.pump();
+            outcome.settle(runs.of(side).single);
+            await pumpFor(tester, const Duration(seconds: 1));
+
+            expect(tester.takeException(), isNull);
+            expect(side.statusOf(controller), isNull);
+            expect(side.asyncCallsOf(harness), 1);
+
+            await harness.unmount();
+            expect(tester.takeException(), isNull);
+          },
+          variant: bothPlatforms,
+        );
+      }
+    }
+
+    testWidgets(
+      'mid-refresh still reports an Error once',
+      (WidgetTester tester) async {
+        final RefreshController controller = RefreshController();
+        final _Runs runs = _Runs();
+        final RefreshHarness harness =
+            await runs.pump(tester, controller: controller);
+        final StateError error = StateError('bug after dispose');
+
+        final List<FlutterErrorDetails> reports =
+            await captureFlutterErrors(() async {
+          await startRefresh(tester, controller);
+          expect(harness.refreshAsyncCalls, 1, reason: harness.describe());
+          controller.dispose();
+          await tester.pump();
+          runs.refresh.single.completeError(error);
+          await pumpFor(tester, const Duration(milliseconds: 200));
+          await harness.unmount();
+        });
+
+        expect(reports, hasLength(1), reason: 'reports: $reports');
+        expect(reports.single.exception, same(error));
+        expect(harness.refreshAsyncCalls, 1);
+      },
+    );
+  });
+
   group('An open run whose PullexRefresh is re-keyed with the same controller',
       () {
     for (final _Side side in _Side.values) {
       testWidgets(
+        'mid-${side.name}, the old future does not settle the next run of '
+        'the new refresher',
+        (WidgetTester tester) async {
+          final _Runs runs = _Runs();
+          final RefreshHarness harness = await runs.pump(
+            tester,
+            refresherKey: const ValueKey<int>(1),
+          );
+          await side.start(tester, harness.controller);
+          expect(side.asyncCallsOf(harness), 1, reason: harness.describe());
+
+          await harness.rebuild(refresherKey: const ValueKey<int>(2));
+          await pumpFor(tester, const Duration(milliseconds: 600));
+          expect(side.statusOf(harness.controller), side.idle);
+          await side.start(tester, harness.controller);
+          expect(side.asyncCallsOf(harness), 2, reason: harness.describe());
+
+          runs.of(side)[0].complete();
+          await tester.pump();
+          await tester.pump();
+          expect(side.statusOf(harness.controller), side.busy);
+
+          runs.of(side)[1].complete();
+          await tester.pump();
+          await tester.pump();
+          expect(side.statusOf(harness.controller), isNot(side.busy));
+          await pumpFor(tester, kResultSettle);
+          expect(side.statusOf(harness.controller), side.idle);
+        },
+        variant: bothPlatforms,
+      );
+
+      testWidgets(
         'mid-${side.name} leaves the side idle and the old future changes '
-        'nothing (AC 10b)',
+        'nothing',
         (WidgetTester tester) async {
           final SemanticsHandle semantics = tester.ensureSemantics();
           try {
@@ -360,7 +463,10 @@ void main() {
 
             expect(tester.takeException(), isNull);
             expect(side.statusOf(harness.controller), side.idle);
-            await tester.pump(frame);
+            // A new indicator redraws on the next frame, fades the previous
+            // status out and drops it on the frame after.
+            await pumpFor(tester, frame * 2 + PullexMotion.statusFadeOut,
+                step: frame);
             _expectNoBusyText(side);
             expect(harness.refreshAsyncCalls + harness.loadAsyncCalls, 1);
             expect(announcements(tester), isEmpty);
@@ -376,12 +482,11 @@ void main() {
           }
         },
         variant: _platformFrames,
-        skip: _awaitsT21d && side == _Side.load,
       );
 
       testWidgets(
         'mid-${side.name} notifies a setState listener outside the refresher '
-        'once, after the frame (AC 10b)',
+        'once, after the frame',
         (WidgetTester tester) async {
           final Duration frame = _platformFrames.frame;
           final RefreshController controller = RefreshController();
@@ -407,7 +512,6 @@ void main() {
           expect(tester.takeException(), isNull);
         },
         variant: _platformFrames,
-        skip: _awaitsT21d && side == _Side.load,
       );
     }
   });
@@ -492,7 +596,7 @@ void main() {
           removal.value;
       testWidgets(
         '${removal.key} returns the side to idle with one notification and '
-        'ignores the value (AC 21)',
+        'ignores the value',
         (WidgetTester tester) async {
           final SemanticsHandle semantics = tester.ensureSemantics();
           try {
@@ -520,17 +624,57 @@ void main() {
           }
         },
         variant: _platformFrames,
-        // A header of another type already resets the status when it mounts.
-        skip: _awaitsT21d && !removal.key.startsWith('a header'),
       );
     }
+
+    testWidgets(
+      'a footer of another type mid-load, with a new load started in the same '
+      'frame, keeps the footer loading for the new load',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await runs.pump(
+          tester,
+          controller: controller,
+          footer: const BaseFooter(),
+        );
+        await startLoad(tester, controller);
+        expect(harness.loadAsyncCalls, 1, reason: harness.describe());
+
+        // Registered before the frame that replaces the footer, so it runs
+        // ahead of anything that frame schedules.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          controller.footerMode!
+            ..value = LoadStatus.idle
+            ..value = LoadStatus.loading;
+        });
+        await harness.rebuild(
+          footer: CustomFooter(
+            builder: (BuildContext context, LoadStatus? mode) =>
+                const SizedBox(height: 60),
+          ),
+        );
+        expect(harness.loadAsyncCalls, 2, reason: harness.describe());
+        expect(harness.footerStatus, LoadStatus.loading);
+
+        runs.load[0].complete();
+        await tester.pump();
+        await tester.pump();
+        expect(harness.footerStatus, LoadStatus.loading);
+
+        runs.load[1].complete();
+        await tester.pump();
+        await tester.pump();
+        expect(harness.footerStatus, LoadStatus.idle);
+        await pumpFor(tester, kResultSettle);
+      },
+      variant: bothPlatforms,
+    );
   });
 
   group('An open run whose side leaves the busy status another way', () {
     for (final _Side side in _Side.values) {
       testWidgets(
         'after a direct write to the ${side.name} notifier, the value does '
-        'not settle a later silent ${side.name} (AC 20)',
+        'not settle a later silent ${side.name}',
         (WidgetTester tester) async {
           final _Runs runs = _Runs();
           final RefreshHarness harness = await runs.pump(
@@ -565,7 +709,7 @@ void main() {
     for (final _Side side in _Side.values) {
       testWidgets(
         'after a write to the ${side.name} notifier without a notification, '
-        'the value does not settle a later silent ${side.name} (D-14)',
+        'the value does not settle a later silent ${side.name}',
         (WidgetTester tester) async {
           final _Runs runs = _Runs();
           final RefreshHarness harness = await runs.pump(
@@ -600,7 +744,7 @@ void main() {
 
     testWidgets(
       'after the header status leaves refreshing and comes back without a '
-      'notification, the value does not settle it (D-14)',
+      'notification, the value does not settle it',
       (WidgetTester tester) async {
         final _Runs runs = _Runs();
         final RefreshHarness harness = await runs.pump(tester);
@@ -624,7 +768,7 @@ void main() {
 
     testWidgets(
       'after a header remount, the value does not settle a later silent '
-      'refresh (AC 20)',
+      'refresh',
       (WidgetTester tester) async {
         final _Runs runs = _Runs();
         final RefreshHarness harness = await runs.pump(
@@ -666,7 +810,7 @@ void main() {
 
     testWidgets(
       'mid-refresh moves to the new controller with no second call, and the '
-      'header shows the result (AC 16b)',
+      'header shows the result',
       (WidgetTester tester) async {
         final _Runs runs = _Runs();
         final RefreshHarness harness = await runs.pump(
@@ -705,7 +849,7 @@ void main() {
     );
 
     testWidgets(
-      'mid-load moves to the new controller with no second call (AC 16b)',
+      'mid-load moves to the new controller with no second call',
       (WidgetTester tester) async {
         final _Runs runs = _Runs();
         final RefreshHarness harness =
@@ -734,7 +878,7 @@ void main() {
 
     testWidgets(
       'a call on the controller captured before the swap does not close the '
-      'run, so the value completes the new one (AC 16c)',
+      'run, so the value completes the new one',
       (WidgetTester tester) async {
         late final RefreshHarness harness;
         final Completer<void> request = Completer<void>();
@@ -764,7 +908,7 @@ void main() {
 
     testWidgets(
       'a completion method on the new controller closes the run, so the later '
-      'value changes nothing (rules 6a, 18)',
+      'value changes nothing',
       (WidgetTester tester) async {
         final _Runs runs = _Runs();
         final RefreshHarness harness =
@@ -787,8 +931,7 @@ void main() {
     );
 
     testWidgets(
-      'after the swap a direct write on the new controller closes the run '
-      '(rules 6b, 18)',
+      'after the swap a direct write on the new controller closes the run',
       (WidgetTester tester) async {
         final _Runs runs = _Runs();
         final RefreshHarness harness = await runs.pump(
@@ -818,7 +961,7 @@ void main() {
     for (final _Indicator indicator in _Indicator.values) {
       group('with ${indicator.label} indicators', () {
         testWidgets(
-          'a pull calls the onRefreshAsync of the latest build (AC 16)',
+          'a pull calls the onRefreshAsync of the latest build',
           (WidgetTester tester) async {
             final _Rebuilt rebuilt = await _pumpTwice(tester, indicator);
 
@@ -837,8 +980,7 @@ void main() {
         );
 
         testWidgets(
-          'requestRefresh calls the onRefreshAsync of the latest build '
-          '(AC 16)',
+          'requestRefresh calls the onRefreshAsync of the latest build',
           (WidgetTester tester) async {
             final _Rebuilt rebuilt = await _pumpTwice(tester, indicator);
 
@@ -850,8 +992,7 @@ void main() {
         );
 
         testWidgets(
-          'a drag to the end calls the onLoadingAsync of the latest build '
-          '(AC 16)',
+          'a drag to the end calls the onLoadingAsync of the latest build',
           (WidgetTester tester) async {
             final _Rebuilt rebuilt = await _pumpTwice(tester, indicator);
 
@@ -865,8 +1006,7 @@ void main() {
         );
 
         testWidgets(
-          'requestLoading calls the onLoadingAsync of the latest build '
-          '(AC 16)',
+          'requestLoading calls the onLoadingAsync of the latest build',
           (WidgetTester tester) async {
             final _Rebuilt rebuilt = await _pumpTwice(tester, indicator);
 
@@ -881,7 +1021,7 @@ void main() {
 
     testWidgets(
       'a new closure mid-run leaves the run open: its value completes the '
-      'header and the next refresh calls the new closure (AC 16)',
+      'header and the next refresh calls the new closure',
       (WidgetTester tester) async {
         final _Rebuilt rebuilt = _Rebuilt(tester);
         await rebuilt.pumpBuild('first');
@@ -903,7 +1043,7 @@ void main() {
 
     testWidgets(
       'switching to onRefresh mid-run still applies the pending value and the '
-      'next refresh calls onRefresh (rule 17)',
+      'next refresh calls onRefresh',
       (WidgetTester tester) async {
         final _Rebuilt rebuilt = _Rebuilt(tester);
         await rebuilt.pumpBuild('first');
@@ -938,6 +1078,50 @@ void main() {
         await pumpFor(tester, kResultSettle, step: kSlowFrame);
       },
     );
+  });
+  group('A PullexRefresh that ran an async callback', () {
+    for (final _Side side in _Side.values) {
+      testWidgets(
+        'leaves no listener behind on a controller that outlives it '
+        '(${side.name})',
+        (WidgetTester tester) async {
+          final RefreshController controller = RefreshController();
+          addTearDown(controller.dispose);
+          final _CountingNotifier<RefreshStatus> header =
+              _CountingNotifier<RefreshStatus>(RefreshStatus.idle);
+          final _CountingNotifier<LoadStatus> footer =
+              _CountingNotifier<LoadStatus>(LoadStatus.idle);
+          controller.headerMode!.dispose();
+          controller.footerMode!.dispose();
+          controller
+            ..headerMode = header
+            ..footerMode = footer;
+          final _Runs runs = _Runs();
+          await tester.pumpWidget(Directionality(
+            textDirection: TextDirection.ltr,
+            child: PullexRefresh(
+              controller: controller,
+              enablePullUp: true,
+              header: const BaseHeader(),
+              footer: const BaseFooter(),
+              onRefreshAsync: runs.refresh.call,
+              onLoadingAsync: runs.load.call,
+              child: _list(),
+            ),
+          ));
+          await side.start(tester, controller);
+          expect(runs.of(side).count, 1);
+          runs.of(side).single.complete();
+          await pumpFor(tester, kResultSettle);
+
+          await tester.pumpWidget(const SizedBox());
+
+          expect(header.listeners, isEmpty);
+          expect(footer.listeners, isEmpty);
+        },
+        variant: bothPlatforms,
+      );
+    }
   });
 }
 

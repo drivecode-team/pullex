@@ -57,7 +57,7 @@ void main() {
   group('PullexRefresh.onRefresh without onRefreshAsync', () {
     testWidgets(
       'an async function passed as onRefresh leaves the header refreshing '
-      'until refreshCompleted (AC 1)',
+      'until refreshCompleted',
       (WidgetTester tester) async {
         final Completer<void> request = Completer<void>();
         final RefreshHarness harness = await pumpRefresher(
@@ -95,7 +95,7 @@ void main() {
     group('settled by its future', () {
       testWidgets(
         'requestRefresh calls it once, a value completes the header and the '
-        'header returns to idle (AC 2)',
+        'header returns to idle',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -118,7 +118,7 @@ void main() {
 
       testWidgets(
         'a pull past the trigger calls it once, a value completes the header '
-        'and the header returns to idle (AC 2)',
+        'and the header returns to idle',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -150,7 +150,7 @@ void main() {
 
       testWidgets(
         'the header completes in the microtask the future settles in, '
-        'before the next frame (rule 15)',
+        'before the next frame',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -167,7 +167,7 @@ void main() {
 
       testWidgets(
         'a future of a non-void value completes the header with no error in '
-        'the zone (AC 15)',
+        'the zone',
         (WidgetTester tester) async {
           final RefreshHarness harness = await pumpRefresher(
             tester,
@@ -186,8 +186,7 @@ void main() {
       );
 
       testWidgets(
-        'a method tear-off returning Future<List<int>> completes the header '
-        '(AC 15)',
+        'a method tear-off returning Future<List<int>> completes the header',
         (WidgetTester tester) async {
           final _Repository repository = _Repository();
           final RefreshHarness harness = await pumpRefresher(
@@ -211,7 +210,7 @@ void main() {
       };
       for (final MapEntry<String, Exception> exception in exceptions.entries) {
         testWidgets(
-          '${exception.key} fails the header without a report (AC 3)',
+          '${exception.key} fails the header without a report',
           (WidgetTester tester) async {
             final RefreshHarness harness =
                 await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -238,7 +237,7 @@ void main() {
       for (final MapEntry<String, Object> bug in _bugs.entries) {
         testWidgets(
           '${bug.key} fails the header, then is reported once with library '
-          'pullex (AC 4)',
+          'pullex',
           (WidgetTester tester) async {
             final RefreshHarness harness =
                 await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -270,7 +269,7 @@ void main() {
       }
 
       testWidgets(
-        'a StateError reaches the test binding as the one exception (AC 4)',
+        'a StateError reaches the test binding as the one exception',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -290,7 +289,7 @@ void main() {
 
       testWidgets(
         'an Exception thrown before the first await fails the header and '
-        'nothing escapes the pull (AC 5)',
+        'nothing escapes the pull',
         (WidgetTester tester) async {
           final RefreshHarness harness = await pumpRefresher(
             tester,
@@ -316,7 +315,7 @@ void main() {
 
       testWidgets(
         'an Error thrown before the first await fails the header and is '
-        'reported once (AC 5)',
+        'reported once',
         (WidgetTester tester) async {
           final StateError error = StateError('thrown synchronously');
           final RefreshHarness harness = await pumpRefresher(
@@ -341,7 +340,7 @@ void main() {
     group('controller calls while the future is pending', () {
       testWidgets(
         'refreshFailed() wins over a later value: failed, then idle, never '
-        'completed (AC 8)',
+        'completed',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -360,8 +359,7 @@ void main() {
       );
 
       testWidgets(
-        'refreshFailed() in a catch block without rethrow shows failed '
-        '(rule 6a)',
+        'refreshFailed() in a catch block without rethrow shows failed',
         (WidgetTester tester) async {
           late final RefreshHarness harness;
           final Completer<void> request = Completer<void>();
@@ -388,7 +386,7 @@ void main() {
 
       testWidgets(
         'refreshCompleted() before the first await closes the run, so the '
-        'later value adds no second completed (AC 23)',
+        'later value adds no second completed',
         (WidgetTester tester) async {
           late final RefreshHarness harness;
           final ControlledCallback refreshCompletingFirst = ControlledCallback(
@@ -410,8 +408,7 @@ void main() {
       );
 
       testWidgets(
-        'refreshFailed() before the first await wins over the later value '
-        '(rule 4)',
+        'refreshFailed() before the first await wins over the later value',
         (WidgetTester tester) async {
           late final RefreshHarness harness;
           final ControlledCallback refreshFailingFirst = ControlledCallback(
@@ -432,7 +429,7 @@ void main() {
       );
 
       testWidgets(
-        'refreshFailed(), then an Error: one report and one failed (AC 24)',
+        'refreshFailed(), then an Error: one report and one failed',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -463,7 +460,7 @@ void main() {
 
       testWidgets(
         'refreshToIdle() and a new pull: the old value changes nothing, the '
-        'new one completes the header (AC 9)',
+        'new one completes the header',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -495,7 +492,7 @@ void main() {
 
       testWidgets(
         'refreshToIdle() and a new pull: an Error of the old run is reported '
-        'and changes nothing (AC 9)',
+        'and changes nothing',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -527,7 +524,7 @@ void main() {
 
       testWidgets(
         'a value arriving after refreshCompleted() and the spring-back adds '
-        'no completed (rule 10)',
+        'no completed',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -546,7 +543,7 @@ void main() {
 
     group('started without a pull', () {
       testWidgets(
-        'initialRefresh calls it once (AC 13)',
+        'initialRefresh calls it once',
         (WidgetTester tester) async {
           final RefreshController controller =
               RefreshController(initialRefresh: true);
@@ -571,7 +568,7 @@ void main() {
 
       testWidgets(
         'requestRefresh(needCallback: false) does not call it and the header '
-        'waits for refreshCompleted() (AC 13)',
+        'waits for refreshCompleted()',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -594,7 +591,7 @@ void main() {
 
       testWidgets(
         'requestRefresh(needMove: false, needCallback: false) notifies, so '
-        'it calls it once (rule 2)',
+        'it calls it once',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -615,7 +612,7 @@ void main() {
 
       testWidgets(
         'requestRefresh() while it is pending returns a completed future and '
-        'does not call it again (AC 22)',
+        'does not call it again',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, onRefreshAsync: refresh.call);
@@ -637,7 +634,7 @@ void main() {
       );
 
       testWidgets(
-        'requestRefresh() while completed shows starts a second run (AC 25)',
+        'requestRefresh() while completed shows starts a second run',
         (WidgetTester tester) async {
           final RefreshHarness harness = await pumpRefresher(
             tester,
@@ -758,7 +755,7 @@ void main() {
               Future<RefreshHarness> Function(WidgetTester tester)> geometry
           in geometries.entries) {
         testWidgets(
-          'on ${geometry.key} a pull and a value complete the header (AC 17)',
+          'on ${geometry.key} a pull and a value complete the header',
           (WidgetTester tester) async {
             final RefreshHarness harness = await geometry.value(tester);
 
@@ -785,8 +782,7 @@ void main() {
         );
 
         testWidgets(
-          'on ${geometry.key} an Exception fails the header without a report '
-          '(AC 17)',
+          'on ${geometry.key} an Exception fails the header without a report',
           (WidgetTester tester) async {
             final RefreshHarness harness = await geometry.value(tester);
 
@@ -829,7 +825,7 @@ void main() {
     }
 
     testWidgets(
-      'a value returns the footer to idle on the next frame (AC 7)',
+      'a value returns the footer to idle on the next frame',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
         await startLoad(tester, harness.controller);
@@ -852,8 +848,7 @@ void main() {
     );
 
     testWidgets(
-      'an Exception fails the footer on the next frame without a report '
-      '(AC 7)',
+      'an Exception fails the footer on the next frame without a report',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
 
@@ -882,7 +877,7 @@ void main() {
 
     for (final MapEntry<String, Object> bug in _bugs.entries) {
       testWidgets(
-        '${bug.key} fails the footer and is reported once (AC 4)',
+        '${bug.key} fails the footer and is reported once',
         (WidgetTester tester) async {
           final RefreshHarness harness = await pumpLoading(tester);
 
@@ -903,7 +898,7 @@ void main() {
     }
 
     testWidgets(
-      'an Exception thrown before the first await fails the footer (AC 5)',
+      'an Exception thrown before the first await fails the footer',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(
           tester,
@@ -924,7 +919,7 @@ void main() {
 
     testWidgets(
       'loadNoData() inside a callback that completes in the same microtask '
-      'keeps noMore (AC 6)',
+      'keeps noMore',
       (WidgetTester tester) async {
         late final RefreshHarness harness;
         harness = await pumpLoading(
@@ -951,7 +946,7 @@ void main() {
     );
 
     testWidgets(
-      'loadNoData() and a value in the same frame keep noMore (AC 6)',
+      'loadNoData() and a value in the same frame keep noMore',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
         await startLoad(tester, harness.controller);
@@ -974,7 +969,7 @@ void main() {
     );
 
     testWidgets(
-      'loadFailed() wins over a later value (AC 8)',
+      'loadFailed() wins over a later value',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
         await startLoad(tester, harness.controller);
@@ -995,8 +990,7 @@ void main() {
     );
 
     testWidgets(
-      'loadNoData() before the first await wins over the later value '
-      '(AC 23)',
+      'loadNoData() before the first await wins over the later value',
       (WidgetTester tester) async {
         late final RefreshHarness harness;
         final ControlledCallback loadEndingFirst = ControlledCallback(
@@ -1023,7 +1017,7 @@ void main() {
     );
 
     testWidgets(
-      'loadFailed(), then an Error: one report and one failed (AC 24)',
+      'loadFailed(), then an Error: one report and one failed',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
         final StateError error = StateError('late bug');
@@ -1048,7 +1042,7 @@ void main() {
     );
 
     testWidgets(
-      'requestLoading() while it is pending does not call it again (AC 22)',
+      'requestLoading() while it is pending does not call it again',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
         await startLoad(tester, harness.controller);
@@ -1065,7 +1059,7 @@ void main() {
 
     testWidgets(
       'requestLoading(needCallback: false) does not call it and the footer '
-      'waits for loadComplete() (AC 13)',
+      'waits for loadComplete()',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester);
 
@@ -1081,7 +1075,7 @@ void main() {
 
     testWidgets(
       'requestLoading() on a short list calls it once and a value returns '
-      'the footer to idle (AC 18)',
+      'the footer to idle',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(tester, itemCount: 4);
 
@@ -1100,7 +1094,7 @@ void main() {
 
     testWidgets(
       'requestLoading() on a short list with a footer that follows the '
-      'content calls it once (AC 18)',
+      'content calls it once',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpLoading(
           tester,
@@ -1139,7 +1133,7 @@ void main() {
     }
 
     testWidgets(
-      'a load settles only the footer and a refresh only the header (AC 12)',
+      'a load settles only the footer and a refresh only the header',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpBoth(tester);
         await startRefresh(tester, harness.controller);
@@ -1163,7 +1157,7 @@ void main() {
     );
 
     testWidgets(
-      'a refresh that settles first leaves the pending load loading (AC 12)',
+      'a refresh that settles first leaves the pending load loading',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpBoth(tester);
         await startLoad(tester, harness.controller);
@@ -1185,7 +1179,7 @@ void main() {
     );
 
     testWidgets(
-      'a successful refresh does not reset noMore (rule 13)',
+      'a successful refresh does not reset noMore',
       (WidgetTester tester) async {
         final RefreshHarness harness = await pumpBoth(tester);
         await startLoad(tester, harness.controller);
@@ -1237,7 +1231,7 @@ void main() {
 
     test(
         'PullexRefresh asserts when onRefresh and onRefreshAsync are both '
-        'passed (AC 14)', () {
+        'passed', () {
       expect(
         () => PullexRefresh(
           controller: controller,
@@ -1250,7 +1244,7 @@ void main() {
 
     test(
         'PullexRefresh asserts when onLoading and onLoadingAsync are both '
-        'passed (AC 14)', () {
+        'passed', () {
       expect(
         () => PullexRefresh(
           controller: controller,
@@ -1263,7 +1257,7 @@ void main() {
 
     test(
         'PullexRefresh.builder asserts when onRefresh and onRefreshAsync are '
-        'both passed (AC 14)', () {
+        'both passed', () {
       expect(
         () => PullexRefresh.builder(
           controller: controller,
@@ -1277,7 +1271,7 @@ void main() {
 
     test(
         'PullexRefresh.builder asserts when onLoading and onLoadingAsync are '
-        'both passed (AC 14)', () {
+        'both passed', () {
       expect(
         () => PullexRefresh.builder(
           controller: controller,

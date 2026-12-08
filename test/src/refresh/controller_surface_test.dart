@@ -122,7 +122,7 @@ class _ManualController implements RefreshController {
 
 void main() {
   group('RefreshController', () {
-    test('can still be implemented member by member (rule 19)', () {
+    test('can still be implemented member by member', () {
       final _ManualController manual = _ManualController();
       addTearDown(manual.dispose);
       final RefreshController controller = manual;

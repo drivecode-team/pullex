@@ -622,6 +622,7 @@ class PullexRefreshState extends State<PullexRefresh> {
 
   @override
   void dispose() {
+    RefreshRuns.maybeOf(this)?.dispose();
     widget.controller.detachPosition();
     super.dispose();
   }

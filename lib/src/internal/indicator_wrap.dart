@@ -890,6 +890,8 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
 
   @override
   void dispose() {
+    RefreshRuns.maybeOf(refresherState)
+        ?.unmountSide(V == RefreshStatus ? RunSide.refresh : RunSide.load);
     disposeListener();
     super.dispose();
   }
