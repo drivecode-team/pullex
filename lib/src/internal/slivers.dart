@@ -51,8 +51,8 @@ class SliverRefresh extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(
       BuildContext context, covariant RenderSliverRefresh renderObject) {
-    final RefreshStatus mode =
-        PullexRefresh.of(context)!.controller.headerMode!.value;
+    final RefreshStatus? mode =
+        PullexRefresh.of(context)!.controller.headerStatus;
     renderObject
       ..refreshIndicatorLayoutExtent = refreshIndicatorLayoutExtent
       ..hasLayoutExtent = floating

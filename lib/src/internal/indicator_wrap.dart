@@ -778,7 +778,16 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
   /// Setting it does not rebuild the indicator; call [update] for that.
   bool get floating => _floating;
 
-  set mode(V? mode) => _mode?.value = mode;
+  // A controller disposed while its refresher stays mounted drops its
+  // notifiers; the status is then no longer reported to the one this state
+  // still holds.
+  set mode(V? mode) {
+    final RefreshController? owner = _modeOwner;
+    final Object? current =
+        V == RefreshStatus ? owner?.headerMode : owner?.footerMode;
+    if (!identical(current, _mode)) return;
+    _mode?.value = mode;
+  }
 
   /// The status of the indicator, kept in the controller's
   /// [RefreshController.headerMode] or [RefreshController.footerMode].
@@ -787,6 +796,8 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
   V? get mode => _mode?.value;
 
   RefreshNotifier<V?>? _mode;
+
+  RefreshController? _modeOwner;
 
   // The status machines tell drags, flings and animateTo apart by the running
   // activity, which ScrollPosition exposes only to its subclasses.
@@ -837,6 +848,7 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
     if (newMode != _mode) {
       _mode?.removeListener(_handleModeChange);
       _mode = newMode;
+      _modeOwner = refresher!.controller;
       _mode?.addListener(_handleModeChange);
     }
     if (newPosition != _position) {

@@ -167,7 +167,7 @@ class RefreshPhysics extends ScrollPhysics {
     viewportRender ??=
         findViewport(controller!.position?.context.storageContext);
 
-    if (controller!.headerMode!.value == RefreshStatus.twoLeveling) {
+    if (controller?.headerStatus == RefreshStatus.twoLeveling) {
       if (offset > 0.0) {
         return parent!.applyPhysicsToUserOffset(position, offset);
       }
@@ -179,12 +179,12 @@ class RefreshPhysics extends ScrollPhysics {
       }
     }
     if (position.outOfRange ||
-        controller!.headerMode!.value == RefreshStatus.twoLeveling) {
+        controller?.headerStatus == RefreshStatus.twoLeveling) {
       final double overscrollPastStart =
           math.max(position.minScrollExtent - position.pixels, 0.0);
       final double overscrollPastEnd = math.max(
           position.pixels -
-              (controller!.headerMode!.value == RefreshStatus.twoLeveling
+              (controller?.headerStatus == RefreshStatus.twoLeveling
                   ? 0.0
                   : position.maxScrollExtent),
           0.0);
@@ -238,7 +238,7 @@ class RefreshPhysics extends ScrollPhysics {
     final bool enablePullUp = viewportRender == null
         ? false
         : viewportRender!.lastChild is RenderSliverLoading;
-    if (controller!.headerMode!.value == RefreshStatus.twoLeveling) {
+    if (controller?.headerStatus == RefreshStatus.twoLeveling) {
       if (position.pixels - value > 0.0) {
         return parent!.applyBoundaryConditions(position, value);
       }
