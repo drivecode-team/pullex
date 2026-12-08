@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
 import 'package:pullex/pullex.dart';
+import 'package:pullex/src/internal/refresh_runs.dart';
 import 'slivers.dart';
 
 /// A callback that returns a `Future<void>`.
@@ -374,7 +375,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
       if (configuration!.enableRefreshVibrate) {
         HapticFeedback.vibrate();
       }
-      if (refresher!.onRefresh != null) refresher!.onRefresh!();
+      RefreshRuns.runCallback(refresherState, refresher, RunSide.refresh);
     } else if (mode == RefreshStatus.twoLevelOpening) {
       floating = true;
       refresherState!.setCanDrag(false);
@@ -591,9 +592,7 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
       if (configuration!.enableLoadMoreVibrate) {
         HapticFeedback.vibrate();
       }
-      if (refresher!.onLoading != null) {
-        refresher!.onLoading!();
-      }
+      RefreshRuns.runCallback(refresherState, refresher, RunSide.load);
       if (widget.loadStyle == LoadStyle.showWhenLoading) {
         floating = true;
       }

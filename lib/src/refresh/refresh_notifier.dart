@@ -8,6 +8,7 @@
  */
 
 import 'package:flutter/foundation.dart';
+import 'package:pullex/src/internal/refresh_runs.dart';
 
 class RefreshNotifier<T> extends ChangeNotifier implements ValueListenable<T> {
   RefreshNotifier(this._value);
@@ -26,6 +27,8 @@ class RefreshNotifier<T> extends ChangeNotifier implements ValueListenable<T> {
   void setValueWithNoNotify(T newValue) {
     if (_value == newValue) return;
     _value = newValue;
+    // An async run ends when its side leaves the busy status, heard or not.
+    RefreshRuns.noteSilentChange(this);
   }
 
   @override

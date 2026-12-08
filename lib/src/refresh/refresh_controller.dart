@@ -10,6 +10,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/refresh_runs.dart';
 
 /// Controls the header and footer of a [PullexRefresh].
 ///
@@ -365,6 +366,7 @@ class RefreshController {
   }
 
   void refreshCompleted({bool resetFooterState = false}) {
+    RefreshRuns.closeByController(_boundState, RunSide.refresh);
     _refreshResults++;
     headerMode?.value = RefreshStatus.completed;
     if (resetFooterState) {
@@ -400,11 +402,13 @@ class RefreshController {
   }
 
   void refreshFailed() {
+    RefreshRuns.closeByController(_boundState, RunSide.refresh);
     _refreshResults++;
     headerMode?.value = RefreshStatus.failed;
   }
 
   void refreshToIdle() {
+    RefreshRuns.closeByController(_boundState, RunSide.refresh);
     headerMode?.value = RefreshStatus.idle;
   }
 
@@ -418,6 +422,9 @@ class RefreshController {
   // here: a footer with nothing animating would otherwise keep showing
   // loading until something unrelated redraws the app.
   void _endLoad(LoadStatus status) {
+    // Closed now, not with the status: an async load settling before the
+    // frame would otherwise overwrite this result.
+    RefreshRuns.closeByController(_boundState, RunSide.load);
     _loadResults++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       footerMode?.value = status;

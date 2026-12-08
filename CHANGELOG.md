@@ -6,6 +6,7 @@
 - `StretchHeader` and `StretchCircleHeader` accept a `key`.
 - Screen reader "Refresh" action on `PullexRefresh` in Android and iOS apps: TalkBack lists it in the actions menu, VoiceOver in the Actions rotor, and a screen reader double tap while the list itself has focus runs it too. It is offered while pull-down is enabled and the header is idle, is labelled in all 12 built-in languages, and refreshes without scrolling, so the reading position stays. Turn it off with `RefreshConfiguration.enableSemanticsRefreshAction`.
 - `PullexRefresh.semanticsRefreshActionLabel` names the action, for example when a screen shows more than one list.
+- `PullexRefresh.onRefreshAsync` and `onLoadingAsync`: the header and footer complete or fail on their own when the returned Future settles; controller calls made while it is pending take precedence.
 
 ### Changed
 - Minimum supported versions are now Dart 3.6 and Flutter 3.27.

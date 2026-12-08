@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/refresh_physics.dart';
+import 'package:pullex/src/internal/refresh_runs.dart';
 import 'package:pullex/src/internal/refresh_semantics.dart';
 import 'package:pullex/src/internal/slivers.dart';
 
@@ -94,8 +95,60 @@ class PullexRefresh extends StatefulWidget {
   /// Called when header triggers refresh.
   final VoidCallback? onRefresh;
 
+  /// Called when the header starts refreshing, instead of [onRefresh].
+  ///
+  /// Pass only one of the two. If both are passed, debug builds fail an
+  /// assert; profile and release builds call this callback and ignore
+  /// [onRefresh].
+  ///
+  /// The refresh result is decided by whichever happens first:
+  ///
+  /// * a call to [RefreshController.refreshCompleted],
+  ///   [RefreshController.refreshFailed] or [RefreshController.refreshToIdle]
+  ///   while the future is pending. That call wins, so calling
+  ///   `refreshFailed()` in a `catch` block shows failed.
+  /// * the future's outcome: a value completes the header, an error fails it.
+  ///
+  /// An [Exception] fails the header without being reported; any other error
+  /// also reaches [FlutterError.onError]. After a controller call, or if the
+  /// header leaves the refreshing state another way or is removed, the
+  /// future's outcome no longer changes the header, but an error that is not
+  /// an [Exception] is still reported.
+  ///
+  /// If you catch an exception and neither rethrow it nor call the
+  /// controller, the refresh completes. Some headers, such as
+  /// [MaterialHeader], look the same in the failed and completed states; to
+  /// show a message, catch the exception, show the message, then rethrow.
+  ///
+  /// This callback adds no visuals or announcements of its own: the header
+  /// and screen readers present the same refresh states as with manual
+  /// completion.
+  ///
+  /// Await all the work the refresh depends on: a future started without
+  /// `await` does not keep the header refreshing. The `unawaited_futures` lint
+  /// catches this; enable it in `analysis_options.yaml`, since `package:lints`
+  /// and `flutter_lints` do not include it.
+  ///
+  /// Read the controller after `await` rather than capturing it before. A
+  /// future that never completes keeps the header refreshing; use
+  /// [Future.timeout] to bound it. `requestRefresh(needCallback: false)`
+  /// with the default `needMove: true` does not call this callback, so the
+  /// header stays refreshing until a controller call completes it.
+  final AsyncCallback? onRefreshAsync;
+
   /// Called when footer triggers load more.
   final VoidCallback? onLoading;
+
+  /// Called when the footer starts loading, instead of [onLoading].
+  ///
+  /// Passing both and error reporting are handled as for [onRefreshAsync].
+  /// The result is decided the same way: a call to
+  /// [RefreshController.loadComplete], [RefreshController.loadFailed] or
+  /// [RefreshController.loadNoData] while the future is pending wins;
+  /// otherwise a value returns the footer to idle and an error fails it. Call
+  /// [RefreshController.loadNoData] before the future completes to show the
+  /// "no more data" state.
+  final AsyncCallback? onLoadingAsync;
 
   /// Called when header triggers two-level interaction.
   final OnTwoLevel? onTwoLevel;
@@ -183,6 +236,8 @@ class PullexRefresh extends StatefulWidget {
     this.enableTwoLevel = false,
     this.onRefresh,
     this.onLoading,
+    this.onRefreshAsync,
+    this.onLoadingAsync,
     this.onTwoLevel,
     this.dragStartBehavior,
     this.primary,
@@ -193,7 +248,11 @@ class PullexRefresh extends StatefulWidget {
     this.scrollDirection,
     this.scrollController,
     this.semanticsRefreshActionLabel,
-  }) : builder = null;
+  })  : assert(onRefresh == null || onRefreshAsync == null,
+            'PullexRefresh: pass either onRefresh or onRefreshAsync, not both.'),
+        assert(onLoading == null || onLoadingAsync == null,
+            'PullexRefresh: pass either onLoading or onLoadingAsync, not both.'),
+        builder = null;
 
   /// Creates a PullexRefresh widget using a custom builder.
   /// Useful when integrating with advanced widgets like NestedScrollView.
@@ -206,9 +265,15 @@ class PullexRefresh extends StatefulWidget {
     this.enableTwoLevel = false,
     this.onRefresh,
     this.onLoading,
+    this.onRefreshAsync,
+    this.onLoadingAsync,
     this.onTwoLevel,
     this.semanticsRefreshActionLabel,
-  })  : header = null,
+  })  : assert(onRefresh == null || onRefreshAsync == null,
+            'PullexRefresh: pass either onRefresh or onRefreshAsync, not both.'),
+        assert(onLoading == null || onLoadingAsync == null,
+            'PullexRefresh: pass either onLoading or onLoadingAsync, not both.'),
+        header = null,
         footer = null,
         child = null,
         scrollController = null,
@@ -525,6 +590,9 @@ class PullexRefreshState extends State<PullexRefresh> {
     if (footerStatus != null) newController.footerMode?.value = footerStatus;
     oldController.detachPosition();
     newController.bindState(this);
+    // After the copy above: the new controller would otherwise still be idle,
+    // and binding to it would close the open runs.
+    RefreshRuns.maybeOf(this)?.bind(newController);
     // RefreshPhysics holds the controller, and Scrollable replaces physics and
     // position only when the physics type chain changes. The new position
     // also makes every indicator subscribe to the new controller through its

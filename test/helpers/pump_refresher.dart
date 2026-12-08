@@ -6,6 +6,7 @@ import 'package:flutter/cupertino.dart'
         CupertinoTheme,
         CupertinoThemeData,
         DefaultCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show AsyncCallback;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
@@ -52,6 +53,10 @@ const Size kDefaultSurfaceSize = Size(400, 800);
 /// so [PullexRefresh] always receives non-null callbacks. Set
 /// [countCallbacks] to `false` to pass them through unchanged.
 ///
+/// [onRefreshAsync] and [onLoadingAsync] are counted the same way and passed
+/// only when set. A side with an async callback gets no plain one, since
+/// [PullexRefresh] asserts that at most one of the two is passed.
+///
 /// A controller created here is disposed in teardown; a passed [controller]
 /// is owned by the caller.
 Future<RefreshHarness> pumpRefresher(
@@ -64,6 +69,8 @@ Future<RefreshHarness> pumpRefresher(
   bool enableTwoLevel = false,
   VoidCallback? onRefresh,
   VoidCallback? onLoading,
+  AsyncCallback? onRefreshAsync,
+  AsyncCallback? onLoadingAsync,
   OnTwoLevel? onTwoLevel,
   bool countCallbacks = true,
   ConfigurationWrapper? configuration,
@@ -108,6 +115,8 @@ Future<RefreshHarness> pumpRefresher(
       enableTwoLevel: enableTwoLevel,
       onRefresh: onRefresh,
       onLoading: onLoading,
+      onRefreshAsync: onRefreshAsync,
+      onLoadingAsync: onLoadingAsync,
       onTwoLevel: onTwoLevel,
       countCallbacks: countCallbacks,
       configuration: configuration,
@@ -152,6 +161,8 @@ class RefreshHarness {
   RefreshNotifier<LoadStatus>? _footerNotifier;
   int _refreshCalls = 0;
   int _loadCalls = 0;
+  int _refreshAsyncCalls = 0;
+  int _loadAsyncCalls = 0;
 
   /// Every value the header notifier emitted, in order.
   final List<RefreshStatus> headerLog = <RefreshStatus>[];
@@ -170,6 +181,12 @@ class RefreshHarness {
 
   /// How many times `onLoading` was called.
   int get loadCalls => _loadCalls;
+
+  /// How many times `onRefreshAsync` was called.
+  int get refreshAsyncCalls => _refreshAsyncCalls;
+
+  /// How many times `onLoadingAsync` was called.
+  int get loadAsyncCalls => _loadAsyncCalls;
 
   /// The current header status of [controller].
   RefreshStatus? get headerStatus => controller.headerStatus;
@@ -222,6 +239,8 @@ class RefreshHarness {
     return 'header: $headerStatus, log $headerLog\n'
         'footer: $footerStatus, log $footerLog\n'
         'onRefresh x$refreshCalls, onLoading x$loadCalls, '
+        'onRefreshAsync x$refreshAsyncCalls, '
+        'onLoadingAsync x$loadAsyncCalls, '
         'onTwoLevel $twoLevelCalls';
   }
 
@@ -314,6 +333,18 @@ class RefreshHarness {
     _spec.onLoading?.call();
   }
 
+  Future<void> _handleRefreshAsync() {
+    _refreshAsyncCalls++;
+    final AsyncCallback? callback = _spec.onRefreshAsync;
+    return callback == null ? Future<void>.value() : callback();
+  }
+
+  Future<void> _handleLoadingAsync() {
+    _loadAsyncCalls++;
+    final AsyncCallback? callback = _spec.onLoadingAsync;
+    return callback == null ? Future<void>.value() : callback();
+  }
+
   void _handleTwoLevel(bool isOpen) {
     twoLevelCalls.add(isOpen);
     _spec.onTwoLevel?.call(isOpen);
@@ -321,10 +352,26 @@ class RefreshHarness {
 
   Widget _buildRefresher() {
     final _RefresherSpec spec = _spec;
-    final VoidCallback? onRefresh =
-        spec.countCallbacks ? _handleRefresh : spec.onRefresh;
-    final VoidCallback? onLoading =
-        spec.countCallbacks ? _handleLoading : spec.onLoading;
+    final AsyncCallback? onRefreshAsync = spec.onRefreshAsync == null
+        ? null
+        : spec.countCallbacks
+            ? _handleRefreshAsync
+            : spec.onRefreshAsync;
+    final AsyncCallback? onLoadingAsync = spec.onLoadingAsync == null
+        ? null
+        : spec.countCallbacks
+            ? _handleLoadingAsync
+            : spec.onLoadingAsync;
+    final VoidCallback? onRefresh = onRefreshAsync != null
+        ? null
+        : spec.countCallbacks
+            ? _handleRefresh
+            : spec.onRefresh;
+    final VoidCallback? onLoading = onLoadingAsync != null
+        ? null
+        : spec.countCallbacks
+            ? _handleLoading
+            : spec.onLoading;
     final OnTwoLevel? onTwoLevel =
         spec.countCallbacks ? _handleTwoLevel : spec.onTwoLevel;
     final RefresherBuilder? builder = spec.builder;
@@ -338,6 +385,8 @@ class RefreshHarness {
         enableTwoLevel: spec.enableTwoLevel,
         onRefresh: onRefresh,
         onLoading: onLoading,
+        onRefreshAsync: onRefreshAsync,
+        onLoadingAsync: onLoadingAsync,
         onTwoLevel: onTwoLevel,
       );
     }
@@ -351,6 +400,8 @@ class RefreshHarness {
       enableTwoLevel: spec.enableTwoLevel,
       onRefresh: onRefresh,
       onLoading: onLoading,
+      onRefreshAsync: onRefreshAsync,
+      onLoadingAsync: onLoadingAsync,
       onTwoLevel: onTwoLevel,
       scrollDirection: spec.scrollDirection,
       reverse: spec.reverse,
@@ -493,6 +544,8 @@ class _RefresherSpec {
     required this.enableTwoLevel,
     required this.onRefresh,
     required this.onLoading,
+    required this.onRefreshAsync,
+    required this.onLoadingAsync,
     required this.onTwoLevel,
     required this.countCallbacks,
     required this.configuration,
@@ -523,6 +576,8 @@ class _RefresherSpec {
   final bool enableTwoLevel;
   final VoidCallback? onRefresh;
   final VoidCallback? onLoading;
+  final AsyncCallback? onRefreshAsync;
+  final AsyncCallback? onLoadingAsync;
   final OnTwoLevel? onTwoLevel;
   final bool countCallbacks;
   final ConfigurationWrapper? configuration;
@@ -568,6 +623,8 @@ class _RefresherSpec {
       enableTwoLevel: enableTwoLevel ?? this.enableTwoLevel,
       onRefresh: onRefresh,
       onLoading: onLoading,
+      onRefreshAsync: onRefreshAsync,
+      onLoadingAsync: onLoadingAsync,
       onTwoLevel: onTwoLevel,
       countCallbacks: countCallbacks,
       configuration: configuration ?? this.configuration,
