@@ -1,0 +1,120 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pullex/pullex.dart';
+import 'package:pullex_example/main.dart';
+
+const _demoTitles = <String>[
+  'Base Header Example',
+  'Load More Base Header Example',
+  'TwoLevel Header Example',
+  'Stretch Header Example',
+  'Water Drop Header Example',
+  'Material Header Example',
+  'Custom Header Example',
+];
+
+const _platforms = TargetPlatformVariant(
+  <TargetPlatform>{TargetPlatform.iOS, TargetPlatform.android},
+);
+
+const _frame = Duration(milliseconds: 50);
+
+RefreshController _controllerOf(WidgetTester tester) =>
+    tester.widget<PullexRefresh>(find.byType(PullexRefresh)).controller;
+
+Future<void> _pumpFor(WidgetTester tester, Duration total) async {
+  for (var elapsed = Duration.zero; elapsed < total; elapsed += _frame) {
+    await tester.pump(_frame);
+  }
+}
+
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  required Duration timeout,
+  required String reason,
+}) async {
+  for (var elapsed = Duration.zero; elapsed < timeout; elapsed += _frame) {
+    if (condition()) {
+      return;
+    }
+    await tester.pump(_frame);
+  }
+  expect(condition(), isTrue, reason: reason);
+}
+
+Future<void> _openDemo(WidgetTester tester, String title) async {
+  await tester.pumpWidget(const MyApp());
+  await tester.tap(find.text(title));
+  await tester.pump();
+  await _pumpFor(tester, const Duration(seconds: 1));
+  expect(find.byType(PullexRefresh), findsOneWidget);
+}
+
+// Pulls in small steps and stops as soon as the header arms, so demos with a
+// second level (twiceTriggerDistance) are not pulled into it.
+Future<void> _pullUntilArmed(WidgetTester tester) async {
+  final controller = _controllerOf(tester);
+  final scrollable = find
+      .descendant(
+        of: find.byType(PullexRefresh),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  var timeStamp = Duration.zero;
+  final gesture = await tester.startGesture(tester.getCenter(scrollable));
+  addTearDown(gesture.removePointer);
+  for (var step = 0;
+      step < 40 && controller.headerStatus != RefreshStatus.canRefresh;
+      step++) {
+    timeStamp += _frame;
+    await gesture.moveBy(const Offset(0, 10), timeStamp: timeStamp);
+    await tester.pump(_frame);
+  }
+  expect(controller.headerStatus, RefreshStatus.canRefresh);
+  await gesture.up(timeStamp: timeStamp + _frame);
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('home page lists every demo', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Pullex Refresh Example'), findsOneWidget);
+    for (final title in _demoTitles) {
+      expect(find.text(title), findsOneWidget);
+    }
+  });
+
+  group('demo screen', () {
+    for (final title in _demoTitles) {
+      testWidgets(
+        '$title opens and completes one pull-to-refresh',
+        (tester) async {
+          await _openDemo(tester, title);
+          final controller = _controllerOf(tester);
+          expect(controller.headerStatus, RefreshStatus.idle);
+
+          await _pullUntilArmed(tester);
+          await _pumpUntil(
+            tester,
+            () => controller.headerStatus == RefreshStatus.refreshing,
+            timeout: const Duration(seconds: 2),
+            reason: 'releasing an armed header starts the refresh',
+          );
+          await _pumpUntil(
+            tester,
+            () => controller.headerStatus == RefreshStatus.idle,
+            timeout: const Duration(seconds: 8),
+            reason: 'the demo completes the refresh and the header resets',
+          );
+          await _pumpFor(tester, const Duration(seconds: 1));
+
+          expect(controller.headerStatus, RefreshStatus.idle);
+          expect(tester.takeException(), isNull);
+        },
+        variant: _platforms,
+      );
+    }
+  });
+}

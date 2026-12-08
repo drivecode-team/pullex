@@ -53,18 +53,22 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            ...StretchDismissType.values.map((type) {
-              return RadioListTile<StretchDismissType>(
-                title: Text(type.toString().split('.').last),
-                value: type,
-                groupValue: _dismissType,
-                onChanged: (value) {
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: SegmentedButton<StretchDismissType>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final type in StretchDismissType.values)
+                    ButtonSegment(value: type, label: Text(type.name)),
+                ],
+                selected: {_dismissType},
+                onSelectionChanged: (selection) {
                   setState(() {
-                    _dismissType = value!;
+                    _dismissType = selection.single;
                   });
                 },
-              );
-            }),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text(
@@ -72,18 +76,22 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            ...StretchCircleType.values.map((type) {
-              return RadioListTile<StretchCircleType>(
-                title: Text(type.toString().split('.').last),
-                value: type,
-                groupValue: _circleType,
-                onChanged: (value) {
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: SegmentedButton<StretchCircleType>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final type in StretchCircleType.values)
+                    ButtonSegment(value: type, label: Text(type.name)),
+                ],
+                selected: {_circleType},
+                onSelectionChanged: (selection) {
                   setState(() {
-                    _circleType = value!;
+                    _circleType = selection.single;
                   });
                 },
-              );
-            }),
+              ),
+            ),
             Divider(),
             ...items.map((index) {
               return ListTile(
