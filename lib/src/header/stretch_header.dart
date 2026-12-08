@@ -71,7 +71,14 @@ class StretchHeader extends RefreshIndicator {
 
   /// The color of the shape.
   ///
-  /// Defaults to the ambient `ThemeData.primaryColor`.
+  /// Defaults to the ambient `ThemeData.primaryColor`. Where that is
+  /// Flutter's own default for a dark theme and as dark as the background
+  /// (`ColorScheme.surface` in Material 3, `Colors.grey[900]` in Material 2),
+  /// the default is `ColorScheme.primary` blended over the background instead:
+  /// at the highest opacity, in 5% steps down from 60% in Material 3 and from
+  /// 100% in Material 2, that gives the shape 3:1 against the background and
+  /// keeps white at 3:1 on it. If no step does, `ThemeData.primaryColor`
+  /// stays.
   final Color? stretchColor;
 
   /// How the shape is hidden after the refresh completes or fails.
@@ -201,6 +208,7 @@ class _StretchHeaderState extends RefreshIndicatorState<StretchHeader>
 
   @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
+    final Color shapeColor = widget.stretchColor ?? themeShapeColor(context);
     return AnimatedBuilder(
       builder: (_, __) {
         return Stack(
@@ -212,8 +220,7 @@ class _StretchHeaderState extends RefreshIndicatorState<StretchHeader>
                     child: ClipPath(
                       child: Container(
                         height: widget.rectHeight + 30,
-                        color:
-                            widget.stretchColor ?? themePrimaryColor(context),
+                        color: shapeColor,
                       ),
                       clipper: _StretchClipper(
                         value: _stretchBounceCtl.value,
@@ -353,7 +360,14 @@ class _StretchClipper extends CustomClipper<Path> {
 class StretchCircleHeader extends StatefulWidget {
   /// The color of the shape.
   ///
-  /// Defaults to the ambient `ThemeData.primaryColor`.
+  /// Defaults to the ambient `ThemeData.primaryColor`. Where that is
+  /// Flutter's own default for a dark theme and as dark as the background
+  /// (`ColorScheme.surface` in Material 3, `Colors.grey[900]` in Material 2),
+  /// the default is `ColorScheme.primary` blended over the background instead:
+  /// at the highest opacity, in 5% steps down from 60% in Material 3 and from
+  /// 100% in Material 2, that gives the shape 3:1 against the background and
+  /// keeps white at 3:1 on it. If no step does, `ThemeData.primaryColor`
+  /// stays.
   final Color? stretchColor;
 
   /// The indicator drawn inside the shape.

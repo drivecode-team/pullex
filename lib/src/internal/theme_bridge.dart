@@ -7,6 +7,8 @@
     This file is part of the pullex package.
  */
 
+import 'dart:math' as math;
+
 // The built-in indicators keep their Material and Cupertino defaults in 1.x
 // for visual compatibility, so this file is the only one in lib/ that imports
 // these libraries. 2.0 replaces it with a widgets-only theme.
@@ -19,12 +21,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart'
     show
         CircularProgressIndicator,
+        ColorScheme,
         Colors,
         DefaultMaterialLocalizations,
         Icons,
         MaterialLocalizations,
         RefreshProgressIndicator,
-        Theme;
+        Theme,
+        ThemeData;
 import 'package:flutter/widgets.dart';
 
 /// Colors used as defaults by the built-in indicators.
@@ -115,12 +119,90 @@ class PullexIcons {
   static const IconData refresh = Icons.refresh;
 }
 
-/// The ambient `ThemeData.primaryColor`, the default accent of
-/// `MaterialHeader` and `StretchHeader`.
+/// The ambient `ThemeData.primaryColor`, the default spinner color of
+/// `MaterialHeader`.
 ///
 /// Registers a dependency on the ambient theme, so callers rebuild when it
 /// changes.
 Color themePrimaryColor(BuildContext context) => Theme.of(context).primaryColor;
+
+/// The default color of the filled shapes of `WaterDropMaterialHeader`,
+/// `StretchHeader` and `StretchCircleHeader`.
+///
+/// This is the ambient `ThemeData.primaryColor`, except where it equals
+/// `ColorScheme.surface` in a Material 3 theme (Flutter's default for dark
+/// Material 3 themes) or is `Colors.grey[900]` in a Material 2 dark theme
+/// (Flutter's default there). In those themes `ColorScheme.primary` is
+/// blended over the background (`ColorScheme.surface` in Material 3,
+/// `ThemeData.canvasColor` in Material 2) at the highest opacity, in 5% steps
+/// down from 60% in Material 3 and from 100% in Material 2, that gives the
+/// shape 3:1 against the background and keeps white at 3:1 on the shape. If
+/// no step does, `ThemeData.primaryColor` stays.
+///
+/// Registers a dependency on the ambient theme, so callers rebuild when it
+/// changes.
+Color themeShapeColor(BuildContext context) {
+  final ThemeData theme = Theme.of(context);
+  final ColorScheme colorScheme = theme.colorScheme;
+  final Color? shape;
+  if (theme.useMaterial3) {
+    // 60% balances the baseline and default seeded dark schemes at about
+    // 4.6:1 for the shape and 4.0:1 for white; more opaque blends favor the
+    // shape over the indicator on top of it.
+    shape = theme.primaryColor == colorScheme.surface
+        ? _visibleBlend(colorScheme.primary, colorScheme.surface, fromStep: 12)
+        : null;
+  } else {
+    // The Material 2 dark theme paints Colors.grey[900] on Colors.grey[850]
+    // (1.2:1); its unblended ColorScheme.primary reaches 4.2:1 there.
+    shape = theme.brightness == Brightness.dark &&
+            theme.primaryColor == Colors.grey[900]
+        ? _visibleBlend(colorScheme.primary, theme.canvasColor, fromStep: 20)
+        : null;
+  }
+  return shape ?? theme.primaryColor;
+}
+
+const int _blendSteps = 20;
+
+// The most opaque blend of [color] over [background], from
+// `fromStep / _blendSteps` down, that keeps 3:1 against [background] and
+// keeps white at 3:1 on it, or null when none does.
+Color? _visibleBlend(
+  Color color,
+  Color background, {
+  required int fromStep,
+}) {
+  final double backgroundLuminance = background.computeLuminance();
+  for (int step = fromStep; step > 0; step--) {
+    final Color blend = _opaque8Bit(
+      Color.alphaBlend(
+        color.withValues(alpha: step / _blendSteps),
+        background,
+      ),
+    );
+    final double luminance = blend.computeLuminance();
+    final double lighter = math.max(luminance, backgroundLuminance);
+    final double darker = math.min(luminance, backgroundLuminance);
+    // White reaches 3:1 only on colors with a relative luminance of 0.3 or
+    // less: (1 + 0.05) / (0.3 + 0.05) = 3.
+    if (luminance <= 0.3 && (lighter + 0.05) / (darker + 0.05) >= 3) {
+      return blend;
+    }
+  }
+  return null;
+}
+
+// The screen shows 8 bits per channel, and rounding to them can move a blend
+// at the limit below 3:1, so blends are checked and painted as rounded.
+Color _opaque8Bit(Color color) {
+  return Color.fromARGB(
+    0xFF,
+    (color.r * 255).round(),
+    (color.g * 255).round(),
+    (color.b * 255).round(),
+  );
+}
 
 /// The default refreshing spinner: Cupertino on iOS, Material elsewhere.
 Widget platformSpinner() => defaultTargetPlatform == TargetPlatform.iOS

@@ -43,7 +43,14 @@ class MaterialHeader extends RefreshIndicator {
   /// The color of the disc.
   ///
   /// Defaults to white. [WaterDropMaterialHeader] defaults it to the ambient
-  /// `ThemeData.primaryColor` and paints the drop with it too.
+  /// `ThemeData.primaryColor` and paints the drop with it too. Where that is
+  /// Flutter's own default for a dark theme and as dark as the background
+  /// (`ColorScheme.surface` in Material 3, `Colors.grey[900]` in Material 2),
+  /// it uses `ColorScheme.primary` blended over the background instead: at
+  /// the highest opacity, in 5% steps down from 60% in Material 3 and from
+  /// 100% in Material 2, that gives the drop 3:1 against the background and
+  /// keeps the default white spinner at 3:1 on it. If no step does,
+  /// `ThemeData.primaryColor` stays.
   final Color? backgroundColor;
 
   const MaterialHeader({
@@ -323,7 +330,7 @@ class _WaterDropMaterialHeaderState extends _MaterialHeaderState {
 
   @override
   Widget buildContent(BuildContext context, RefreshStatus? mode) {
-    final Color color = widget.backgroundColor ?? themePrimaryColor(context);
+    final Color color = widget.backgroundColor ?? themeShapeColor(context);
 
     return SizedBox(
       height: _waterDropHeight,
