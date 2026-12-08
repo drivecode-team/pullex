@@ -190,9 +190,9 @@ class RefreshController {
         return;
       }
       state.setCanDrag(true);
-      // The header left with its scroll view, so nothing would call onRefresh
-      // for a refreshing status.
-      if (_livePosition == null) return;
+      // The header left, alone or with its scroll view, so nothing would call
+      // onRefresh for a refreshing status.
+      if (_livePosition == null || !indicatorElement.mounted) return;
       final RefreshNotifier<RefreshStatus>? mode = headerMode;
       if (mode == null || results != _refreshResults) return;
       if (needCallback) {
@@ -211,30 +211,38 @@ class RefreshController {
     assert(position != null,
         'requestTwoLevel() should be called after UI is rendered.');
     final PullexRefreshState? state = _boundState;
+    final ScrollPosition? current = _livePosition;
     final RefreshStatus? status = headerStatus;
     if (state == null ||
-        _livePosition == null ||
+        current == null ||
         isRefresh ||
         isTwoLevel ||
         status == RefreshStatus.completed ||
         status == RefreshStatus.failed) {
       return Future.value();
     }
+    // A footer binds the position too, so a live position doesn't mean there
+    // is a header to move the second floor on from opening.
+    final StatefulElement? indicatorElement =
+        _findIndicator(current.context.storageContext, RefreshIndicator);
+    if (indicatorElement == null) return Future.value();
+
     headerMode?.value = RefreshStatus.twoLevelOpening;
     return Future<void>.delayed(const Duration(milliseconds: 50))
         .then((_) async {
       final ScrollPosition? live = _livePosition;
-      if (live == null) {
-        // The header left with its scroll view, so the second floor would
-        // otherwise stay opening.
-        if (headerStatus == RefreshStatus.twoLevelOpening) {
-          headerMode?.value = RefreshStatus.idle;
-        }
-        return;
+      if (live != null &&
+          indicatorElement.mounted &&
+          identical(_boundState, state)) {
+        await live.animateTo(live.minScrollExtent,
+            duration: duration, curve: curve);
       }
-      if (!identical(_boundState, state)) return;
-      await live.animateTo(live.minScrollExtent,
-          duration: duration, curve: curve);
+      // The header left, alone or with its scroll view, before or during the
+      // scroll, so the second floor would otherwise stay opening.
+      if ((_livePosition == null || !indicatorElement.mounted) &&
+          headerStatus == RefreshStatus.twoLevelOpening) {
+        headerMode?.value = RefreshStatus.idle;
+      }
     });
   }
 
