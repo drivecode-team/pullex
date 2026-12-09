@@ -2,7 +2,7 @@
 
 ## 1.1.0 – 2026-12-09
 
-**Upgrading from 1.0.x.** No code changes are needed. Worth checking:
+**Upgrading from 1.0.x.** From 1.0.3 or later no code changes are needed; from earlier versions, also rename the enum constants that 1.0.3 renamed to `lowerCamelCase`. Worth checking:
 - Semantics tests see new nodes for the screen reader "Refresh" action and the status announcements, so finders for "Refresh" or a status text can match twice. `RefreshConfiguration(enableSemanticsRefreshAction: false, enableSemanticsAnnouncements: false)` turns both off.
 - Golden tests of the built-in headers and footers need updating for the new default colors, centered text and status cross-fade. Pass the 1.0.x colors explicitly to keep them, as shown under Changed.
 - Moving from `onRefresh` to `onRefreshAsync`: `refreshCompleted(resetFooterState: true)` becomes a call to `resetNoData()` inside the callback.

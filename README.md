@@ -1,6 +1,6 @@
-# Pullex 🚀
+# Pullex
 
-A flexible **pull-to-refresh** and **load-more** widget for any Flutter scroll view.
+Pull-to-refresh and load-more for any Flutter scroll view.
 A maintained fork of [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) (`pull_to_refresh` on pub.dev) with the same API under new names, 2,500+ tests, screen reader support and no dependencies beyond the Flutter SDK.
 
 ---
@@ -18,22 +18,25 @@ See the [CHANGELOG](CHANGELOG.md) for the full list.
 
 ---
 
-### 🔁 Migration from `PullexRefreshController` → `RefreshController`
-⚠️ In **v1.0.1** the class **`PullexRefreshController`** was renamed to **`RefreshController`**.
+## 📑 Table of Contents
 
-### ❌ Before
-```dart
-final controller = PullexRefreshController();
-```
-### ✅ After
-```dart
-final controller = RefreshController();
-```
-> 💡 **Tip:** Only the class name changed; the controller API and behavior are the same.
+- [Features](#-features)
+- [Requirements](#-requirements)
+- [Installation](#-installation)
+- [Basic Usage](#-basic-usage)
+- [Async Callbacks](#-async-callbacks)
+- [Examples](#-examples)
+- [Localization](#-localization)
+- [Accessibility](#-accessibility)
+- [Migration](#-migration)
+- [Example Project](#-example-project)
+- [Known Issues](#-known-issues)
+- [Contributing](#-contributing)
+- [License](#-license)
 
 ---
 
-## ⚙️ Features
+## 🧰 Features
 
 - ✅ Null-safe, written for Flutter 3 and Dart 3
 - ✅ Ready-to-use headers:
@@ -72,6 +75,7 @@ dependencies:
 
 ## 🧩 Basic Usage
 ```dart
+import 'package:flutter/material.dart';
 import 'package:pullex/pullex.dart';
 
 final controller = RefreshController();
@@ -269,7 +273,7 @@ The stream is listened to before `add`, so the loading state is not missed, and 
 
 ---
 
-## 🖼️ Examples
+## 🎬 Examples
 
 | Base Header | Custom Header | Load More Base Header | Material Header |
 |-------------|---------------|----------------------|-----------------|
@@ -338,6 +342,78 @@ MaterialApp(
 )
 ```
 
+### Your own texts
+
+The announcements and the texts of the built-in headers and footers come from the `RefreshString` of `PullexLocalizations`. To change them, implement `RefreshString` and load it from a delegate listed before `PullexLocalizations.delegate`. This one replaces the English texts:
+
+```dart
+class AppRefreshString implements RefreshString {
+  @override
+  String? idleRefreshText = 'Pull down to sync';
+  @override
+  String? canRefreshText = 'Release to sync';
+  @override
+  String? refreshingText = 'Syncing…';
+  @override
+  String? refreshCompleteText = 'Synced';
+  @override
+  String? refreshFailedText = 'Sync failed';
+  @override
+  String? canTwoLevelText = 'Release to open';
+  @override
+  String? idleLoadingText = 'Pull up to load more';
+  @override
+  String? canLoadingText = 'Release to load more';
+  @override
+  String? loadingText = 'Loading…';
+  @override
+  String? loadFailedText = 'Could not load';
+  @override
+  String? noMoreText = 'No more items';
+}
+
+class AppPullexLocalizationsDelegate
+    extends LocalizationsDelegate<PullexLocalizations> {
+  const AppPullexLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'en';
+
+  @override
+  Future<PullexLocalizations> load(Locale locale) =>
+      SynchronousFuture<PullexLocalizations>(
+        PullexLocalizations(locale)..values['en'] = AppRefreshString(),
+      );
+
+  @override
+  bool shouldReload(AppPullexLocalizationsDelegate old) => false;
+}
+```
+
+Implement `RefreshString` rather than extending `EnRefreshString`: in an app in another language, the texts of an `EnRefreshString` subclass are marked as English, so screen readers may read them with an English voice.
+
+### Languages without a translation
+
+`PullexLocalizations.delegate` supports the 12 languages listed above. In any other language, such as Arabic, the indicators, the announcements and the action label fall back to English, and in debug builds Flutter reports that no `PullexLocalizations` delegate supports the locale, which fails widget tests. To avoid that report, list a delegate of your own for the language before `PullexLocalizations.delegate`, and set `semanticsRefreshActionLabel` to translate the [Refresh action](#refresh-action):
+
+```dart
+class ArabicPullexLocalizationsDelegate
+    extends LocalizationsDelegate<PullexLocalizations> {
+  const ArabicPullexLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'ar';
+
+  // Uses the English strings; add an 'ar' entry to `values` to translate.
+  @override
+  Future<PullexLocalizations> load(Locale locale) =>
+      SynchronousFuture<PullexLocalizations>(PullexLocalizations(locale));
+
+  @override
+  bool shouldReload(ArabicPullexLocalizationsDelegate old) => false;
+}
+```
+
 ---
 
 ## ♿ Accessibility
@@ -366,7 +442,7 @@ Web and desktop apps get no action, because the Flutter engine does not run cust
 In Android, iOS and web apps, each `PullexRefresh` announces "Refreshing…", "Refresh completed", "Refresh failed", "Loading…", "Load failed" and "No more data" through a polite live region that screen readers read just before the list. A load that ends with more data to come clears "Loading…" without an announcement.
 
 - A result is announced only after a refresh or load the list saw running. It stays on the node for 2 seconds; on Android and iOS it stays while a screen reader focuses it, for up to 10 seconds.
-- The texts come from `PullexLocalizations`, not from texts passed to a header or footer: with `BaseHeader(refreshingText: 'Syncing…')` the screen shows "Syncing…" while "Refreshing…" is announced. See Your own texts below.
+- The texts come from `PullexLocalizations`, not from texts passed to a header or footer: with `BaseHeader(refreshingText: 'Syncing…')` the screen shows "Syncing…" while "Refreshing…" is announced. See [Your own texts](#your-own-texts).
 - macOS, Windows and Linux apps get no announcements, because the Flutter engine does not pass live regions to screen readers there.
 
 To turn them off, for example when the app announces results itself, pass `enableSemanticsAnnouncements: false` to `RefreshConfiguration`.
@@ -415,86 +491,13 @@ PullexRefresh(
 )
 ```
 
-Without `onClick`, the footer loads only when the list is scrolled to its end. Screen reader scroll gestures, such as VoiceOver's three-finger swipe and TalkBack's scroll actions, count as drags, so they load like a finger does. Some ways of reaching the end do not load, or load only after extra steps:
+Without `onClick`, the footer loads only when the list is scrolled to its end. Screen reader scroll gestures, such as VoiceOver's three-finger swipe and TalkBack's scroll actions, count as drags, so they load like a finger does. Moving screen reader focus onto the footer does not load; see [Known Issues](#-known-issues). Some other ways of reaching the end do not load, or load only after extra steps:
 
-- Moving screen reader focus onto the footer scrolls it into view without loading. VoiceOver does this when its user swipes from row to row, so at the end of the list they hear "Pull up to load more" and nothing loads. A list at its end offers no further scroll, so they have to scroll back and then forward again.
-- After `loadFailed()`, a drag toward the end retries. Screen reader and keyboard users get no scroll toward the end while the list is already there, so they too have to scroll away and back.
+- After `loadFailed()`, a drag toward the end retries. Screen reader and keyboard users get no scroll toward the end while the list is already there, so they have to scroll away and back.
 - With `enableBallisticLoad: false`, only a drag that reaches the end loads. Keyboard scrolling, `animateTo` and flings that reach the end do not.
 - With `enableLoadingWhenFailed: false`, no scrolling retries after `loadFailed()`, for any user; only `requestLoading()` does.
 
-With VoiceOver on iOS 27, swiping from row to row stops at the last row on the screen in any Flutter list, with or without pullex. A three-finger swipe up scrolls the next rows into view, and at the end of the list it loads more as described above.
-
 **Expect "Refresh" twice with `MaterialHeader`.** In Android and iOS apps, while its spinner is visible, screen readers can read "Refresh" for the action on the list and again for the spinner, whose label was "Refresh" in 1.0.x too. To tell them apart, give the spinner a label of your own, such as `MaterialHeader(semanticsLabel: 'Refreshing')`.
-
-**Your own texts.** The announcements and the texts of the built-in headers and footers come from the `RefreshString` of `PullexLocalizations`. To change them, implement `RefreshString` and load it from a delegate listed before `PullexLocalizations.delegate`. This one replaces the English texts:
-
-```dart
-class AppRefreshString implements RefreshString {
-  @override
-  String? idleRefreshText = 'Pull down to sync';
-  @override
-  String? canRefreshText = 'Release to sync';
-  @override
-  String? refreshingText = 'Syncing…';
-  @override
-  String? refreshCompleteText = 'Synced';
-  @override
-  String? refreshFailedText = 'Sync failed';
-  @override
-  String? canTwoLevelText = 'Release to open';
-  @override
-  String? idleLoadingText = 'Pull up to load more';
-  @override
-  String? canLoadingText = 'Release to load more';
-  @override
-  String? loadingText = 'Loading…';
-  @override
-  String? loadFailedText = 'Could not load';
-  @override
-  String? noMoreText = 'No more items';
-}
-
-class AppPullexLocalizationsDelegate
-    extends LocalizationsDelegate<PullexLocalizations> {
-  const AppPullexLocalizationsDelegate();
-
-  @override
-  bool isSupported(Locale locale) => locale.languageCode == 'en';
-
-  @override
-  Future<PullexLocalizations> load(Locale locale) =>
-      SynchronousFuture<PullexLocalizations>(
-        PullexLocalizations(locale)..values['en'] = AppRefreshString(),
-      );
-
-  @override
-  bool shouldReload(AppPullexLocalizationsDelegate old) => false;
-}
-```
-
-Implement `RefreshString` rather than extending `EnRefreshString`: in an app in another language, the texts of an `EnRefreshString` subclass are marked as English, so screen readers may read them with an English voice.
-
-**Languages without a translation.** `PullexLocalizations.delegate` supports the 12 languages listed under Localization. In any other language, such as Arabic, the indicators, the announcements and the action label fall back to English, and in debug builds Flutter reports that no `PullexLocalizations` delegate supports the locale, which fails widget tests. To avoid that report, list a delegate of your own for the language before `PullexLocalizations.delegate`, and set `semanticsRefreshActionLabel` to translate the action:
-
-```dart
-class ArabicPullexLocalizationsDelegate
-    extends LocalizationsDelegate<PullexLocalizations> {
-  const ArabicPullexLocalizationsDelegate();
-
-  @override
-  bool isSupported(Locale locale) => locale.languageCode == 'ar';
-
-  // Uses the English strings; add an 'ar' entry to `values` to translate.
-  @override
-  Future<PullexLocalizations> load(Locale locale) =>
-      SynchronousFuture<PullexLocalizations>(PullexLocalizations(locale));
-
-  @override
-  bool shouldReload(ArabicPullexLocalizationsDelegate old) => false;
-}
-```
-
-On Android, in apps built with Flutter 3.38 or later, TalkBack may read the English fallback with the voice of the app's language.
 
 **A left-to-right list in a right-to-left app.** When the Refresh action is off or missing (web, `enableSemanticsRefreshAction: false`, `enablePullDown: false`), a refresher under `Directionality(textDirection: TextDirection.ltr)` inside a labelled right-to-left `Semantics` has its status read after the list instead of before it. Wrap the refresher in a left-to-right semantics container:
 
@@ -523,7 +526,9 @@ In Android and iOS apps the Refresh action adds a semantics node around the scro
 
 ---
 
-## 🚚 Migration from `flutter_pulltorefresh`
+## 🚚 Migration
+
+### From `flutter_pulltorefresh`
 
 Pullex is a maintained fork of `flutter_pulltorefresh`. The main renames:
 
@@ -536,31 +541,31 @@ Pullex is a maintained fork of `flutter_pulltorefresh`. The main renames:
 | `RefreshLocalizations` | `PullexLocalizations` |
 | Enum values in `UpperCamelCase` (`RefreshStyle.Follow`) | `lowerCamelCase` (`RefreshStyle.follow`) |
 
-`onRefresh` and `onLoading` with `refreshCompleted()` / `loadComplete()` work as before. To let a `Future` finish them instead, see Async Callbacks above.
+`onRefresh` and `onLoading` with `refreshCompleted()` / `loadComplete()` work as before. To let a `Future` finish them instead, see [Async Callbacks](#-async-callbacks).
+
+### From pullex 1.0.x
+
+In 1.0.1 `PullexRefreshController` was renamed to `RefreshController`. Only the class name changed; the controller API and behavior are the same.
+
+Before (1.0.0):
+
+```dart
+final controller = PullexRefreshController();
+```
+
+After:
+
+```dart
+final controller = RefreshController();
+```
+
+Upgrading to 1.1.0 from 1.0.3 or later needs no code changes. From 1.0.0–1.0.2, also rename the `RefreshStyle`, `LoadStyle`, `StretchDismissType` and `StretchCircleType` values, which 1.0.3 changed to `lowerCamelCase` (`RefreshStyle.Follow` → `RefreshStyle.follow`, `StretchCircleType.Raidal` → `StretchCircleType.radial`). Semantics and golden tests in your app may need updating; see "Upgrading from 1.0.x" in the [CHANGELOG](CHANGELOG.md).
 
 ---
 
 ## 📌 Example Project
 
-You can find a complete example in:
-
-```
-example/lib/ui/
-```
-
-Each header type has a dedicated example:
-
-```
-ui/base_header/base_header_example.dart
-ui/custom_header/custom_header_example.dart
-ui/load_more_base_header/load_more_base_header_example.dart
-ui/material_header/material_header_example.dart
-ui/stretch_header/stretch_header_example.dart
-ui/two_level_refresh/two_level_refresh_example.dart
-ui/water_drop_header/water_drop_header_example.dart
-```
-
-Run:
+`example/lib/ui/` has one screen per header. Run it with:
 
 ```bash
 cd example
@@ -569,10 +574,35 @@ flutter run
 
 ---
 
-## ❤️ Contributing
+## 🚧 Known Issues
 
-Contributions are welcome!  
-Feel free to open issues or submit PRs to improve **Pullex**.
+**VoiceOver on iOS 27 stops at the last visible row.** Swiping from row to row stops at the last row on the screen in any Flutter list, with or without pullex.
+- **Affects:** iOS 27 with VoiceOver, measured on iOS 27.2.1.
+- **Status:** Flutter and iOS 27 limitation, not caused by pullex.
+- **Workaround:** A three-finger swipe up scrolls the next rows into view, and at the end of the list it loads more.
+
+**A footer without `onClick` does not load when screen reader focus reaches it.** Moving focus onto the footer scrolls it into view without loading, so at the end of the list screen reader users hear "Pull up to load more" and nothing loads.
+- **Affects:** VoiceOver on iOS and TalkBack on Android, all pullex versions.
+- **Status:** Planned for 1.2.0.
+- **Workaround:** Give the footer an `onClick` that calls `requestLoading()`, as in "Let users tap to load more" under [Tips](#tips). Without it, scroll back and then forward again.
+
+**TalkBack may read the English fallback with the app language's voice.** In languages without a built-in translation the texts fall back to English, and TalkBack may read them with the voice of the app's language.
+- **Affects:** Android with TalkBack, apps built with Flutter 3.38 or later.
+- **Status:** Flutter engine behavior.
+- **Workaround:** Translate the texts with a `RefreshString` loaded from your own delegate, as in [Your own texts](#your-own-texts) and [Languages without a translation](#languages-without-a-translation).
+
+**`requestRefresh(needMove: false)` tints a Material 3 `AppBar` while refreshing.** The header takes its height above the viewport, so the scroll offset grows by that height and the `AppBar` shows its scrolled-under color until the header is idle again. The screen reader Refresh action starts its refresh the same way.
+- **Affects:** A Material 3 `AppBar` above a `PullexRefresh` whose header does not use `RefreshStyle.front`, on all platforms and pullex versions. `MaterialHeader` (the default outside iOS) and `WaterDropMaterialHeader` use it and do not tint.
+- **Status:** Expected behavior; the color returns on its own.
+- **Workaround:** None needed. `scrolledUnderElevation` does not change the color. `notificationPredicate: (_) => false` removes it, but then the `AppBar` also keeps its color when the list scrolls under it.
+
+---
+
+## 🤝 Contributing
+
+Pull requests are welcome; for larger changes, open an issue first.
+
+**Support.** Report bugs in the [issue tracker](https://github.com/drivecode-team/pullex/issues) with the output of `flutter --version`, the platform and OS version, and a minimal reproduction.
 
 ---
 
@@ -583,6 +613,5 @@ by **Jpeng**
 
 ---
 
-**Pullex — built for modern Flutter 🚀**  
 Crafted with ❤️ by **Drivecode Team**
 
