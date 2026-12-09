@@ -422,6 +422,8 @@ Without `onClick`, the footer loads only when the list is scrolled to its end. S
 - With `enableBallisticLoad: false`, only a drag that reaches the end loads. Keyboard scrolling, `animateTo` and flings that reach the end do not.
 - With `enableLoadingWhenFailed: false`, no scrolling retries after `loadFailed()`, for any user; only `requestLoading()` does.
 
+With VoiceOver on iOS 27, swiping from row to row stops at the last row on the screen in any Flutter list, with or without pullex. A three-finger swipe up scrolls the next rows into view, and at the end of the list it loads more as described above.
+
 **Expect "Refresh" twice with `MaterialHeader`.** In Android and iOS apps, while its spinner is visible, screen readers can read "Refresh" for the action on the list and again for the spinner, whose label was "Refresh" in 1.0.x too. To tell them apart, give the spinner a label of your own, such as `MaterialHeader(semanticsLabel: 'Refreshing')`.
 
 **Your own texts.** The announcements and the texts of the built-in headers and footers come from the `RefreshString` of `PullexLocalizations`. To change them, implement `RefreshString` and load it from a delegate listed before `PullexLocalizations.delegate`. This one replaces the English texts:

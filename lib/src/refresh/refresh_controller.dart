@@ -214,7 +214,10 @@ class RefreshController {
   /// scrolls to the header over [duration] with [curve]; then the status
   /// becomes [RefreshStatus.refreshing]. With [needMove] false the list does
   /// not scroll, so the reading position stays, and the status becomes
-  /// refreshing a microtask later. [needCallback] false starts the refresh
+  /// refreshing a microtask later. The header then takes its height above the
+  /// viewport, so the scroll offset grows by that height while it refreshes,
+  /// and a Material 3 `AppBar` shows its scrolled-under color until the
+  /// header is idle again. [needCallback] false starts the refresh
   /// without calling [PullexRefresh.onRefresh] or
   /// [PullexRefresh.onRefreshAsync], so the app has to end it; it applies
   /// only with [needMove] true.
