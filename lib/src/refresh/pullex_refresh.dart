@@ -116,6 +116,11 @@ class PullexRefresh extends StatefulWidget {
   /// future's outcome no longer changes the header, but an error that is not
   /// an [Exception] is still reported.
   ///
+  /// A completed future leaves the footer status as it is. Where an
+  /// [onRefresh] callback called `refreshCompleted(resetFooterState: true)`,
+  /// call [RefreshController.resetNoData] in this callback once the new data
+  /// is in place, so a footer showing [LoadStatus.noMore] can load again.
+  ///
   /// If you catch an exception and neither rethrow it nor call the
   /// controller, the refresh completes. Some headers, such as
   /// [MaterialHeader], look the same in the failed and completed states; to

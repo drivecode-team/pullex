@@ -112,6 +112,7 @@ PullexRefresh(
     final items = await _repository.fetchFirstPage();
     if (!mounted) return;
     setState(() => _items = items);
+    _controller.resetNoData();
   },
   onLoadingAsync: () async {
     final page = await _repository.fetchNextPage();
@@ -162,7 +163,7 @@ onRefreshAsync: () async {
 },
 ```
 
-For loading, rename `onLoading` to `onLoadingAsync`, drop `loadComplete()` and `loadFailed()`, and keep `loadNoData()` for the last page. Because controller calls still win, you can migrate step by step: a leftover `refreshFailed()` in a `catch` still shows failed. Remove a `refreshCompleted()` in `finally` or `whenComplete` first, since it reports success when the request fails.
+For loading, rename `onLoading` to `onLoadingAsync`, drop `loadComplete()` and `loadFailed()`, and keep `loadNoData()` for the last page. A completed `onRefreshAsync` leaves the footer as it is, so replace `refreshCompleted(resetFooterState: true)` with `_controller.resetNoData()` in the refresh callback, after the new data is in place; otherwise a footer that showed "no more data" keeps showing it after the refresh. Because controller calls still win, you can migrate step by step: a leftover `refreshFailed()` in a `catch` still shows failed. Remove a `refreshCompleted()` in `finally` or `whenComplete` first, since it reports success when the request fails.
 
 Await everything the refresh depends on. `() async { _repository.fetchFirstPage(); }` compiles, but the header completes before the data arrives and an error from `fetchFirstPage()` does not fail it. The `unawaited_futures` lint catches this. It is not part of `package:lints` or `flutter_lints`, so enable it in `analysis_options.yaml`:
 

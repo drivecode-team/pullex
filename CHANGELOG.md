@@ -2,6 +2,11 @@
 
 ## 1.1.0 – 2026-12-09
 
+**Upgrading from 1.0.x.** No code changes are needed. Worth checking:
+- Semantics tests see new nodes for the screen reader "Refresh" action and the status announcements, so finders for "Refresh" or a status text can match twice. `RefreshConfiguration(enableSemanticsRefreshAction: false, enableSemanticsAnnouncements: false)` turns both off.
+- Golden tests of the built-in headers and footers need updating for the new default colors, centered text and status cross-fade. Pass the 1.0.x colors explicitly to keep them, as shown under Changed.
+- Moving from `onRefresh` to `onRefreshAsync`: `refreshCompleted(resetFooterState: true)` becomes a call to `resetNoData()` inside the callback.
+
 ### Added
 - `StretchHeader` and `StretchCircleHeader` accept a `key`.
 - Screen reader "Refresh" action on `PullexRefresh` in Android and iOS apps: TalkBack lists it in the actions menu, VoiceOver in the Actions rotor, and a screen reader double tap while the list itself has focus runs it too. It is offered while pull-down is enabled and the header is idle, is labelled in all 12 built-in languages, and refreshes without scrolling, so the reading position stays. Turn it off with `RefreshConfiguration.enableSemanticsRefreshAction`.
