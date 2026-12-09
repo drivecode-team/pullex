@@ -56,6 +56,12 @@ class _MyAppState extends State<MyApp> {
           Locale('es'),
           Locale('it'),
           Locale('zh'),
+          // Traditional Chinese devices report a script (zh_Hant_TW) or only
+          // a region (zh_TW, zh_HK). Listed after `zh`, so other Chinese
+          // locales still resolve to Simplified.
+          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+          Locale('zh', 'TW'),
+          Locale('zh', 'HK'),
           Locale('ja'),
           Locale('ko'),
           Locale('pt'),

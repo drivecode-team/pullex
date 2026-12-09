@@ -15,7 +15,6 @@ class _CustomHeaderExampleState extends State<CustomHeaderExample> {
   List<int> items = List.generate(20, (index) => index);
 
   double _currentOffset = 0.0;
-  RefreshStatus? _currentStatus;
 
   void _onRefresh() async {
     await Future.delayed(const Duration(seconds: 2));
@@ -41,11 +40,6 @@ class _CustomHeaderExampleState extends State<CustomHeaderExample> {
           onOffsetChange: (offset) {
             setState(() {
               _currentOffset = offset;
-            });
-          },
-          onModeChange: (mode) {
-            setState(() {
-              _currentStatus = mode;
             });
           },
           builder: (context, mode) {
@@ -75,18 +69,22 @@ class _CustomHeaderExampleState extends State<CustomHeaderExample> {
               height: 80.0,
               color: Colors.blueAccent.withValues(alpha: 0.2),
               child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    content,
-                    const SizedBox(height: 4),
-                    Text("Offset: ${_currentOffset.toStringAsFixed(1)} px",
-                        style: TextStyle(fontSize: 12)),
-                    Text(
-                        "Status: ${_currentStatus?.toString().split('.').last ?? 'unknown'}",
-                        style: TextStyle(fontSize: 12)),
-                  ],
+                // The header keeps its 80-pixel height, so large text
+                // scales shrink the content instead of overflowing.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      content,
+                      const SizedBox(height: 4),
+                      Text("Offset: ${_currentOffset.toStringAsFixed(1)} px",
+                          style: TextStyle(fontSize: 12)),
+                      Text("Status: ${mode?.name ?? 'unknown'}",
+                          style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
                 ),
               ),
             );

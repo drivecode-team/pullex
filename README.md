@@ -329,6 +329,11 @@ MaterialApp(
     const Locale('ko'),
     const Locale('ja'),
     const Locale('zh'),
+    // Traditional Chinese devices report zh_Hant_TW, zh_TW or zh_HK.
+    // List these after 'zh' so other Chinese locales stay Simplified.
+    const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+    const Locale('zh', 'TW'),
+    const Locale('zh', 'HK'),
   ],
 )
 ```
@@ -486,6 +491,8 @@ class ArabicPullexLocalizationsDelegate
   bool shouldReload(ArabicPullexLocalizationsDelegate old) => false;
 }
 ```
+
+On Android, in apps built with Flutter 3.38 or later, TalkBack may read the English fallback with the voice of the app's language.
 
 **A left-to-right list in a right-to-left app.** When the Refresh action is off or missing (web, `enableSemanticsRefreshAction: false`, `enablePullDown: false`), a refresher under `Directionality(textDirection: TextDirection.ltr)` inside a labelled right-to-left `Semantics` has its status read after the list instead of before it. Wrap the refresher in a left-to-right semantics container:
 

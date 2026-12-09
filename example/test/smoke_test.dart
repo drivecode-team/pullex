@@ -304,4 +304,88 @@ void main() {
     },
     variant: _platforms,
   );
+
+  for (final (device, idleText) in const <(Locale, String)>[
+    (Locale('zh', 'TW'), '下拉重新整理'),
+    (
+      Locale.fromSubtags(
+        languageCode: 'zh',
+        scriptCode: 'Hans',
+        countryCode: 'CN',
+      ),
+      '下拉刷新',
+    ),
+    (Locale('zh', 'CN'), '下拉刷新'),
+  ]) {
+    testWidgets('a $device device shows $idleText', (tester) async {
+      tester.platformDispatcher.localesTestValue = [device];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await tester.pumpWidget(const MyApp());
+
+      final strings =
+          PullexLocalizations.of(tester.element(find.byType(ExampleHomePage)))
+              ?.currentLocalization;
+      expect(strings?.idleRefreshText, idleText);
+    });
+  }
+
+  testWidgets('Custom Header Example shows the idle status on the first pull',
+      (tester) async {
+    await _openDemo(tester, 'Custom Header Example');
+    final scrollable = find
+        .descendant(
+          of: find.byType(PullexRefresh),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final gesture = await tester.startGesture(tester.getCenter(scrollable));
+    addTearDown(gesture.removePointer);
+    for (var step = 0; step < 3; step++) {
+      await gesture.moveBy(const Offset(0, 10));
+      await tester.pump(_frame);
+    }
+
+    expect(_controllerOf(tester).headerStatus, RefreshStatus.idle);
+    expect(find.text('Status: idle'), findsOneWidget);
+    await gesture.up();
+    await _pumpFor(tester, const Duration(seconds: 1));
+  });
+
+  testWidgets(
+    'Stretch Header Example keeps segment labels on one line at text scale 2.0',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(const MyApp());
+      await tester.scrollUntilVisible(find.text('Stretch Header Example'), 100);
+      await tester.ensureVisible(find.text('Stretch Header Example'));
+      await tester.pump();
+      await tester.tap(find.text('Stretch Header Example'));
+      await tester.pump();
+      await _pumpFor(tester, const Duration(seconds: 1));
+
+      final labels = find.descendant(
+        of: find.byWidgetPredicate((widget) => widget is SegmentedButton),
+        matching: find.byType(RichText),
+      );
+      expect(labels, findsNWidgets(5));
+      for (final label in tester.widgetList<RichText>(labels)) {
+        final singleLine = TextPainter(
+          text: label.text,
+          textScaler: label.textScaler,
+          textDirection: TextDirection.ltr,
+        )..layout();
+        addTearDown(singleLine.dispose);
+        expect(
+          tester.getSize(find.byWidget(label)).width,
+          greaterThanOrEqualTo(singleLine.width - 0.01),
+          reason: '"${label.text.toPlainText()}" wraps',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

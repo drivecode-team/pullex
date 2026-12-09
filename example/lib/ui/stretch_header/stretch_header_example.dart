@@ -53,8 +53,7 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+            _ScrollableRow(
               child: SegmentedButton<StretchDismissType>(
                 showSelectedIcon: false,
                 segments: [
@@ -76,8 +75,7 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+            _ScrollableRow(
               child: SegmentedButton<StretchCircleType>(
                 showSelectedIcon: false,
                 segments: [
@@ -108,5 +106,30 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
   void dispose() {
     _refreshController.dispose();
     super.dispose();
+  }
+}
+
+// Keeps a row as wide as the screen while it fits, and lets it scroll
+// sideways instead of wrapping its labels when large text makes it wider.
+class _ScrollableRow extends StatelessWidget {
+  const _ScrollableRow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.symmetric(horizontal: 8);
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: constraints.maxWidth - padding.horizontal,
+          ),
+          child: child,
+        ),
+      ),
+    );
   }
 }
