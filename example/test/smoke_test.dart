@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex_example/main.dart';
@@ -126,6 +126,31 @@ void main() {
       reason: 'the demo completes the load',
     );
     expect(find.text('Item 20'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed async refresh shows the failure', (tester) async {
+    await _openDemo(tester, 'Base Header Example');
+    final controller = _controllerOf(tester);
+    await tester.tap(find.text('Fail the next refresh'));
+    await tester.pump();
+
+    await _pullUntilArmed(tester);
+    await _pumpUntil(
+      tester,
+      () => controller.headerStatus == RefreshStatus.failed,
+      timeout: const Duration(seconds: 5),
+      reason: 'a refresh callback that throws fails the refresh',
+    );
+    expect(find.text('Refresh failed'), findsOneWidget);
+    await _pumpUntil(
+      tester,
+      () => controller.headerStatus == RefreshStatus.idle,
+      timeout: const Duration(seconds: 4),
+      reason: 'the header resets after the failure',
+    );
+    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(toggle.value, isFalse);
     expect(tester.takeException(), isNull);
   });
 
