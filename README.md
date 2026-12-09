@@ -1,18 +1,18 @@
 # Pullex 🚀
 
-A flexible **Pull-To-Refresh** & **Load-More** widget for Flutter.  
-Forked from [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) and updated for **Flutter 3 & Dart 3**, with null safety and built-in localizations.
+A flexible **pull-to-refresh** and **load-more** widget for any Flutter scroll view.
+A maintained fork of [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) (`pull_to_refresh` on pub.dev) with the same API under new names, 2,500+ tests, screen reader support and no dependencies beyond the Flutter SDK.
 
 ---
 
 ## ✨ What's New in 1.1.0
 
-- `onRefreshAsync` and `onLoadingAsync`: return a `Future` and the header and footer complete or fail on their own (see Async Callbacks below)
-- Screen readers get a "Refresh" action and hear refresh and load status (see Accessibility below)
-- Fixes in refresh and load-more state handling: switching or re-keying a `RefreshController`, calls made after the refresher is disposed, `initialRefreshStatus`, `requestRefresh()` / `requestLoading()` on slow frames, and two-level header transitions
-- `MaterialHeader` works under `CupertinoApp` and `WidgetsApp`
-- `WaterDropHeader` no longer overflows at large text scales
-- Minimum supported versions are now Dart 3.6 and Flutter 3.27
+- **Screen reader support.** A "Refresh" action on the scroll view, refresh and load statuses announced by TalkBack and VoiceOver, and a footer that reads as a button when it has `onClick`. Turn them off with `RefreshConfiguration`.
+- **Async callbacks.** `onRefreshAsync` and `onLoadingAsync` take a function that returns a `Future`: the indicator completes when the future completes and shows the failed state when it throws.
+- **Readable default indicators.** Text contrast of at least 4.5:1 in light and dark themes, centered wrapped text, a short cross-fade between statuses (off when the platform asks to reduce motion), and layouts that stay legible at large text scales. Golden tests in your app may need updating; the CHANGELOG also shows how to keep the 1.0.x colors.
+- **43 fixes**, most of them in refresh and load-more state handling: switching or re-keying a `RefreshController`, a controller disposed while still in use, statuses that could get stuck, two-level header transitions, footer item counts for screen readers, and corrected texts in several languages.
+- `MaterialHeader` works under `CupertinoApp` and `WidgetsApp`.
+- Minimum supported versions are now Dart 3.6 and Flutter 3.27.
 
 See the [CHANGELOG](CHANGELOG.md) for the full list.
 
