@@ -34,8 +34,9 @@ class RefreshController {
 
   PullexRefreshState? _refresherState;
 
-  // Incremented by refreshCompleted and refreshFailed, so a requestRefresh
-  // that is still scrolling to the header can tell that a result arrived.
+  // Incremented by refreshCompleted, refreshFailed and refreshToIdle, so a
+  // requestRefresh that is still scrolling to the header can tell that the
+  // refresh was ended before it started.
   int _refreshResults = 0;
 
   // Incremented by loadComplete, loadFailed and loadNoData for the same check
@@ -219,11 +220,12 @@ class RefreshController {
   /// only with [needMove] true.
   ///
   /// The returned future completes once the header is refreshing, not when
-  /// the refresh ends. If [refreshCompleted] or [refreshFailed] is called
-  /// first, it completes without starting the refresh, and if the
-  /// [PullexRefresh] is removed before then, it completes right away. While
-  /// the header is refreshing, or the second floor is open, opening or
-  /// closing, an already completed future is returned and nothing changes.
+  /// the refresh ends. If [refreshCompleted], [refreshFailed] or
+  /// [refreshToIdle] is called first, it completes without starting the
+  /// refresh, and if the [PullexRefresh] is removed before then, it completes
+  /// right away. While the header is refreshing, or the second floor is open,
+  /// opening or closing, an already completed future is returned and nothing
+  /// changes.
   ///
   /// Returns null and does nothing when the controller is not attached to a
   /// mounted [PullexRefresh] or that refresher has no header, for example
@@ -255,7 +257,10 @@ class RefreshController {
     final int results = _refreshResults;
     if (!needMove) {
       return Future.value().then((_) {
-        if (results != _refreshResults) return;
+        if (results != _refreshResults) {
+          _collapseIdleHeader(state, indicatorElement);
+          return;
+        }
         headerMode?.value = RefreshStatus.refreshing;
       });
     }
@@ -280,7 +285,11 @@ class RefreshController {
       // onRefresh for a refreshing status.
       if (_livePosition == null || !indicatorElement.mounted) return;
       final RefreshNotifier<RefreshStatus>? mode = headerMode;
-      if (mode == null || results != _refreshResults) return;
+      if (mode == null) return;
+      if (results != _refreshResults) {
+        _collapseIdleHeader(state, indicatorElement);
+        return;
+      }
       if (needCallback) {
         mode.value = RefreshStatus.refreshing;
       } else {
@@ -288,6 +297,21 @@ class RefreshController {
         (indicatorElement.state as RefreshIndicatorState).update();
       }
     });
+  }
+
+  // refreshToIdle leaves the header idle without a status change, so nothing
+  // else collapses the header that requestRefresh made floating. A newer
+  // request still needs it floating.
+  static void _collapseIdleHeader(
+    PullexRefreshState state,
+    StatefulElement indicatorElement,
+  ) {
+    if (_refreshRequests[state] != null || !indicatorElement.mounted) return;
+    final State<StatefulWidget> header = indicatorElement.state;
+    if (header is RefreshIndicatorState && header.mode == RefreshStatus.idle) {
+      header.floating = false;
+      header.update();
+    }
   }
 
   /// Opens the second floor from code, as a pull past
@@ -442,10 +466,9 @@ class RefreshController {
   // loadComplete leaves the footer idle without a status change, so nothing
   // else collapses the footer that requestLoading made floating.
   void _collapseIdleFooter(StatefulElement indicatorElement) {
+    if (!indicatorElement.mounted) return;
     final State<StatefulWidget> footer = indicatorElement.state;
-    if (footerMode?.value == LoadStatus.idle &&
-        footer is LoadIndicatorState &&
-        footer.mounted) {
+    if (footerMode?.value == LoadStatus.idle && footer is LoadIndicatorState) {
       footer.finishLoading();
     }
   }
@@ -571,11 +594,13 @@ class RefreshController {
   /// without showing a completed or failed state.
   ///
   /// While [PullexRefresh.onRefreshAsync] is pending, this call decides the
-  /// result: the future's outcome no longer changes the header. When the
-  /// controller is not attached to a mounted [PullexRefresh], only the status
-  /// changes; after [dispose], nothing does.
+  /// result: the future's outcome no longer changes the header. A
+  /// [requestRefresh] that has not started its refresh yet no longer does.
+  /// When the controller is not attached to a mounted [PullexRefresh], only
+  /// the status changes; after [dispose], nothing does.
   void refreshToIdle() {
     RefreshRuns.closeByController(_boundState, RunSide.refresh);
+    _refreshResults++;
     headerMode?.value = RefreshStatus.idle;
   }
 
