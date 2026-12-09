@@ -10,7 +10,7 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/xxzj990-game/flu
 - **Screen reader support.** A "Refresh" action on the scroll view, refresh and load statuses announced by TalkBack and VoiceOver, and a footer that reads as a button when it has `onClick`. Turn them off with `RefreshConfiguration`.
 - **Async callbacks.** `onRefreshAsync` and `onLoadingAsync` take a function that returns a `Future`: the indicator completes when the future completes and shows the failed state when it throws.
 - **Readable default indicators.** Text contrast of at least 4.5:1 in light and dark themes, centered wrapped text, a short cross-fade between statuses (off when the platform asks to reduce motion), and layouts that stay legible at large text scales. Golden tests in your app may need updating; the CHANGELOG also shows how to keep the 1.0.x colors.
-- **45 fixes**, most of them in refresh and load-more state handling: switching or re-keying a `RefreshController`, a controller disposed while still in use, statuses that could get stuck, two-level header transitions, footer item counts for screen readers, corrected texts in several languages, and Traditional Chinese texts.
+- **46 fixes**, most of them in refresh and load-more state handling: switching or re-keying a `RefreshController`, a controller disposed while still in use, statuses that could get stuck, two-level header transitions, footer item counts and reading order for screen readers, corrected texts in several languages, and Traditional Chinese texts.
 - `MaterialHeader` works under `CupertinoApp` and `WidgetsApp`.
 - Minimum supported versions are now Dart 3.6 and Flutter 3.27.
 

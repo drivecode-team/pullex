@@ -491,6 +491,11 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
   // gesture does not run it again, loading set by the controller does.
   bool _readyToLoadRan = false;
 
+  // Whether a screen reader focuses the footer. The footer then stays in the
+  // semantics tree after a load moves it out of the cache area, where it
+  // would otherwise be removed and lose the focus.
+  bool _hasAccessibilityFocus = false;
+
   @override
   double _calculateScrollOffset() {
     final double overScrollPastEnd =
@@ -695,6 +700,13 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
   }
 
   @override
+  void initState() {
+    super.initState();
+    SemanticsBinding.instance
+        .addSemanticsEnabledListener(_handleSemanticsEnabledChanged);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _rememberStableMode();
@@ -709,6 +721,8 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
   @override
   void dispose() {
     _position?.isScrollingNotifier.removeListener(_listenScrollEnd);
+    SemanticsBinding.instance
+        .removeSemanticsEnabledListener(_handleSemanticsEnabledChanged);
     super.dispose();
   }
 
@@ -727,9 +741,11 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
                 : mode == LoadStatus.noMore,
         layoutExtent: widget.height,
         mode: mode,
+        keepSemantics: _hasAccessibilityFocus,
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints cons) {
             _isHide = cons.biggest.height == 0.0;
+            if (cons.biggest.isEmpty) _forgetAccessibilityFocus();
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               // Screen readers get the tap from the Semantics below, and only
@@ -750,6 +766,17 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
                 container: true,
                 button: widget.onClick != null ? true : null,
                 onTap: widget.onClick != null ? _handleSemanticsTap : null,
+                // Focus callbacks make a node a focus stop, and a footer
+                // without onClick may have no label to read. A focused footer
+                // keeps the lose callback after onClick goes, or it would
+                // never hear that the focus moved on.
+                onDidGainAccessibilityFocus: widget.onClick != null
+                    ? _handleAccessibilityFocusGained
+                    : null,
+                onDidLoseAccessibilityFocus:
+                    widget.onClick != null || _hasAccessibilityFocus
+                        ? _handleAccessibilityFocusLost
+                        : null,
                 child: buildContent(context, mode),
               ),
             );
@@ -758,6 +785,35 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
   }
 
   void _handleSemanticsTap() => widget.onClick?.call();
+
+  void _handleAccessibilityFocusGained() => _setAccessibilityFocus(true);
+
+  void _handleAccessibilityFocusLost() => _setAccessibilityFocus(false);
+
+  void _setAccessibilityFocus(bool hasFocus) {
+    if (!mounted || hasFocus == _hasAccessibilityFocus) return;
+    setState(() => _hasAccessibilityFocus = hasFocus);
+  }
+
+  void _handleSemanticsEnabledChanged() {
+    if (!SemanticsBinding.instance.semanticsEnabled) {
+      _forgetAccessibilityFocus();
+    }
+  }
+
+  // A hidden footer leaves the semantics tree and, with semantics off, no
+  // screen reader is left; either way no focus loss is reported, so the flag
+  // is cleared here. Hiding is found during layout, where setState is not
+  // allowed, so that case waits for the end of the frame.
+  void _forgetAccessibilityFocus() {
+    if (!_hasAccessibilityFocus) return;
+    final SchedulerBinding scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _setAccessibilityFocus(false);
+      return;
+    }
+    scheduler.addPostFrameCallback((_) => _setAccessibilityFocus(false));
+  }
 }
 
 /// The behavior [RefreshIndicatorState] and [LoadIndicatorState] share:

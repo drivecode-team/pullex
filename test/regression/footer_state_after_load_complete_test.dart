@@ -301,6 +301,8 @@ void main() {
               label: idlePrompt,
               isButton: true,
               hasTapAction: true,
+              hasDidGainAccessibilityFocusAction: true,
+              hasDidLoseAccessibilityFocusAction: true,
             ),
           );
 

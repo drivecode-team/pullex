@@ -511,7 +511,12 @@ void main() {
           (WidgetTester tester) async {
             // Five 50 px items end at 250 px on the 800 px surface.
             await _pumpFooter(tester, kind, linkKey, itemCount: 5);
-            expect(footerRect(tester).top, 800);
+            // A footer that paints nothing is laid out at its scroll offset,
+            // not at the end of the viewport, so only a painted footer has a
+            // position to check.
+            if (kind.paintedExtent > 0) {
+              expect(footerRect(tester).top, 800);
+            }
             expect(visibleFooterExtent(tester), 0);
 
             await _pumpFooter(

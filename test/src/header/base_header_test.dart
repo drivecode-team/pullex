@@ -362,6 +362,8 @@ void main() {
               label: 'Load failed',
               isButton: true,
               hasTapAction: true,
+              hasDidGainAccessibilityFocusAction: true,
+              hasDidLoseAccessibilityFocusAction: true,
             ),
           );
         },

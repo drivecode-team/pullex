@@ -328,6 +328,15 @@ class SliverLoading extends SingleChildRenderObjectWidget {
   /// right after the content instead of at the end of the viewport.
   final bool? shouldFollowContent;
 
+  /// Whether the footer stays in the semantics tree while it paints nothing.
+  ///
+  /// A footer outside the viewport and its cache area is left out of the
+  /// semantics tree, so a screen reader does not read it among rows it has
+  /// not reached yet. Set this while the footer has accessibility focus:
+  /// VoiceOver moves the focus of a removed node to the first element of the
+  /// screen. Defaults to `false`.
+  final bool keepSemantics;
+
   SliverLoading({
     super.key,
     this.mode,
@@ -335,6 +344,7 @@ class SliverLoading extends SingleChildRenderObjectWidget {
     this.shouldFollowContent,
     this.layoutExtent,
     this.hideWhenNotFull,
+    this.keepSemantics = false,
     super.child,
   });
 
@@ -345,7 +355,8 @@ class SliverLoading extends SingleChildRenderObjectWidget {
         mode: mode,
         hasLayoutExtent: floating,
         shouldFollowContent: shouldFollowContent,
-        layoutExtent: layoutExtent);
+        layoutExtent: layoutExtent,
+        keepSemantics: keepSemantics);
   }
 
   @override
@@ -356,7 +367,8 @@ class SliverLoading extends SingleChildRenderObjectWidget {
       ..hasLayoutExtent = floating!
       ..layoutExtent = layoutExtent
       ..shouldFollowContent = shouldFollowContent
-      ..hideWhenNotFull = hideWhenNotFull;
+      ..hideWhenNotFull = hideWhenNotFull
+      ..keepSemantics = keepSemantics;
   }
 }
 
@@ -368,7 +380,8 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
     bool? hasLayoutExtent,
     this.shouldFollowContent,
     this.hideWhenNotFull,
-  }) {
+    bool keepSemantics = false,
+  }) : _keepSemantics = keepSemantics {
     _hasLayoutExtent = hasLayoutExtent;
     this.layoutExtent = layoutExtent;
     this.child = child;
@@ -376,6 +389,17 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
 
   bool? shouldFollowContent;
   bool? hideWhenNotFull;
+
+  /// Whether the footer stays in the semantics tree while it paints nothing;
+  /// see [SliverLoading.keepSemantics].
+  bool get keepSemantics => _keepSemantics;
+  bool _keepSemantics;
+
+  set keepSemantics(bool value) {
+    if (value == _keepSemantics) return;
+    _keepSemantics = value;
+    markNeedsLayout();
+  }
 
   LoadStatus? mode;
 
@@ -506,7 +530,7 @@ class RenderSliverLoading extends RenderSliverSingleBoxAdapter {
         cacheExtent: cacheExtent,
         maxPaintExtent: childExtent,
         hitTestExtent: paintedChildSize,
-        visible: true,
+        visible: paintedChildSize > 0.0 || _keepSemantics,
         hasVisualOverflow: true,
       );
       setChildParentData(child!, constraints, geometry!);
