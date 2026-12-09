@@ -5,7 +5,7 @@
 ### Fixed
 - The debug assertion for one `RefreshController` used by two `PullexRefresh` widgets now names `RefreshController`; it still used the name `PullexRefreshController`, which was renamed in 1.0.1.
 - The screen reader "Refresh" action is offered only when `onRefresh` or `onRefreshAsync` is set. Without a refresh callback it started a refresh that called no callback, so unless the app listened to the controller the header stayed refreshing. Apps that refresh by listening to the controller instead of passing a callback no longer get the action; pass `onRefresh` or `onRefreshAsync` to bring it back.
-- On Android, a refresh header placed right after a pinned `SliverAppBar` or another pinned persistent header in `PullexRefresh.builder` now pulls and refreshes, as it already did on iOS.
+- On Android, a refresh header placed in `PullexRefresh.builder` right after `SliverAppBar(pinned: true)` or `SliverPersistentHeader(pinned: true)` now pulls and refreshes, as it already did on iOS. In this layout iOS now also applies the `RefreshConfiguration` overscroll settings (`maxOverScrollExtent`, `topHitBoundary`, `dragSpeedRatio`); with their defaults nothing changes.
 
 ### Maintenance
 - FAQ: English only, uses the `RefreshController` name, and the answers match the current API and defaults.
