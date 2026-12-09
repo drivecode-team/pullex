@@ -42,25 +42,65 @@ class RefreshController {
   // in requestLoading.
   int _loadResults = 0;
 
+  /// The header status, which the header follows.
+  ///
+  /// Listen to it to follow the refresh and the second floor. Null after
+  /// [dispose].
   RefreshNotifier<RefreshStatus>? headerMode;
+
+  /// The footer status, which the footer follows.
+  ///
+  /// Listen to it to follow loading. Null after [dispose].
   RefreshNotifier<LoadStatus>? footerMode;
 
+  /// The position of the scroll view that holds the header and footer.
+  ///
+  /// Null until a header or footer of a [PullexRefresh] using this controller
+  /// has been built. Removing them does not clear it, so it can belong to a
+  /// scroll view that is no longer mounted.
   ScrollPosition? position;
 
+  /// The current value of [headerMode], or null after [dispose].
   RefreshStatus? get headerStatus => headerMode?.value;
+
+  /// The current value of [footerMode], or null after [dispose].
+  ///
+  /// [loadComplete], [loadFailed] and [loadNoData] change it only after the
+  /// frame.
   LoadStatus? get footerStatus => footerMode?.value;
 
+  /// Whether the header is [RefreshStatus.refreshing].
   bool get isRefresh => headerMode?.value == RefreshStatus.refreshing;
 
+  /// Whether the second floor is open, opening or closing.
   bool get isTwoLevel =>
       headerMode?.value == RefreshStatus.twoLeveling ||
       headerMode?.value == RefreshStatus.twoLevelOpening ||
       headerMode?.value == RefreshStatus.twoLevelClosing;
 
+  /// Whether the footer is [LoadStatus.loading].
+  ///
+  /// After [loadComplete], [loadFailed] or [loadNoData] it stays true until
+  /// the frame ends.
   bool get isLoading => footerMode?.value == LoadStatus.loading;
 
+  /// Whether each [PullexRefresh] created with this controller starts a
+  /// refresh after its first frame, as [requestRefresh] with its defaults
+  /// does.
+  ///
+  /// A refresher created again, for example when a `TabBarView` rebuilds its
+  /// page, refreshes again. Defaults to false.
   final bool initialRefresh;
 
+  /// Creates a controller for one [PullexRefresh] at a time.
+  ///
+  /// [initialRefreshStatus] and [initialLoadStatus] are the statuses the
+  /// header and footer start with; both default to idle. With
+  /// [RefreshStatus.refreshing], the first header built for the controller
+  /// shows a refresh without calling [PullexRefresh.onRefresh] or
+  /// [PullexRefresh.onRefreshAsync], so the app ends it with
+  /// [refreshCompleted], [refreshFailed] or [refreshToIdle]. To start a
+  /// refresh that calls them, use [initialRefresh].
   RefreshController({
     this.initialRefresh = false,
     RefreshStatus? initialRefreshStatus,
@@ -82,6 +122,12 @@ class RefreshController {
     return identical(state.widget.controller, this) ? state : null;
   }
 
+  /// Attaches the controller to [state], the state of the [PullexRefresh]
+  /// that uses it.
+  ///
+  /// Called by [PullexRefresh]; apps don't call it. Debug builds fail an
+  /// assert when the previous refresher still uses the controller after the
+  /// frame.
   void bindState(PullexRefreshState state) {
     final PullexRefreshState? previous = _boundState;
     _refresherState = state;
@@ -107,12 +153,21 @@ class RefreshController {
     return position?.context.notificationContext == null ? null : position;
   }
 
+  /// Sets [position] to [newPosition], the position of the scroll view that
+  /// holds the header or footer.
+  ///
+  /// Called by the header and footer; apps don't call it.
   void onPositionUpdated(ScrollPosition newPosition) {
     position?.isScrollingNotifier.removeListener(_listenScrollEnd);
     position = newPosition;
     position!.isScrollingNotifier.addListener(_listenScrollEnd);
   }
 
+  /// Detaches the controller from its [PullexRefresh], unless a mounted
+  /// refresher still uses it.
+  ///
+  /// Called by [PullexRefresh] when it is disposed or switches to another
+  /// controller; apps don't call it. [position] keeps its value.
   void detachPosition() {
     if (_boundState != null) return;
     _refresherState = null;
@@ -435,6 +490,18 @@ class RefreshController {
     }
   }
 
+  /// Ends the refresh as successful.
+  ///
+  /// The status becomes [RefreshStatus.completed] at once, and the header
+  /// shows it before it returns to idle. With [resetFooterState] true, a
+  /// footer in [LoadStatus.noMore] also returns to idle at once, as with
+  /// [resetNoData].
+  ///
+  /// While [PullexRefresh.onRefreshAsync] is pending, this call decides the
+  /// result: the future's outcome no longer changes the header. A
+  /// [requestRefresh] that has not started its refresh yet no longer does.
+  /// When the controller is not attached to a mounted [PullexRefresh], only
+  /// the status changes; after [dispose], nothing does.
   void refreshCompleted({bool resetFooterState = false}) {
     RefreshRuns.closeByController(_boundState, RunSide.refresh);
     _refreshResults++;
@@ -482,21 +549,65 @@ class RefreshController {
     return null;
   }
 
+  /// Ends the refresh as failed.
+  ///
+  /// The status becomes [RefreshStatus.failed] at once, and the header shows
+  /// it before it returns to idle. The footer is left as it is.
+  ///
+  /// While [PullexRefresh.onRefreshAsync] is pending, this call decides the
+  /// result: the future's outcome no longer changes the header. A
+  /// [requestRefresh] that has not started its refresh yet no longer does.
+  /// When the controller is not attached to a mounted [PullexRefresh], only
+  /// the status changes; after [dispose], nothing does.
   void refreshFailed() {
     RefreshRuns.closeByController(_boundState, RunSide.refresh);
     _refreshResults++;
     headerMode?.value = RefreshStatus.failed;
   }
 
+  /// Ends the refresh without a result.
+  ///
+  /// The status becomes [RefreshStatus.idle] at once, and the header hides
+  /// without showing a completed or failed state.
+  ///
+  /// While [PullexRefresh.onRefreshAsync] is pending, this call decides the
+  /// result: the future's outcome no longer changes the header. When the
+  /// controller is not attached to a mounted [PullexRefresh], only the status
+  /// changes; after [dispose], nothing does.
   void refreshToIdle() {
     RefreshRuns.closeByController(_boundState, RunSide.refresh);
     headerMode?.value = RefreshStatus.idle;
   }
 
+  /// Ends the load with more data to come.
+  ///
+  /// The status becomes [LoadStatus.idle] at the end of the current frame, or
+  /// of the next one, which this call schedules; until then [footerStatus]
+  /// keeps its value.
+  ///
+  /// While [PullexRefresh.onLoadingAsync] is pending, this call decides the
+  /// result at once: the future's outcome no longer changes the footer, even
+  /// if it settles before the status changes. A [requestLoading] that has not
+  /// started its load yet no longer does. When the controller is not attached
+  /// to a mounted [PullexRefresh], only the status changes; after [dispose],
+  /// nothing does.
   void loadComplete() => _endLoad(LoadStatus.idle);
 
+  /// Ends the load as failed.
+  ///
+  /// The status becomes [LoadStatus.failed] after the frame. Pending futures
+  /// and requests, an unattached controller and [dispose] are handled as for
+  /// [loadComplete]. Whether a scroll retries is set by
+  /// [RefreshConfiguration.enableLoadingWhenFailed].
   void loadFailed() => _endLoad(LoadStatus.failed);
 
+  /// Ends the load and marks that there is no more data.
+  ///
+  /// The status becomes [LoadStatus.noMore] after the frame. Pending futures
+  /// and requests, an unattached controller and [dispose] are handled as for
+  /// [loadComplete]. Scrolling then starts no load unless
+  /// [RefreshConfiguration.enableLoadingWhenNoData] is true;
+  /// [requestLoading] still does. [resetNoData] returns the footer to idle.
   void loadNoData() => _endLoad(LoadStatus.noMore);
 
   // The status applies after the current frame, and that frame is requested
@@ -513,12 +624,27 @@ class RefreshController {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  /// Returns a footer in [LoadStatus.noMore] to idle, so it can load again.
+  ///
+  /// The status changes at once; in any other status nothing changes, so a
+  /// [loadNoData] whose frame has not ended yet is not undone. Where
+  /// [PullexRefresh.onRefresh] called
+  /// `refreshCompleted(resetFooterState: true)`, call this in
+  /// [PullexRefresh.onRefreshAsync] once the new data is in place. When the
+  /// controller is not attached to a mounted [PullexRefresh], only the status
+  /// changes; after [dispose], nothing does.
   void resetNoData() {
     if (footerMode?.value == LoadStatus.noMore) {
       footerMode!.value = LoadStatus.idle;
     }
   }
 
+  /// Disposes [headerMode] and [footerMode] and sets them to null.
+  ///
+  /// Afterwards [headerStatus] and [footerStatus] return null and the methods
+  /// that end a refresh or load change no status. Call it once no
+  /// [PullexRefresh] uses the controller, for example in the `dispose` of the
+  /// [State] that created both.
   void dispose() {
     headerMode?.dispose();
     footerMode?.dispose();
