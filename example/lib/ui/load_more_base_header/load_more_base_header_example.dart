@@ -24,7 +24,7 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
       items = List.generate(20, (index) => index);
       noMoreData = false;
     });
-    _controller.refreshCompleted();
+    _controller.refreshCompleted(resetFooterState: true);
   }
 
   void _onLoading() async {

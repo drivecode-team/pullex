@@ -185,4 +185,74 @@ void main() {
       );
     }
   });
+
+  testWidgets(
+    'load-more footer leaves "No more data" after a pull-to-refresh',
+    (tester) async {
+      await _openDemo(tester, 'Load More Base Header Example');
+      final controller = _controllerOf(tester);
+
+      for (var load = 1;
+          load <= 10 && controller.footerStatus != LoadStatus.noMore;
+          load++) {
+        controller.requestLoading();
+        await _pumpUntil(
+          tester,
+          () => controller.footerStatus == LoadStatus.loading,
+          timeout: const Duration(seconds: 2),
+          reason: 'requestLoading starts load $load',
+        );
+        await _pumpUntil(
+          tester,
+          () => controller.footerStatus != LoadStatus.loading,
+          timeout: const Duration(seconds: 4),
+          reason: 'the demo ends load $load',
+        );
+        await _pumpFor(tester, const Duration(seconds: 1));
+      }
+      expect(controller.footerStatus, LoadStatus.noMore);
+      expect(find.text('No more data'), findsOneWidget);
+
+      controller.position!.jumpTo(0);
+      await tester.pump();
+      await _pullUntilArmed(tester);
+      await _pumpUntil(
+        tester,
+        () => controller.headerStatus == RefreshStatus.refreshing,
+        timeout: const Duration(seconds: 2),
+        reason: 'releasing an armed header starts the refresh',
+      );
+      await _pumpUntil(
+        tester,
+        () => controller.headerStatus == RefreshStatus.idle,
+        timeout: const Duration(seconds: 8),
+        reason: 'the demo completes the refresh and the header resets',
+      );
+      await _pumpFor(tester, const Duration(seconds: 1));
+
+      expect(
+        controller.footerStatus,
+        LoadStatus.idle,
+        reason: 'the refresh reloads the first page, so more data can load',
+      );
+
+      controller.requestLoading();
+      await _pumpUntil(
+        tester,
+        () => controller.footerStatus == LoadStatus.loading,
+        timeout: const Duration(seconds: 2),
+        reason: 'requestLoading starts a load after the refresh',
+      );
+      await _pumpUntil(
+        tester,
+        () => controller.footerStatus == LoadStatus.idle,
+        timeout: const Duration(seconds: 4),
+        reason: 'the demo completes the load after the refresh',
+      );
+      await _pumpFor(tester, const Duration(seconds: 1));
+      expect(find.text('Item 20', skipOffstage: false), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: _platforms,
+  );
 }
