@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/owned_delays.dart';
 import 'package:pullex/src/internal/refresh_physics.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
 import 'package:pullex/src/internal/refresh_semantics.dart';
@@ -623,6 +624,7 @@ class PullexRefreshState extends State<PullexRefresh> {
   @override
   void dispose() {
     RefreshRuns.maybeOf(this)?.dispose();
+    OwnedDelays.cancel(this);
     widget.controller.detachPosition();
     super.dispose();
   }

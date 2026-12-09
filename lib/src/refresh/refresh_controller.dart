@@ -10,6 +10,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/owned_delays.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
 
 /// Controls the header and footer of a [PullexRefresh].
@@ -25,6 +26,11 @@ class RefreshController {
   // leaves alone what a newer request on that refresher relies on.
   static final Expando<Object> _refreshRequests = Expando<Object>();
   static final Expando<Object> _loadRequests = Expando<Object>();
+
+  // How long a request waits before it scrolls to the indicator. The wait
+  // ends early when the refresher is disposed, so the request's future still
+  // completes and no timer outlives the refresher.
+  static const Duration _requestDelay = Duration(milliseconds: 50);
 
   PullexRefreshState? _refresherState;
 
@@ -139,10 +145,10 @@ class RefreshController {
   // (a slow device, a heavy first frame), the next frame too: the indicator
   // takes its layout extent only in a frame after floating is set, and a
   // scroll that starts earlier ends where the indicator is hidden.
-  Future<void> _waitForIndicatorLayout() {
+  Future<void> _waitForIndicatorLayout(PullexRefreshState state) {
     bool hadFrame = false;
     WidgetsBinding.instance.addPostFrameCallback((_) => hadFrame = true);
-    return Future<void>.delayed(const Duration(milliseconds: 50))
+    return OwnedDelays.waitAtMost(state, _requestDelay)
         .then((_) => hadFrame ? null : WidgetsBinding.instance.endOfFrame);
   }
 
@@ -178,7 +184,7 @@ class RefreshController {
     state.setCanDrag(false);
     final Object request = Object();
     _refreshRequests[state] = request;
-    return _waitForIndicatorLayout().then((_) async {
+    return _waitForIndicatorLayout(state).then((_) async {
       // setCanDrag replaced the physics, so the position is read again.
       final ScrollPosition? live = _livePosition;
       if (identical(_boundState, state) && live != null) {
@@ -229,8 +235,7 @@ class RefreshController {
     if (indicatorElement == null) return Future.value();
 
     headerMode?.value = RefreshStatus.twoLevelOpening;
-    return Future<void>.delayed(const Duration(milliseconds: 50))
-        .then((_) async {
+    return OwnedDelays.waitAtMost(state, _requestDelay).then((_) async {
       final ScrollPosition? live = _livePosition;
       if (live != null &&
           indicatorElement.mounted &&
@@ -283,7 +288,7 @@ class RefreshController {
     state.setCanDrag(false);
     final Object request = Object();
     _loadRequests[state] = request;
-    return _waitForIndicatorLayout().then((_) async {
+    return _waitForIndicatorLayout(state).then((_) async {
       // setCanDrag replaced the physics, so the position is read again.
       final ScrollPosition? live = _livePosition;
       if (identical(_boundState, state) && live != null) {

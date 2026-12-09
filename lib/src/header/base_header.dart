@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
+import 'package:pullex/src/internal/owned_delays.dart';
 import 'package:pullex/src/internal/pullex_motion.dart';
 import 'package:pullex/src/internal/theme_bridge.dart';
 import 'package:pullex/pullex.dart';
@@ -461,13 +462,14 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
 
   @override
   Future endLoading() {
-    return Future.delayed(widget.completeDuration)
+    return OwnedDelays.waitAtMost(this, widget.completeDuration)
         .whenComplete(_showIdleOnceSettled);
   }
 
   // Without a spring back (short list, or new items fill the gap) no offset
   // change follows the collapse, so check once it has been laid out.
   void _showIdleOnceSettled() {
+    if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_hidingAfterLoad) {
         return;

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
 import 'package:pullex/pullex.dart';
+import 'package:pullex/src/internal/owned_delays.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
 import 'slivers.dart';
 
@@ -422,9 +423,12 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
 
   /// Waits for [RefreshIndicator.completeDuration] so the completed or failed
   /// status stays visible before the header springs back.
+  ///
+  /// The returned future also completes as soon as the header is disposed,
+  /// so check [mounted] after awaiting it.
   @override
   Future<void> endRefresh() {
-    return Future.delayed(widget.completeDuration);
+    return OwnedDelays.waitAtMost(this, widget.completeDuration);
   }
 
   /// Whether [buildContent] is turned upside down when the scroll view grows
@@ -501,9 +505,13 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     });
   }
 
+  /// Waits for a zero-length timer before a floating footer stops floating.
+  ///
+  /// The returned future also completes as soon as the footer is disposed,
+  /// so check [mounted] after awaiting it.
   @override
   Future endLoading() {
-    return Future.delayed(Duration(milliseconds: 0));
+    return OwnedDelays.waitAtMost(this, Duration.zero);
   }
 
   /// Stops a floating footer from floating once [endLoading] completes, and
@@ -892,6 +900,7 @@ mixin IndicatorStateMixin<T extends StatefulWidget, V> on State<T> {
   void dispose() {
     RefreshRuns.maybeOf(refresherState)
         ?.unmountSide(V == RefreshStatus ? RunSide.refresh : RunSide.load);
+    OwnedDelays.cancel(this);
     disposeListener();
     super.dispose();
   }
