@@ -1,0 +1,668 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pullex/pullex.dart';
+// PullexRefresh.builder hands the physics over as a RefreshPhysics, a type the
+// barrel does not export.
+import 'package:pullex/src/internal/refresh_physics.dart';
+
+import '../helpers/helpers.dart';
+
+// A pinned SliverAppBar stays at the top of the viewport during an
+// overscroll, so a header placed right after it can show below the app bar.
+// Clamping physics (Android) only overscroll when RefreshPhysics finds the
+// header, so such a header must be found behind leading pinned headers too.
+// A header after a sliver that is not pinned stays unsupported: that sliver
+// moves down with the content, so the header would leave an empty gap.
+
+const double _kAppBarHeight = 200;
+
+const double _kTwoLevelHeaderHeight = 100;
+
+const double _kPullToTwoLevel = 400;
+
+final Map<String, Widget Function()> _headers = <String, Widget Function()>{
+  'BaseHeader': () => const BaseHeader(),
+  'MaterialHeader': () => const MaterialHeader(),
+};
+
+Widget _pinnedAppBar() {
+  return const SliverAppBar(
+    pinned: true,
+    expandedHeight: _kAppBarHeight,
+    title: Text('Inbox'),
+  );
+}
+
+Widget _items({int count = 40}) {
+  return SliverFixedExtentList(
+    itemExtent: 50,
+    delegate: SliverChildBuilderDelegate(
+      (BuildContext context, int index) => Text('item $index'),
+      childCount: count,
+    ),
+  );
+}
+
+Future<RefreshHarness> _pumpSlivers(
+  WidgetTester tester,
+  List<Widget> slivers, {
+  bool enablePullDown = true,
+  bool enablePullUp = false,
+  bool enableTwoLevel = false,
+}) {
+  return pumpRefresher(
+    tester,
+    enablePullDown: enablePullDown,
+    enablePullUp: enablePullUp,
+    enableTwoLevel: enableTwoLevel,
+    builder: (BuildContext context, RefreshPhysics physics) {
+      return CustomScrollView(physics: physics, slivers: slivers);
+    },
+  );
+}
+
+double _itemTop(WidgetTester tester, int index) =>
+    tester.getTopLeft(find.text('item $index')).dy;
+
+Future<void> _pullAndExpectRefresh(
+  WidgetTester tester,
+  RefreshHarness harness,
+) async {
+  final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+  expect(harness.headerStatus, RefreshStatus.canRefresh,
+      reason: harness.describe());
+  expect(visibleHeaderExtent(tester), greaterThan(0));
+  await release(tester, gesture);
+  await pumpUntil(
+    tester,
+    () => harness.headerStatus == RefreshStatus.refreshing,
+    harness: harness,
+  );
+  expect(harness.refreshCalls, 1, reason: harness.describe());
+  await pumpFor(tester, const Duration(milliseconds: 600));
+}
+
+Future<void> _pullAndExpectNothing(
+  WidgetTester tester,
+  RefreshHarness harness,
+) async {
+  final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+  expect(harness.headerStatus, RefreshStatus.idle, reason: harness.describe());
+  expect(visibleHeaderExtent(tester), 0);
+  await release(tester, gesture);
+  await pumpFor(tester, const Duration(seconds: 1));
+  expect(harness.headerLog, isEmpty);
+  expect(harness.refreshCalls, 0);
+}
+
+Future<void> _scrollDown(WidgetTester tester, RefreshHarness harness) async {
+  await tester.drag(harness.scrollable, const Offset(0, -600));
+  await pumpFor(tester, const Duration(seconds: 1));
+  expect(harness.position.pixels, greaterThan(_kAppBarHeight));
+}
+
+// Collects the errors reported while [body] runs instead of failing the test,
+// so a test can assert a known framework assertion.
+Future<List<FlutterErrorDetails>> _collectErrors(
+  Future<void> Function() body,
+) async {
+  final List<FlutterErrorDetails> errors = <FlutterErrorDetails>[];
+  final FlutterExceptionHandler? previous = FlutterError.onError;
+  FlutterError.onError = errors.add;
+  try {
+    await body();
+  } finally {
+    FlutterError.onError = previous;
+  }
+  return errors;
+}
+
+void main() {
+  group('a header right after a pinned SliverAppBar', () {
+    _headers.forEach((String name, Widget Function() header) {
+      group(name, () {
+        testWidgets(
+          'pulling past the trigger and releasing calls onRefresh once',
+          (WidgetTester tester) async {
+            final RefreshHarness harness = await _pumpSlivers(
+              tester,
+              <Widget>[_pinnedAppBar(), header(), _items()],
+            );
+            final double restingTop = _itemTop(tester, 0);
+            expect(restingTop, _kAppBarHeight);
+
+            await _pullAndExpectRefresh(tester, harness);
+            expect(
+              headerRect(tester).top,
+              moreOrLessEquals(
+                tester.getBottomLeft(find.byType(AppBar)).dy,
+                epsilon: 1,
+              ),
+              reason: 'the header shows right below the app bar',
+            );
+
+            await completeRefresh(harness);
+            await pumpFor(tester, const Duration(seconds: 1));
+            expect(_itemTop(tester, 0), restingTop);
+            expect(tester.takeException(), isNull);
+          },
+          variant: bothPlatforms,
+        );
+
+        testWidgets(
+          'requestRefresh from the top shows the header and calls onRefresh '
+          'once',
+          (WidgetTester tester) async {
+            final RefreshHarness harness = await _pumpSlivers(
+              tester,
+              <Widget>[_pinnedAppBar(), header(), _items()],
+            );
+
+            harness.controller.requestRefresh();
+            await pumpUntil(
+              tester,
+              () => harness.headerStatus == RefreshStatus.refreshing,
+              harness: harness,
+            );
+
+            expect(harness.refreshCalls, 1);
+            expect(visibleHeaderExtent(tester), greaterThan(0));
+            await completeRefresh(harness);
+          },
+          variant: bothPlatforms,
+        );
+
+        testWidgets(
+          'requestRefresh while the list is scrolled down scrolls back, shows '
+          'the header and calls onRefresh once',
+          (WidgetTester tester) async {
+            final RefreshHarness harness = await _pumpSlivers(
+              tester,
+              <Widget>[_pinnedAppBar(), header(), _items()],
+            );
+            await _scrollDown(tester, harness);
+
+            harness.controller.requestRefresh();
+            await pumpUntil(
+              tester,
+              () => harness.headerStatus == RefreshStatus.refreshing,
+              harness: harness,
+            );
+
+            expect(harness.refreshCalls, 1);
+            expect(visibleHeaderExtent(tester), greaterThan(0));
+            await completeRefresh(harness);
+            expect(tester.takeException(), isNull);
+          },
+          variant: bothPlatforms,
+        );
+      });
+    });
+
+    testWidgets(
+      'with a short list, pulling past the trigger calls onRefresh once',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items(count: 3)],
+        );
+
+        await _pullAndExpectRefresh(tester, harness);
+        await completeRefresh(harness);
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'flinging back to the top from a scrolled list does not refresh',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+        );
+        await _scrollDown(tester, harness);
+
+        await tester.fling(harness.scrollable, const Offset(0, 600), 3000);
+        await pumpFor(tester, const Duration(seconds: 2));
+
+        expect(harness.position.pixels, 0);
+        expect(harness.headerLog, isEmpty);
+        expect(harness.refreshCalls, 0);
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'with enablePullDown false, pulling does not refresh',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+          enablePullDown: false,
+        );
+
+        final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+        expect(harness.headerStatus, RefreshStatus.idle);
+        await release(tester, gesture);
+        await pumpFor(tester, const Duration(seconds: 1));
+
+        expect(harness.headerLog, isEmpty);
+        expect(harness.refreshCalls, 0);
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'the footer at the end still loads, and the header still refreshes '
+      'after loading',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[
+            _pinnedAppBar(),
+            const BaseHeader(),
+            _items(),
+            const BaseFooter(),
+          ],
+          enablePullUp: true,
+        );
+
+        await flingToEnd(tester);
+        expect(harness.footerStatus, LoadStatus.loading);
+        expect(harness.loadCalls, 1);
+        await completeLoad(harness);
+
+        harness.position.jumpTo(0);
+        await tester.pump();
+        harness.clearLogs();
+
+        await _pullAndExpectRefresh(tester, harness);
+        await completeRefresh(harness);
+      },
+      variant: bothPlatforms,
+    );
+  });
+
+  group('a header right after a pinned SliverAppBar, beyond the pull', () {
+    testWidgets(
+      'with enableBallisticRefresh, a fling back to the top refreshes once',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await pumpRefresher(
+          tester,
+          configuration: (Widget child) => RefreshConfiguration(
+            enableBallisticRefresh: true,
+            // Clamping physics stop a fling at the top edge by default.
+            topHitBoundary: double.infinity,
+            child: child,
+          ),
+          builder: (BuildContext context, RefreshPhysics physics) {
+            return CustomScrollView(
+              physics: physics,
+              slivers: <Widget>[
+                _pinnedAppBar(),
+                const BaseHeader(),
+                _items(),
+              ],
+            );
+          },
+        );
+        // From 600 px down the same fling ends short of the trigger on iOS,
+        // with or without the app bar.
+        await tester.drag(harness.scrollable, const Offset(0, -400));
+        await pumpFor(tester, const Duration(seconds: 1));
+        expect(harness.position.pixels, greaterThan(_kAppBarHeight));
+
+        await tester.fling(harness.scrollable, const Offset(0, 200), 4000);
+        await pumpUntil(
+          tester,
+          () => harness.headerStatus == RefreshStatus.refreshing,
+          harness: harness,
+        );
+
+        harness.expectHeaderLog(<RefreshStatus>[
+          RefreshStatus.canRefresh,
+          RefreshStatus.refreshing,
+        ]);
+        expect(harness.refreshCalls, 1);
+        await completeRefresh(harness);
+        await pumpFor(tester, const Duration(seconds: 1));
+        expect(_itemTop(tester, 0), _kAppBarHeight);
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'scrolling away and pulling past the top again while refreshing does '
+      'not call onRefresh again',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+        );
+        await _pullAndExpectRefresh(tester, harness);
+        harness.clearLogs();
+
+        await tester.drag(harness.scrollable, const Offset(0, -300));
+        await pumpFor(tester, const Duration(milliseconds: 500));
+        final TestGesture gesture = await slowPull(tester, 500);
+        expect(harness.headerStatus, RefreshStatus.refreshing);
+        await release(tester, gesture);
+        await pumpFor(tester, const Duration(seconds: 1));
+
+        expect(harness.headerLog, isEmpty);
+        expect(harness.refreshCalls, 1);
+        expect(visibleHeaderExtent(tester), greaterThan(0));
+        expect(tester.takeException(), isNull);
+
+        await completeRefresh(harness);
+        await pumpFor(tester, const Duration(seconds: 1));
+        expect(_itemTop(tester, 0), _kAppBarHeight);
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'a pinned SliverAppBar added in front of the header at runtime still '
+      'lets a pull refresh',
+      (WidgetTester tester) async {
+        final ValueNotifier<bool> showAppBar = ValueNotifier<bool>(false);
+        addTearDown(showAppBar.dispose);
+        final RefreshHarness harness = await pumpRefresher(
+          tester,
+          builder: (BuildContext context, RefreshPhysics physics) {
+            return ValueListenableBuilder<bool>(
+              valueListenable: showAppBar,
+              builder: (BuildContext context, bool withAppBar, Widget? _) {
+                return CustomScrollView(
+                  physics: physics,
+                  slivers: <Widget>[
+                    if (withAppBar) _pinnedAppBar(),
+                    const BaseHeader(),
+                    _items(),
+                  ],
+                );
+              },
+            );
+          },
+        );
+        await _pullAndExpectRefresh(tester, harness);
+        await completeRefresh(harness);
+        await pumpFor(tester, const Duration(seconds: 1));
+
+        showAppBar.value = true;
+        await tester.pump();
+        expect(_itemTop(tester, 0), _kAppBarHeight);
+        harness.clearLogs();
+
+        final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+        expect(harness.headerStatus, RefreshStatus.canRefresh,
+            reason: harness.describe());
+        await release(tester, gesture);
+        await pumpUntil(
+          tester,
+          () => harness.headerStatus == RefreshStatus.refreshing,
+          harness: harness,
+        );
+        expect(harness.refreshCalls, 2);
+        await completeRefresh(harness);
+        expect(tester.takeException(), isNull);
+      },
+      variant: bothPlatforms,
+    );
+  });
+
+  group('a header right after other pinned headers', () {
+    testWidgets(
+      'after a pinned and floating SliverAppBar, pulling past the trigger '
+      'calls onRefresh once',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[
+            const SliverAppBar(
+              pinned: true,
+              floating: true,
+              title: Text('Inbox'),
+            ),
+            const BaseHeader(),
+            _items(),
+          ],
+        );
+
+        await _pullAndExpectRefresh(tester, harness);
+        await completeRefresh(harness);
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'after a pinned SliverAppBar and a pinned SliverPersistentHeader, '
+      'pulling past the trigger calls onRefresh once',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[
+            const SliverAppBar(pinned: true, title: Text('Inbox')),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _TabStripDelegate(),
+            ),
+            const BaseHeader(),
+            _items(),
+          ],
+        );
+
+        await _pullAndExpectRefresh(tester, harness);
+        expect(
+          headerRect(tester).top,
+          moreOrLessEquals(
+            tester.getBottomLeft(find.text('tabs')).dy,
+            epsilon: 1,
+          ),
+          reason: 'the header shows right below the last pinned header',
+        );
+        await completeRefresh(harness);
+      },
+      variant: bothPlatforms,
+    );
+  });
+
+  group('layouts the header-after-pinned-app-bar support leaves unchanged', () {
+    _headers.forEach((String name, Widget Function() header) {
+      testWidgets(
+        '$name first, before a pinned SliverAppBar, refreshes on a pull at '
+        'the top of the viewport',
+        (WidgetTester tester) async {
+          final RefreshHarness harness = await _pumpSlivers(
+            tester,
+            <Widget>[header(), _pinnedAppBar(), _items()],
+          );
+
+          await _pullAndExpectRefresh(tester, harness);
+          expect(headerRect(tester).top, 0);
+          await completeRefresh(harness);
+        },
+        variant: bothPlatforms,
+      );
+
+      testWidgets(
+        '$name after a floating, not pinned, SliverAppBar pulls on iOS only',
+        (WidgetTester tester) async {
+          final RefreshHarness harness = await _pumpSlivers(
+            tester,
+            <Widget>[
+              const SliverAppBar(floating: true, title: Text('Inbox')),
+              header(),
+              _items(),
+            ],
+          );
+
+          if (defaultTargetPlatform == TargetPlatform.iOS) {
+            await _pullAndExpectRefresh(tester, harness);
+            await completeRefresh(harness);
+          } else {
+            await _pullAndExpectNothing(tester, harness);
+          }
+        },
+        variant: bothPlatforms,
+      );
+
+      testWidgets(
+        '$name after a SliverToBoxAdapter pulls on iOS only',
+        (WidgetTester tester) async {
+          final RefreshHarness harness = await _pumpSlivers(
+            tester,
+            <Widget>[
+              const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              header(),
+              _items(),
+            ],
+          );
+
+          if (defaultTargetPlatform == TargetPlatform.iOS) {
+            final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+            expect(harness.headerStatus, RefreshStatus.canRefresh,
+                reason: harness.describe());
+            await release(tester, gesture);
+            await pumpUntil(
+              tester,
+              () => harness.headerStatus == RefreshStatus.refreshing,
+              harness: harness,
+            );
+            expect(harness.refreshCalls, 1);
+            await completeRefresh(harness);
+          } else {
+            await _pullAndExpectNothing(tester, harness);
+          }
+        },
+        variant: bothPlatforms,
+      );
+    });
+  });
+
+  group('a TwoLevelHeader right after a pinned SliverAppBar', () {
+    testWidgets(
+      'with the default fromBottom alignment, pulling past '
+      'twiceTriggerDistance opens the second floor and twoLevelComplete '
+      'closes it',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[
+            _pinnedAppBar(),
+            const TwoLevelHeader(
+              height: _kTwoLevelHeaderHeight,
+              twoLevelWidget: Text('second floor'),
+            ),
+            _items(),
+          ],
+          enableTwoLevel: true,
+        );
+
+        final TestGesture gesture =
+            await slowPull(tester, _kPullToTwoLevel, steps: 20);
+        expect(harness.headerStatus, RefreshStatus.canTwoLevel,
+            reason: harness.describe());
+        await release(tester, gesture);
+        await pumpUntil(
+          tester,
+          () => harness.headerStatus == RefreshStatus.twoLeveling,
+          harness: harness,
+        );
+        expect(harness.twoLevelCalls, <bool>[true]);
+        expect(harness.refreshCalls, 0);
+        expect(find.text('second floor'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        harness.controller.twoLevelComplete();
+        await pumpUntil(
+          tester,
+          () => harness.headerStatus == RefreshStatus.idle,
+          harness: harness,
+        );
+        await pumpFor(tester, const Duration(seconds: 1));
+        expect(harness.twoLevelCalls, <bool>[true, false]);
+        expect(_itemTop(tester, 0), _kAppBarHeight);
+        expect(tester.takeException(), isNull);
+      },
+      variant: bothPlatforms,
+    );
+
+    // Not supported: the second floor takes the full viewport as its layout
+    // extent, but the pinned app bar leaves less room to paint, which trips
+    // the SliverGeometry assertion in debug builds. requestTwoLevel opens the
+    // second floor on both platforms, so these tests pin the current
+    // behaviour.
+    for (final TwoLevelDisplayAlignment alignment in <TwoLevelDisplayAlignment>[
+      TwoLevelDisplayAlignment.fromTop,
+      TwoLevelDisplayAlignment.fromCenter,
+    ]) {
+      testWidgets(
+        'with the ${alignment.name} alignment, opening the second floor trips '
+        'the sliver geometry assertion (not supported)',
+        (WidgetTester tester) async {
+          final RefreshHarness harness = await _pumpSlivers(
+            tester,
+            <Widget>[
+              _pinnedAppBar(),
+              TwoLevelHeader(
+                height: _kTwoLevelHeaderHeight,
+                displayAlignment: alignment,
+                twoLevelWidget: const Text('second floor'),
+              ),
+              _items(),
+            ],
+            enableTwoLevel: true,
+          );
+
+          final List<FlutterErrorDetails> errors =
+              await _collectErrors(() async {
+            harness.controller.requestTwoLevel();
+            await pumpUntil(
+              tester,
+              () => harness.headerStatus == RefreshStatus.twoLeveling,
+              harness: harness,
+            );
+            harness.controller.twoLevelComplete();
+            await pumpUntil(
+              tester,
+              () => harness.headerStatus == RefreshStatus.idle,
+              harness: harness,
+            );
+          });
+
+          expect(errors, isNotEmpty);
+          for (final FlutterErrorDetails error in errors) {
+            expect(
+              error.exceptionAsString(),
+              contains('The "layoutExtent" exceeds the "paintExtent".'),
+            );
+          }
+          expect(harness.twoLevelCalls, <bool>[true, false]);
+        },
+        variant: bothPlatforms,
+      );
+    }
+  });
+}
+
+class _TabStripDelegate extends SliverPersistentHeaderDelegate {
+  @override
+  double get minExtent => 48;
+
+  @override
+  double get maxExtent => 48;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return const SizedBox.expand(child: Text('tabs'));
+  }
+
+  @override
+  bool shouldRebuild(_TabStripDelegate oldDelegate) => false;
+}

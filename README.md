@@ -102,6 +102,8 @@ PullexRefresh(
 
 Call `controller.dispose()` when the widget that owns the controller is disposed.
 
+With `PullexRefresh.builder`, put the header first among the slivers or right after pinned app bars and pinned persistent headers. After pinned headers, use `TwoLevelHeader` only with the default `TwoLevelDisplayAlignment.fromBottom`.
+
 ---
 
 ## ⏳ Async Callbacks

@@ -153,6 +153,23 @@ class RefreshPhysics extends ScrollPhysics {
     return context.storageContext;
   }
 
+  // The header may follow pinned headers, such as a pinned SliverAppBar: they
+  // stay at the top during an overscroll, so the header shows below them.
+  // Any other sliver before the header moves with the content, so a pull
+  // there would overscroll with no indicator.
+  RenderSliverRefresh? get _headerSliver {
+    RenderSliver? child = viewportRender?.firstChild;
+    while (child != null) {
+      if (child is RenderSliverRefresh) return child;
+      if (child is! RenderSliverPinnedPersistentHeader &&
+          child is! RenderSliverFloatingPinnedPersistentHeader) {
+        return null;
+      }
+      child = viewportRender!.childAfter(child);
+    }
+    return null;
+  }
+
   @override
   bool shouldAcceptUserOffset(ScrollMetrics position) {
     if (parent is NeverScrollableScrollPhysics) {
@@ -183,8 +200,7 @@ class RefreshPhysics extends ScrollPhysics {
         return parent!.applyPhysicsToUserOffset(position, offset);
       }
     } else {
-      if ((offset > 0.0 &&
-              viewportRender?.firstChild is! RenderSliverRefresh) ||
+      if ((offset > 0.0 && _headerSliver == null) ||
           (offset < 0 && viewportRender?.lastChild is! RenderSliverLoading)) {
         return parent!.applyPhysicsToUserOffset(position, offset);
       }
@@ -242,9 +258,8 @@ class RefreshPhysics extends ScrollPhysics {
     viewportRender ??= findViewport(_storageContextOf(position));
 
     bool notFull = position.minScrollExtent == position.maxScrollExtent;
-    final bool enablePullDown = viewportRender == null
-        ? false
-        : viewportRender!.firstChild is RenderSliverRefresh;
+    final RenderSliverRefresh? sliverHeader = _headerSliver;
+    final bool enablePullDown = sliverHeader != null;
     final bool enablePullUp = viewportRender == null
         ? false
         : viewportRender!.lastChild is RenderSliverLoading;
@@ -261,9 +276,7 @@ class RefreshPhysics extends ScrollPhysics {
     double topExtra = 0.0;
     double? bottomExtra = 0.0;
     bool isHeaderResting = false;
-    if (enablePullDown) {
-      final RenderSliverRefresh sliverHeader =
-          viewportRender!.firstChild as RenderSliverRefresh;
+    if (sliverHeader != null) {
       topExtra = sliverHeader.hasLayoutExtent
           ? 0.0
           : sliverHeader.refreshIndicatorLayoutExtent;
@@ -384,9 +397,7 @@ class RefreshPhysics extends ScrollPhysics {
 
     final currentMode = controller?.headerMode?.value;
 
-    final bool enablePullDown = viewportRender == null
-        ? false
-        : viewportRender!.firstChild is RenderSliverRefresh;
+    final bool enablePullDown = _headerSliver != null;
     final bool enablePullUp = viewportRender == null
         ? false
         : viewportRender!.lastChild is RenderSliverLoading;
