@@ -449,8 +449,11 @@ void main() {
       (WidgetTester tester) async {
         final RefreshController controller = RefreshController();
         addTearDown(controller.dispose);
-        Widget refresher() =>
-            PullexRefresh(controller: controller, child: _list());
+        Widget refresher() => PullexRefresh(
+              controller: controller,
+              onRefresh: () {},
+              child: _list(),
+            );
         await pumpLocalizedApp(tester, refresher(), locale: const Locale('uk'));
         controller.requestRefresh(needMove: false);
         await tester.pump(_afterMicrotasks);

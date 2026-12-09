@@ -422,7 +422,7 @@ class ArabicPullexLocalizationsDelegate
 
 ### Refresh action
 
-In Android and iOS apps, screen readers can refresh without the pull gesture: TalkBack lists "Refresh" in its actions menu, VoiceOver in the Actions rotor, and a double tap while the list itself has focus runs it too. The action is offered while pull-down is enabled and the header is idle. It refreshes without scrolling, so the reading position stays.
+In Android and iOS apps, screen readers can refresh without the pull gesture: TalkBack lists "Refresh" in its actions menu, VoiceOver in the Actions rotor, and a double tap while the list itself has focus runs it too. The action is offered when `onRefresh` or `onRefreshAsync` is set, while pull-down is enabled and the header is idle. It refreshes without scrolling, so the reading position stays.
 
 The label is translated into the 12 built-in languages ("Refresh" in English). When a screen shows more than one list, give each its own:
 
@@ -499,7 +499,7 @@ Without `onClick`, the footer loads only when the list is scrolled to its end. S
 
 **Expect "Refresh" twice with `MaterialHeader`.** In Android and iOS apps, while its spinner is visible, screen readers can read "Refresh" for the action on the list and again for the spinner, whose label was "Refresh" in 1.0.x too. To tell them apart, give the spinner a label of your own, such as `MaterialHeader(semanticsLabel: 'Refreshing')`.
 
-**A left-to-right list in a right-to-left app.** When the Refresh action is off or missing (web, `enableSemanticsRefreshAction: false`, `enablePullDown: false`), a refresher under `Directionality(textDirection: TextDirection.ltr)` inside a labelled right-to-left `Semantics` has its status read after the list instead of before it. Wrap the refresher in a left-to-right semantics container:
+**A left-to-right list in a right-to-left app.** When the Refresh action is off or missing (web, `enableSemanticsRefreshAction: false`, `enablePullDown: false`, no `onRefresh` or `onRefreshAsync`), a refresher under `Directionality(textDirection: TextDirection.ltr)` inside a labelled right-to-left `Semantics` has its status read after the list instead of before it. Wrap the refresher in a left-to-right semantics container:
 
 ```dart
 Semantics(
@@ -515,7 +515,7 @@ Semantics(
 
 ### Widget tests in your app
 
-In Android and iOS apps the Refresh action adds a semantics node around the scroll view, and in Android, iOS and web apps the announcements add a live region node (plus an empty ordering node in right-to-left apps without the action). Widget tests run as Android unless they set another platform, so both nodes are there. App tests can notice them:
+In Android and iOS apps the Refresh action (when `onRefresh` or `onRefreshAsync` is set) adds a semantics node around the scroll view, and in Android, iOS and web apps the announcements add a live region node (plus an empty ordering node in right-to-left apps without the action). Widget tests run as Android unless they set another platform, so both nodes are there when the refresher has a refresh callback. App tests can notice them:
 
 - `find.bySemanticsLabel('Refresh')` also matches the list, so it is no longer unique when the app has its own widget labelled "Refresh"; while `MaterialHeader` refreshes it matches the spinner too. `find.byTooltip` and `find.text` are not affected.
 - `find.bySemanticsLabel` for a status text finds two matches while the status node holds it: for the whole refresh or load with "Refreshing…" and "Loading…", and for 2 seconds with a result such as "Refresh completed". `find.text` finds one. Search inside the indicator instead, for example `find.descendant(of: find.byType(BaseHeader), matching: find.bySemanticsLabel('Refresh completed'))`.

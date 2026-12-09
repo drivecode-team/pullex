@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart'
     show CupertinoLocalizations, DefaultCupertinoLocalizations;
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
 import '../../helpers/helpers.dart';
+import '../../helpers/status_node.dart';
 import '../header_cases.dart' show LinkedHeader, LinkedHeaderState;
 
 // The screen reader "Refresh" action of PullexRefresh: node A, the parent of
@@ -57,6 +60,67 @@ Widget _tappableList(List<int> taps) {
       child: Text('item $index'),
     ),
   );
+}
+
+Widget _builderScrollView(BuildContext context, ScrollPhysics physics) {
+  return CustomScrollView(
+    physics: physics,
+    slivers: <Widget>[
+      const BaseHeader(),
+      SliverFixedExtentList(
+        itemExtent: 50,
+        delegate: SliverChildBuilderDelegate(
+          (BuildContext context, int index) => Text('item $index'),
+          childCount: 30,
+        ),
+      ),
+    ],
+  );
+}
+
+ConfigurationWrapper _actionOff({bool announce = true}) {
+  return (Widget child) => RefreshConfiguration(
+        enableSemanticsRefreshAction: false,
+        enableSemanticsAnnouncements: announce,
+        child: child,
+      );
+}
+
+void _expectNoRefreshAction(WidgetTester tester) {
+  expect(
+    allSemanticsNodes(tester)
+        .where((SemanticsNode node) => node.label == _refresh),
+    isEmpty,
+    reason: 'no node may be labelled "$_refresh" without a refresh callback',
+  );
+  expect(_nodesOffering(tester, _refresh), isEmpty);
+  final SemanticsNode parent = refreshActionNode(tester);
+  expect(parent, semanticsWith(hasTapAction: false));
+  expect(customActionLabels(parent), isEmpty);
+}
+
+void _expectOneRefreshAction(WidgetTester tester) {
+  final List<SemanticsNode> offering = _nodesOffering(tester, _refresh);
+  expect(offering, hasLength(1));
+  expect(offering.single, same(refreshActionNode(tester)));
+  expect(
+    offering.single,
+    semanticsWith(label: _refresh, hasTapAction: true),
+  );
+}
+
+// Node A turned into the anchor of a right-to-left app: the pullex sort key
+// that keeps node S ahead of the list, and nothing a screen reader stops at.
+void _expectAnchor(WidgetTester tester) {
+  final SemanticsNode wrapper = refreshActionNode(tester);
+  expect(hasPullexSortKey(wrapper), isTrue,
+      reason: 'a right-to-left app keeps the anchor');
+  expect((wrapper.sortKey! as OrdinalSortKey).order, 1);
+  final SemanticsData data = wrapper.getSemanticsData();
+  expect(data.label, '');
+  expect(data.actions, 0);
+  expect(customActionLabels(wrapper), isEmpty);
+  expect(screenReaderTraversal(tester), isNot(contains(wrapper)));
 }
 
 Future<void> _startRefresh(RefreshHarness harness) async {
@@ -499,20 +563,6 @@ void main() {
     );
 
     testWidgets(
-      'without onRefresh the action is offered and still starts refreshing',
-      (WidgetTester tester) async {
-        final RefreshHarness harness =
-            await pumpRefresher(tester, countCallbacks: false);
-
-        performCustomAction(tester, refreshActionNode(tester), _refresh);
-        await tester.pump();
-
-        expect(harness.headerStatus, RefreshStatus.refreshing);
-      },
-      variant: bothPlatforms,
-    );
-
-    testWidgets(
       'a builder with a title above the list labels the node "Refresh" only '
       'and covers what the builder returned',
       (WidgetTester tester) async {
@@ -773,12 +823,14 @@ void main() {
           tester,
           PullexRefresh(
             controller: outer,
+            onRefresh: () {},
             child: ListView(
               children: <Widget>[
                 SizedBox(
                   height: 300,
                   child: PullexRefresh(
                     controller: inner,
+                    onRefresh: () {},
                     child: ListView.builder(
                       itemCount: 20,
                       itemExtent: 50,
@@ -876,6 +928,7 @@ void main() {
           PullexRefresh(
             controller: controller,
             semanticsRefreshActionLabel: '',
+            onRefresh: () {},
             child: ListView(children: const <Widget>[Text('item 0')]),
           ),
         );
@@ -926,6 +979,7 @@ void main() {
           PullexRefresh.builder(
             controller: controller,
             semanticsRefreshActionLabel: 'Refresh inbox',
+            onRefresh: () {},
             builder: (BuildContext context, ScrollPhysics physics) =>
                 CustomScrollView(
               physics: physics,
@@ -978,6 +1032,7 @@ void main() {
           PullexRefresh(
             controller: controller,
             semanticsRefreshActionLabel: 'تحديث',
+            onRefresh: () {},
             child: ListView(children: const <Widget>[Text('item 0')]),
           ),
           locale: const Locale('ar'),
@@ -1002,6 +1057,7 @@ void main() {
         await tester.pumpWidget(
           PullexRefresh.builder(
             controller: controller,
+            onRefresh: () {},
             builder: (BuildContext context, ScrollPhysics physics) =>
                 Directionality(
               textDirection: TextDirection.ltr,
@@ -1033,6 +1089,7 @@ void main() {
         addTearDown(controller.dispose);
         Widget refresher() => PullexRefresh(
               controller: controller,
+              onRefresh: () {},
               child: ListView(children: const <Widget>[Text('item 0')]),
             );
         await _pumpApp(tester, refresher(), locale: const Locale('uk'));
@@ -1048,5 +1105,321 @@ void main() {
       },
       variant: bothPlatforms,
     );
+  });
+
+  group('Refresh action without a refresh callback', () {
+    for (final bool isBuilder in <bool>[false, true]) {
+      final String constructor =
+          isBuilder ? 'PullexRefresh.builder' : 'PullexRefresh';
+      for (final TextDirection direction in TextDirection.values) {
+        final bool isRightToLeft = direction == TextDirection.rtl;
+        testWidgets(
+          '$constructor without onRefresh or onRefreshAsync offers no Refresh '
+          'action in a ${direction.name} app, the same tree as with the '
+          'action turned off${isRightToLeft ? ', anchor included' : ''}',
+          (WidgetTester tester) async {
+            Future<RefreshHarness> pump({ConfigurationWrapper? configuration}) {
+              return pumpRefresher(
+                tester,
+                countCallbacks: false,
+                builder: isBuilder ? _builderScrollView : null,
+                textDirection: direction,
+                configuration: configuration,
+              );
+            }
+
+            final RefreshHarness harness = await pump();
+            _expectNoRefreshAction(tester);
+            if (isRightToLeft) {
+              _expectAnchor(tester);
+            } else {
+              expect(hasPullexSortKey(refreshActionNode(tester)), isFalse,
+                  reason: 'a left-to-right app needs no anchor');
+            }
+            expect(requireStatusNode(tester).label, '');
+            final String withoutCallback = normalizedSemanticsSkeleton(
+                tester, find.byKey(refresherBoundaryKey));
+            expect(harness.headerStatus, RefreshStatus.idle);
+
+            await pump(configuration: _actionOff());
+            final String actionOff = normalizedSemanticsSkeleton(
+                tester, find.byKey(refresherBoundaryKey));
+
+            expect(withoutCallback, actionOff);
+          },
+          variant: bothPlatforms,
+        );
+      }
+    }
+
+    testWidgets(
+      'a Refresh replayed from a stale menu, or a tap, starts no refresh that '
+      'nothing would complete',
+      (WidgetTester tester) async {
+        final RefreshHarness harness =
+            await pumpRefresher(tester, countCallbacks: false);
+        _expectNoRefreshAction(tester);
+
+        final SemanticsNode parent = refreshActionNode(tester);
+        performCustomAction(tester, parent, _refresh, requireOffered: false);
+        performTap(tester, parent, requireOffered: false);
+        await tester.pump(Duration.zero);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(harness.headerStatus, RefreshStatus.idle,
+            reason: harness.describe());
+        expect(harness.headerLog, isEmpty, reason: harness.describe());
+      },
+      variant: bothPlatforms,
+    );
+
+    testWidgets(
+      'without a refresh callback node S still announces a refresh the app '
+      'runs through the controller',
+      (WidgetTester tester) async {
+        final RefreshHarness harness =
+            await pumpRefresher(tester, countCallbacks: false);
+        final StatusLabelJournal journal = StatusLabelJournal.attach(tester);
+
+        harness.controller.requestRefresh(needMove: false);
+        await tester.pump(Duration.zero);
+        expect(harness.headerStatus, RefreshStatus.refreshing);
+        expect(statusLabel(tester), 'Refreshing…');
+        await completeRefresh(harness);
+        await pumpFor(tester, kStatusResultHold, step: kSlowFrame);
+
+        expect(journal.spoken, <String>['Refreshing…', 'Refresh completed']);
+        expect(statusLabel(tester), '');
+      },
+      variant: bothPlatforms,
+    );
+
+    for (final bool isAsync in <bool>[false, true]) {
+      final String callback = isAsync ? 'onRefreshAsync' : 'onRefresh';
+      for (final TextDirection direction in TextDirection.values) {
+        testWidgets(
+          'adding and removing $callback in a ${direction.name} app adds and '
+          'removes the action on the same scroll position, and the action '
+          'then refreshes and is announced',
+          (WidgetTester tester) async {
+            final RefreshController controller = RefreshController();
+            addTearDown(controller.dispose);
+            int calls = 0;
+            Completer<void>? pending;
+            Future<void> pumpWith({required bool hasCallback}) {
+              return _pumpApp(
+                tester,
+                PullexRefresh(
+                  controller: controller,
+                  onRefresh: hasCallback && !isAsync ? () => calls++ : null,
+                  onRefreshAsync: hasCallback && isAsync
+                      ? () {
+                          calls++;
+                          pending = Completer<void>();
+                          return pending!.future;
+                        }
+                      : null,
+                  child: ListView.builder(
+                    itemCount: 30,
+                    itemExtent: 50,
+                    itemBuilder: (BuildContext context, int index) =>
+                        Text('item $index'),
+                  ),
+                ),
+                textDirection: direction,
+              );
+            }
+
+            void expectNoAction() {
+              _expectNoRefreshAction(tester);
+              if (direction == TextDirection.rtl) {
+                _expectAnchor(tester);
+              }
+            }
+
+            await pumpWith(hasCallback: false);
+            expectNoAction();
+            final ScrollPosition? position = controller.position;
+            expect(position, isNotNull);
+            final ScrollableState scrollable =
+                tester.state<ScrollableState>(refresherScrollable());
+            position!.jumpTo(120);
+            await tester.pump();
+
+            void expectSameScrollView() {
+              expect(controller.position, same(position));
+              expect(tester.state<ScrollableState>(refresherScrollable()),
+                  same(scrollable));
+              expect(controller.position!.pixels, 120);
+            }
+
+            await pumpWith(hasCallback: true);
+            _expectOneRefreshAction(tester);
+            expectSameScrollView();
+
+            await pumpWith(hasCallback: false);
+            expectNoAction();
+            expectSameScrollView();
+
+            position.jumpTo(0);
+            await pumpWith(hasCallback: true);
+            _expectOneRefreshAction(tester);
+            expect(controller.position, same(position));
+            final StatusLabelJournal journal =
+                StatusLabelJournal.attach(tester);
+
+            performCustomAction(tester, refreshActionNode(tester), _refresh);
+            await tester.pump(Duration.zero);
+            expect(controller.headerStatus, RefreshStatus.refreshing);
+            expect(calls, 1);
+            expect(statusLabel(tester), 'Refreshing…');
+            if (isAsync) {
+              pending!.complete();
+            } else {
+              controller.refreshCompleted();
+            }
+            await pumpUntil(
+              tester,
+              () => controller.headerStatus == RefreshStatus.idle,
+              reason: 'the header did not return to idle',
+            );
+            await pumpFor(tester, kStatusResultHold, step: kSlowFrame);
+            expect(
+                journal.spoken, <String>['Refreshing…', 'Refresh completed']);
+
+            // The end of a refresh replaces the physics and with them the
+            // position (RefreshController reads it again then).
+            final ScrollPosition? afterRefresh = controller.position;
+            await pumpWith(hasCallback: false);
+            expectNoAction();
+            expect(controller.position, same(afterRefresh));
+            expect(calls, 1);
+          },
+          variant: bothPlatforms,
+        );
+      }
+    }
+
+    testWidgets(
+      'with announcements off, adding onRefresh brings the action, which '
+      'follows the header status, and removing it takes the action away',
+      (WidgetTester tester) async {
+        final RefreshController controller = RefreshController();
+        addTearDown(controller.dispose);
+        int calls = 0;
+        Future<void> pumpWith({required bool hasCallback}) {
+          return _pumpApp(
+            tester,
+            RefreshConfiguration(
+              enableSemanticsAnnouncements: false,
+              child: PullexRefresh(
+                controller: controller,
+                onRefresh: hasCallback ? () => calls++ : null,
+                child: ListView.builder(
+                  itemCount: 30,
+                  itemExtent: 50,
+                  itemBuilder: (BuildContext context, int index) =>
+                      Text('item $index'),
+                ),
+              ),
+            ),
+          );
+        }
+
+        await pumpWith(hasCallback: false);
+        _expectNoRefreshAction(tester);
+        expect(liveRegionNodes(tester), isEmpty);
+
+        await pumpWith(hasCallback: true);
+        _expectOneRefreshAction(tester);
+
+        performCustomAction(tester, refreshActionNode(tester), _refresh);
+        await tester.pump(Duration.zero);
+        await tester.pump();
+        expect(controller.headerStatus, RefreshStatus.refreshing);
+        expect(calls, 1);
+        expect(customActionLabels(refreshActionNode(tester)), isEmpty,
+            reason: 'the custom action is offered only while idle, so the '
+                'layer must hear the header status once onRefresh is added');
+
+        controller.refreshCompleted();
+        await pumpUntil(
+          tester,
+          () => controller.headerStatus == RefreshStatus.idle,
+          reason: 'the header did not return to idle',
+        );
+        await tester.pump();
+        _expectOneRefreshAction(tester);
+
+        await pumpWith(hasCallback: false);
+        _expectNoRefreshAction(tester);
+        expect(liveRegionNodes(tester), isEmpty);
+      },
+      variant: bothPlatforms,
+    );
+
+    for (final bool isAsync in <bool>[false, true]) {
+      final String callback = isAsync ? 'onRefreshAsync' : 'onRefresh';
+      testWidgets(
+        'removing $callback while refreshing takes the action away, and the '
+        'refresh already running still ends and is announced',
+        (WidgetTester tester) async {
+          final RefreshController controller = RefreshController();
+          addTearDown(controller.dispose);
+          final Completer<void> pending = Completer<void>();
+          Future<void> pumpWith({required bool hasCallback}) {
+            return _pumpApp(
+              tester,
+              PullexRefresh(
+                controller: controller,
+                onRefresh: hasCallback && !isAsync ? () {} : null,
+                onRefreshAsync:
+                    hasCallback && isAsync ? () => pending.future : null,
+                child: ListView.builder(
+                  itemCount: 30,
+                  itemExtent: 50,
+                  itemBuilder: (BuildContext context, int index) =>
+                      Text('item $index'),
+                ),
+              ),
+            );
+          }
+
+          await pumpWith(hasCallback: true);
+          final StatusLabelJournal journal = StatusLabelJournal.attach(tester);
+          performCustomAction(tester, refreshActionNode(tester), _refresh);
+          await tester.pump(Duration.zero);
+          expect(controller.headerStatus, RefreshStatus.refreshing);
+
+          await pumpWith(hasCallback: false);
+          expect(tester.takeException(), isNull);
+          // The Material header's spinner is labelled "Refresh" while it
+          // runs, so node A is checked on its own here.
+          final SemanticsNode wrapper = refreshActionNode(tester);
+          expect(wrapper, semanticsWith(hasTapAction: false));
+          expect(wrapper.getSemanticsData().label, '');
+          expect(_nodesOffering(tester, _refresh), isEmpty);
+          expect(controller.headerStatus, RefreshStatus.refreshing);
+          expect(statusLabel(tester), 'Refreshing…');
+
+          if (isAsync) {
+            pending.complete();
+          } else {
+            controller.refreshCompleted();
+          }
+          await pumpUntil(
+            tester,
+            () => controller.headerStatus == RefreshStatus.idle,
+            reason: 'the refresh started before the removal did not end',
+          );
+          await pumpFor(tester, kStatusResultHold, step: kSlowFrame);
+          expect(journal.spoken, <String>['Refreshing…', 'Refresh completed']);
+          _expectNoRefreshAction(tester);
+          expect(tester.takeException(), isNull);
+        },
+        variant: bothPlatforms,
+      );
+    }
   });
 }

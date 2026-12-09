@@ -373,6 +373,7 @@ void main() {
                 children: <Widget>[
                   PullexRefresh(
                     controller: controller,
+                    onRefresh: () {},
                     child: ListView.builder(
                       itemCount: 30,
                       itemExtent: 50,

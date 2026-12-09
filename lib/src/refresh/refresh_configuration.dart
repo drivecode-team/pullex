@@ -148,9 +148,10 @@ class RefreshConfiguration extends InheritedWidget {
   ///
   /// Defaults to true. Android and iOS apps only: on the web and on desktop the
   /// Flutter engine cannot run custom semantics actions, so nothing is added
-  /// there. The action is offered while pull-down is enabled and the header is
-  /// idle; a double tap while the list itself has screen reader focus runs
-  /// the same refresh.
+  /// there. The action is offered only by a refresher with
+  /// [PullexRefresh.onRefresh] or [PullexRefresh.onRefreshAsync], while
+  /// pull-down is enabled and the header is idle; a double tap while the list
+  /// itself has screen reader focus runs the same refresh.
   final bool enableSemanticsRefreshAction;
 
   /// Whether [PullexRefresh] widgets below announce refresh and load progress
