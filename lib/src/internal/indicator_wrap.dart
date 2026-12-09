@@ -81,11 +81,20 @@ abstract class LoadIndicator extends StatefulWidget {
 
   /// Called when the user taps the footer, whatever its status.
   ///
+  /// A tap starts no load by itself; call [RefreshController.requestLoading]
+  /// from here. Then users who cannot drag, including screen reader users who
+  /// move focus onto the footer, can load more and retry after a failed load,
+  /// which scrolling alone may not allow (see
+  /// [RefreshConfiguration.enableBallisticLoad] and
+  /// [RefreshConfiguration.enableLoadingWhenFailed]).
+  ///
   /// When it is set, screen readers present the footer as a button labelled
   /// with what the footer shows; without it the footer offers no tap action.
   /// Widgets in the footer with semantics of their own, such as buttons, stay
   /// separate items. The package adds no label of its own, so give content
-  /// without text a label, for example with [Icon.semanticLabel].
+  /// without text a label, for example with [Icon.semanticLabel]. The idle
+  /// text of [BaseFooter], "Pull up to load more", describes a gesture rather
+  /// than the tap, so pass something like `idleText: 'Tap to load more'`.
   ///
   /// In statuses where a tap should do nothing, such as [LoadStatus.noMore],
   /// rebuild the footer with `onClick: null`: a tap then does nothing, screen
@@ -947,7 +956,8 @@ abstract mixin class RefreshProcessor {
   /// Called when the header is about to refresh.
   ///
   /// After a pull, the status becomes [RefreshStatus.refreshing] and
-  /// [PullexRefresh.onRefresh] is called once the returned future completes.
+  /// [PullexRefresh.onRefresh] or [PullexRefresh.onRefreshAsync] is called
+  /// once the returned future completes.
   /// A refresh started by [RefreshController.requestRefresh] does not wait
   /// for it. The default completes at once.
   Future readyToRefresh() {
@@ -991,7 +1001,8 @@ abstract mixin class LoadingProcessor {
   /// Called when the footer is about to load.
   ///
   /// After a scroll to the end, the status becomes [LoadStatus.loading] and
-  /// [PullexRefresh.onLoading] is called once the returned future completes.
+  /// [PullexRefresh.onLoading] or [PullexRefresh.onLoadingAsync] is called
+  /// once the returned future completes.
   /// A load started by [RefreshController.requestLoading] does not wait for
   /// it. The default completes at once.
   Future readyToLoad() {

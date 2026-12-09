@@ -152,6 +152,30 @@ class RefreshController {
         .then((_) => hadFrame ? null : WidgetsBinding.instance.endOfFrame);
   }
 
+  /// Starts a refresh from code, as a pull past the trigger distance would.
+  ///
+  /// With [needMove] true, the default, the list stops taking drags and
+  /// scrolls to the header over [duration] with [curve]; then the status
+  /// becomes [RefreshStatus.refreshing]. With [needMove] false the list does
+  /// not scroll, so the reading position stays, and the status becomes
+  /// refreshing a microtask later. [needCallback] false starts the refresh
+  /// without calling [PullexRefresh.onRefresh] or
+  /// [PullexRefresh.onRefreshAsync], so the app has to end it; it applies
+  /// only with [needMove] true.
+  ///
+  /// The returned future completes once the header is refreshing, not when
+  /// the refresh ends. If [refreshCompleted] or [refreshFailed] is called
+  /// first, it completes without starting the refresh, and if the
+  /// [PullexRefresh] is removed before then, it completes right away. While
+  /// the header is refreshing, or the second floor is open, opening or
+  /// closing, an already completed future is returned and nothing changes.
+  ///
+  /// Returns null and does nothing when the controller is not attached to a
+  /// mounted [PullexRefresh] or that refresher has no header, for example
+  /// with [PullexRefresh.enablePullDown] and [PullexRefresh.enableTwoLevel]
+  /// false. Call it after the first frame: until a header or footer has been
+  /// laid out, which never happens on a refresher with neither, debug builds
+  /// fail an assert.
   Future<void>? requestRefresh({
     bool needMove = true,
     bool needCallback = true,
@@ -211,6 +235,24 @@ class RefreshController {
     });
   }
 
+  /// Opens the second floor from code, as a pull past
+  /// [RefreshConfiguration.twiceTriggerDistance] would, for a refresher with
+  /// [PullexRefresh.enableTwoLevel].
+  ///
+  /// The status becomes [RefreshStatus.twoLevelOpening] at once, and after
+  /// the frame the header calls [PullexRefresh.onTwoLevel] with true. The
+  /// list then scrolls over [duration] with [curve], and the status becomes
+  /// [RefreshStatus.twoLeveling] once the second floor is fully open. If the
+  /// header is removed before that, the status returns to
+  /// [RefreshStatus.idle].
+  ///
+  /// The returned future completes when the scroll ends, or right away if
+  /// the [PullexRefresh] is removed before then. An already completed future
+  /// is returned and nothing changes when the controller is not attached to a
+  /// mounted [PullexRefresh], the refresher has no header, or the header is
+  /// refreshing, shows a completed or failed refresh, or its second floor is
+  /// already open, opening or closing. Call it after the first frame: until
+  /// a header or footer has been laid out, debug builds fail an assert.
   Future<void> requestTwoLevel({
     Duration duration = const Duration(milliseconds: 300),
     Curve curve = Curves.linear,
@@ -252,6 +294,29 @@ class RefreshController {
     });
   }
 
+  /// Starts a load from code, as a scroll to the end of the list would.
+  ///
+  /// With [needMove] true, the default, the list stops taking drags and
+  /// scrolls to its end over [duration] with [curve]; then the status becomes
+  /// [LoadStatus.loading]. With [needMove] false the list does not scroll and
+  /// the status becomes loading a microtask later. [needCallback] false
+  /// starts the load without calling [PullexRefresh.onLoading] or
+  /// [PullexRefresh.onLoadingAsync], so the app has to end it; it applies
+  /// only with [needMove] true. A load starts from any footer status other
+  /// than loading, including [LoadStatus.failed] and [LoadStatus.noMore].
+  ///
+  /// The returned future completes once the footer is loading, not when the
+  /// load ends. If [loadComplete], [loadFailed] or [loadNoData] is called
+  /// first, it completes without starting the load, and if the
+  /// [PullexRefresh] is removed before then, it completes right away. While
+  /// the footer is loading, an already completed future is returned and
+  /// nothing changes.
+  ///
+  /// Returns null and does nothing when the controller is not attached to a
+  /// mounted [PullexRefresh] or that refresher has no footer, for example
+  /// with [PullexRefresh.enablePullUp] false. Call it after the first frame:
+  /// until a header or footer has been laid out, which never happens on a
+  /// refresher with neither, debug builds fail an assert.
   Future<void>? requestLoading({
     bool needMove = true,
     bool needCallback = true,
@@ -379,6 +444,17 @@ class RefreshController {
     }
   }
 
+  /// Closes the second floor opened by a pull or by [requestTwoLevel].
+  ///
+  /// The status becomes [RefreshStatus.twoLevelClosing] at once and the
+  /// header calls [PullexRefresh.onTwoLevel] with false. After the frame the
+  /// list scrolls back over [duration] with [curve], and the status becomes
+  /// [RefreshStatus.idle] when that scroll ends, or after the frame when the
+  /// refresher has no header or footer left to scroll.
+  ///
+  /// Always returns null; the closing goes on after this call returns, so
+  /// listen to [headerMode] to learn when it ends. Does nothing when the
+  /// controller is not attached to a mounted [PullexRefresh].
   Future<void>? twoLevelComplete({
     Duration duration = const Duration(milliseconds: 500),
     Curve curve = Curves.linear,

@@ -14,6 +14,8 @@
 /// when the user scrolls to the end. The app reports the outcome of
 /// [PullexRefresh.onRefresh] and [PullexRefresh.onLoading] through a
 /// [RefreshController], which can also start a refresh or a load from code.
+/// With [PullexRefresh.onRefreshAsync] and [PullexRefresh.onLoadingAsync]
+/// instead, the returned `Future` completes or fails the header and footer.
 /// A [RefreshConfiguration] above one or more refreshers sets their shared
 /// defaults.
 ///

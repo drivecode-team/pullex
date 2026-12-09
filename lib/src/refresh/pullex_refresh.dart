@@ -255,8 +255,21 @@ class PullexRefresh extends StatefulWidget {
             'PullexRefresh: pass either onLoading or onLoadingAsync, not both.'),
         builder = null;
 
-  /// Creates a PullexRefresh widget using a custom builder.
-  /// Useful when integrating with advanced widgets like NestedScrollView.
+  /// Creates a PullexRefresh widget whose scroll view [builder] builds.
+  ///
+  /// Useful when integrating with advanced widgets like [NestedScrollView].
+  /// The scroll view has to use the physics passed to [builder] and hold the
+  /// header and footer among its slivers, for example a [MaterialHeader]
+  /// first and a [BaseFooter] last: [enablePullDown] and [enablePullUp] do
+  /// not add them here.
+  ///
+  /// Without a header, a pull refreshes nothing and
+  /// [RefreshController.requestRefresh] does nothing: it returns null when the
+  /// scroll view has a footer, and debug builds fail an assert when it has
+  /// neither. Screen readers on
+  /// Android and iOS are still offered the "Refresh" action while
+  /// [enablePullDown] is true, and it does nothing, so pass
+  /// `enablePullDown: false` for a scroll view without a header.
   PullexRefresh.builder({
     super.key,
     required this.controller,

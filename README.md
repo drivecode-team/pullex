@@ -8,6 +8,7 @@ Forked from [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pull
 ## ✨ What's New in 1.1.0
 
 - `onRefreshAsync` and `onLoadingAsync`: return a `Future` and the header and footer complete or fail on their own (see Async Callbacks below)
+- Screen readers get a "Refresh" action and hear refresh and load status (see Accessibility below)
 - Fixes in refresh and load-more state handling: switching or re-keying a `RefreshController`, calls made after the refresher is disposed, `initialRefreshStatus`, `requestRefresh()` / `requestLoading()` on slow frames, and two-level header transitions
 - `MaterialHeader` works under `CupertinoApp` and `WidgetsApp`
 - `WaterDropHeader` no longer overflows at large text scales
@@ -48,6 +49,7 @@ final controller = RefreshController();
 - ✅ `HeaderLinkProxy` / `FooterLinkProxy` for indicators placed outside the scroll view
 - ✅ `RefreshConfiguration` for shared defaults in a subtree
 - ✅ 12 built-in localizations
+- ✅ Screen reader refresh action and status announcements
 - ✅ No dependencies other than the Flutter SDK
 
 ---
@@ -329,6 +331,185 @@ MaterialApp(
   ],
 )
 ```
+
+---
+
+## ♿ Accessibility
+
+`PullexRefresh` adds two screen reader features, both on by default: a Refresh action and status announcements. Each can be turned off in a `RefreshConfiguration`. Loading more still needs a scroll unless the footer has an `onClick`; see Tips.
+
+### Refresh action
+
+In Android and iOS apps, screen readers can refresh without the pull gesture: TalkBack lists "Refresh" in its actions menu, VoiceOver in the Actions rotor, and a double tap while the list itself has focus runs it too. The action is offered while pull-down is enabled and the header is idle. It refreshes without scrolling, so the reading position stays.
+
+The label is translated into the 12 built-in languages ("Refresh" in English). When a screen shows more than one list, give each its own:
+
+```dart
+PullexRefresh(
+  controller: _controller,
+  semanticsRefreshActionLabel: 'Refresh inbox',
+  onRefreshAsync: _reload,
+  child: ListView(children: _tiles),
+)
+```
+
+Web and desktop apps get no action, because the Flutter engine does not run custom semantics actions there. To turn it off, pass `enableSemanticsRefreshAction: false` to `RefreshConfiguration`.
+
+### Status announcements
+
+In Android, iOS and web apps, each `PullexRefresh` announces "Refreshing…", "Refresh completed", "Refresh failed", "Loading…", "Load failed" and "No more data" through a polite live region that screen readers read just before the list. A load that ends with more data to come clears "Loading…" without an announcement.
+
+- A result is announced only after a refresh or load the list saw running. It stays on the node for 2 seconds; on Android and iOS it stays while a screen reader focuses it, for up to 10 seconds.
+- The texts come from `PullexLocalizations`, not from texts passed to a header or footer: with `BaseHeader(refreshingText: 'Syncing…')` the screen shows "Syncing…" while "Refreshing…" is announced. See Your own texts below.
+- macOS, Windows and Linux apps get no announcements, because the Flutter engine does not pass live regions to screen readers there.
+
+To turn them off, for example when the app announces results itself, pass `enableSemanticsAnnouncements: false` to `RefreshConfiguration`.
+
+### Tips
+
+**Keep the reading position.** Start a refresh from your own button with `requestRefresh(needMove: false)`: the list does not scroll to the top, and the start of the refresh is announced. A refresh requested with `needCallback: false` and the default `needMove: true` is not announced at all, neither its start nor its result.
+
+**Offer a refresh button.** Web and desktop apps have no Refresh action, and keyboard and switch users cannot pull. A button in `Scaffold.appBar` works with touch, keyboard, switch access and screen readers on every platform:
+
+```dart
+Scaffold(
+  appBar: AppBar(
+    title: const Text('Inbox'),
+    actions: [
+      IconButton(
+        icon: const Icon(Icons.refresh),
+        tooltip: 'Refresh',
+        onPressed: () => _controller.requestRefresh(needMove: false),
+      ),
+    ],
+  ),
+  body: PullexRefresh(
+    controller: _controller,
+    onRefreshAsync: _reload,
+    child: ListView(children: _tiles),
+  ),
+)
+```
+
+Keep the app bar in `Scaffold.appBar` rather than a `SliverAppBar` inside the refresher's scroll view. Inside it, screen readers reach "Refresh" before the screen title, and with `initialRefresh` the status is the first thing they read.
+
+**Let users tap to load more.** Give the footer an `onClick` that calls `requestLoading()`. Screen readers then present the footer as a button labelled with its text, so replace "Pull up to load more", which describes a gesture:
+
+```dart
+PullexRefresh(
+  controller: _controller,
+  enablePullUp: true,
+  footer: BaseFooter(
+    idleText: 'Tap to load more',
+    failedText: 'Load failed. Tap to retry',
+    onClick: _hasMore ? () => _controller.requestLoading() : null,
+  ),
+  onLoadingAsync: _loadMore,
+  child: ListView(children: _tiles),
+)
+```
+
+Without `onClick`, the footer loads only when the list is scrolled to its end. Screen reader scroll gestures, such as VoiceOver's three-finger swipe and TalkBack's scroll actions, count as drags, so they load like a finger does. Some ways of reaching the end do not load, or load only after extra steps:
+
+- Moving screen reader focus onto the footer scrolls it into view without loading. VoiceOver does this when its user swipes from row to row, so at the end of the list they hear "Pull up to load more" and nothing loads. A list at its end offers no further scroll, so they have to scroll back and then forward again.
+- After `loadFailed()`, a drag toward the end retries. Screen reader and keyboard users get no scroll toward the end while the list is already there, so they too have to scroll away and back.
+- With `enableBallisticLoad: false`, only a drag that reaches the end loads. Keyboard scrolling, `animateTo` and flings that reach the end do not.
+- With `enableLoadingWhenFailed: false`, no scrolling retries after `loadFailed()`, for any user; only `requestLoading()` does.
+
+**Expect "Refresh" twice with `MaterialHeader`.** In Android and iOS apps, while its spinner is visible, screen readers can read "Refresh" for the action on the list and again for the spinner, whose label was "Refresh" in 1.0.x too. To tell them apart, give the spinner a label of your own, such as `MaterialHeader(semanticsLabel: 'Refreshing')`.
+
+**Your own texts.** The announcements and the texts of the built-in headers and footers come from the `RefreshString` of `PullexLocalizations`. To change them, implement `RefreshString` and load it from a delegate listed before `PullexLocalizations.delegate`. This one replaces the English texts:
+
+```dart
+class AppRefreshString implements RefreshString {
+  @override
+  String? idleRefreshText = 'Pull down to sync';
+  @override
+  String? canRefreshText = 'Release to sync';
+  @override
+  String? refreshingText = 'Syncing…';
+  @override
+  String? refreshCompleteText = 'Synced';
+  @override
+  String? refreshFailedText = 'Sync failed';
+  @override
+  String? canTwoLevelText = 'Release to open';
+  @override
+  String? idleLoadingText = 'Pull up to load more';
+  @override
+  String? canLoadingText = 'Release to load more';
+  @override
+  String? loadingText = 'Loading…';
+  @override
+  String? loadFailedText = 'Could not load';
+  @override
+  String? noMoreText = 'No more items';
+}
+
+class AppPullexLocalizationsDelegate
+    extends LocalizationsDelegate<PullexLocalizations> {
+  const AppPullexLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'en';
+
+  @override
+  Future<PullexLocalizations> load(Locale locale) =>
+      SynchronousFuture<PullexLocalizations>(
+        PullexLocalizations(locale)..values['en'] = AppRefreshString(),
+      );
+
+  @override
+  bool shouldReload(AppPullexLocalizationsDelegate old) => false;
+}
+```
+
+Implement `RefreshString` rather than extending `EnRefreshString`: in an app in another language, the texts of an `EnRefreshString` subclass are marked as English, so screen readers may read them with an English voice.
+
+**Languages without a translation.** `PullexLocalizations.delegate` supports the 12 languages listed under Localization. In any other language, such as Arabic, the indicators, the announcements and the action label fall back to English, and in debug builds Flutter reports that no `PullexLocalizations` delegate supports the locale, which fails widget tests. To avoid that report, list a delegate of your own for the language before `PullexLocalizations.delegate`, and set `semanticsRefreshActionLabel` to translate the action:
+
+```dart
+class ArabicPullexLocalizationsDelegate
+    extends LocalizationsDelegate<PullexLocalizations> {
+  const ArabicPullexLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'ar';
+
+  // Uses the English strings; add an 'ar' entry to `values` to translate.
+  @override
+  Future<PullexLocalizations> load(Locale locale) =>
+      SynchronousFuture<PullexLocalizations>(PullexLocalizations(locale));
+
+  @override
+  bool shouldReload(ArabicPullexLocalizationsDelegate old) => false;
+}
+```
+
+**A left-to-right list in a right-to-left app.** When the Refresh action is off or missing (web, `enableSemanticsRefreshAction: false`, `enablePullDown: false`), a refresher under `Directionality(textDirection: TextDirection.ltr)` inside a labelled right-to-left `Semantics` has its status read after the list instead of before it. Wrap the refresher in a left-to-right semantics container:
+
+```dart
+Semantics(
+  container: true,
+  textDirection: TextDirection.ltr,
+  child: PullexRefresh(
+    controller: _controller,
+    onRefreshAsync: _reload,
+    child: ListView(children: _tiles),
+  ),
+)
+```
+
+### Widget tests in your app
+
+In Android and iOS apps the Refresh action adds a semantics node around the scroll view, and in Android, iOS and web apps the announcements add a live region node (plus an empty ordering node in right-to-left apps without the action). Widget tests run as Android unless they set another platform, so both nodes are there. App tests can notice them:
+
+- `find.bySemanticsLabel('Refresh')` also matches the list, so it is no longer unique when the app has its own widget labelled "Refresh"; while `MaterialHeader` refreshes it matches the spinner too. `find.byTooltip` and `find.text` are not affected.
+- `find.bySemanticsLabel` for a status text finds two matches while the status node holds it: for the whole refresh or load with "Refreshing…" and "Loading…", and for 2 seconds with a result such as "Refresh completed". `find.text` finds one. Search inside the indicator instead, for example `find.descendant(of: find.byType(BaseHeader), matching: find.bySemanticsLabel('Refresh completed'))`.
+- Whole-tree semantics comparisons and traversal-order checks see the new nodes, and tap target guideline checks can fail for a refresher shorter than 48 px that does not touch the screen edges.
+- `tester.takeAnnouncements()` does not record these announcements: they are live region label changes, not `SemanticsService` announcements.
+
+`RefreshConfiguration(enableSemanticsRefreshAction: false, enableSemanticsAnnouncements: false)` restores the semantics tree of 1.0.x, apart from the footer, the header's position in the tree and the item count; see the [CHANGELOG](CHANGELOG.md).
 
 ---
 

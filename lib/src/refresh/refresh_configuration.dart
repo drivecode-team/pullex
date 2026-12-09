@@ -71,10 +71,34 @@ class RefreshConfiguration extends InheritedWidget {
   /// Whether a fling can start a refresh.
   final bool enableBallisticRefresh;
 
-  /// Whether a fling can start a load.
+  /// Whether a scroll that reaches the end without being dragged there can
+  /// start a load.
+  ///
+  /// When true, a load starts once a fling comes within
+  /// [footerTriggerDistance] of the end, or a drag or a scroll animation ends
+  /// there. Scroll animations include keyboard scrolling and
+  /// [ScrollController.animateTo]. When false, only a drag that comes within
+  /// [footerTriggerDistance] of the end, so that the footer shows
+  /// [LoadStatus.canLoading], starts a load when it is released. Screen
+  /// reader scroll actions count as drags.
+  ///
+  /// With false, keyboard users cannot load more by scrolling; give the
+  /// footer an `onClick`, such as [BaseFooter.onClick], that calls
+  /// [RefreshController.requestLoading].
+  ///
+  /// Defaults to true.
   final bool enableBallisticLoad;
 
-  /// Whether a footer in the failed state can start a load.
+  /// Whether scrolling to the end again starts a load after a failed one
+  /// ([LoadStatus.failed]).
+  ///
+  /// When true, a drag toward the end retries. Screen readers and the
+  /// keyboard offer no scroll toward the end while the list is already there,
+  /// so their users have to scroll away from the end and back. When false,
+  /// scrolling never retries; only [RefreshController.requestLoading] does,
+  /// for example from the footer's `onClick`, such as [BaseFooter.onClick].
+  ///
+  /// Defaults to true.
   final bool enableLoadingWhenFailed;
 
   /// Whether a footer in the no-more-data state can start a load.

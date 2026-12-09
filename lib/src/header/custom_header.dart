@@ -50,7 +50,14 @@ typedef FooterBuilder = Widget Function(BuildContext context, LoadStatus? mode);
 /// - [CustomFooter], a custom Indicator for footer.
 class CustomHeader extends RefreshIndicator {
   final HeaderBuilder builder;
+
+  /// Called when the header is about to refresh.
+  ///
+  /// After a pull, [PullexRefresh.onRefresh] or
+  /// [PullexRefresh.onRefreshAsync] is called once the returned future
+  /// completes.
   final VoidFutureCallBack? readyToRefresh;
+
   final VoidFutureCallBack? endRefresh;
   final OffsetCallBack? onOffsetChange;
   final ModeChangeCallBack<RefreshStatus>? onModeChange;
@@ -140,7 +147,14 @@ class CustomFooter extends LoadIndicator {
   final FooterBuilder builder;
   final OffsetCallBack? onOffsetChange;
   final ModeChangeCallBack<LoadStatus>? onModeChange;
+
+  /// Called when the footer is about to load.
+  ///
+  /// After a scroll to the end, [PullexRefresh.onLoading] or
+  /// [PullexRefresh.onLoadingAsync] is called once the returned future
+  /// completes.
   final VoidFutureCallBack? readyLoading;
+
   final VoidFutureCallBack? endLoading;
   final VoidCallback? onResetValue;
 

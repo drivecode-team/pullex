@@ -56,8 +56,9 @@ class StretchHeader extends RefreshIndicator {
   /// Called when the header is about to refresh, while the shape bounces
   /// back.
   ///
-  /// After a pull, [PullexRefresh.onRefresh] is called once the returned
-  /// future completes.
+  /// After a pull, [PullexRefresh.onRefresh] or
+  /// [PullexRefresh.onRefreshAsync] is called once the returned future
+  /// completes.
   final VoidFutureCallBack? readyRefresh;
 
   /// Called when the refresh completes or fails; the shape plays
