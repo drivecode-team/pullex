@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pullex/pullex.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pullex_example/arabic_pullex_localizations.dart';
 import 'package:pullex_example/ui/base_header/base_header_example.dart';
 import 'package:pullex_example/ui/custom_header/custom_header_example.dart';
 import 'package:pullex_example/ui/load_more_base_header/load_more_base_header_example.dart';
@@ -35,7 +36,13 @@ class _MyAppState extends State<MyApp> {
         theme: ThemeData(
           primarySwatch: Colors.blue,
         ),
+        darkTheme: ThemeData(
+          primarySwatch: Colors.blue,
+          brightness: Brightness.dark,
+        ),
+        themeMode: ThemeMode.system,
         localizationsDelegates: const [
+          ArabicPullexLocalizationsDelegate(),
           PullexLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
@@ -44,7 +51,6 @@ class _MyAppState extends State<MyApp> {
         supportedLocales: const [
           Locale('en'),
           Locale('uk'),
-          Locale('ru'),
           Locale('fr'),
           Locale('de'),
           Locale('es'),
@@ -55,6 +61,7 @@ class _MyAppState extends State<MyApp> {
           Locale('pt'),
           Locale('sv'),
           Locale('nl'),
+          Locale('ar'),
         ],
         home: ExampleHomePage(
           enableRefreshHaptics: _enableRefreshHaptics,

@@ -255,4 +255,53 @@ void main() {
     },
     variant: _platforms,
   );
+
+  testWidgets('home page uses a dark theme when the device is dark',
+      (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const MyApp());
+
+    final context = tester.element(find.byType(ExampleHomePage));
+    expect(Theme.of(context).brightness, Brightness.dark);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Base Header Example refreshes right-to-left in English under Arabic',
+    (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await _openDemo(tester, 'Base Header Example');
+      final controller = _controllerOf(tester);
+      expect(
+        Directionality.of(tester.element(find.byType(PullexRefresh))),
+        TextDirection.rtl,
+      );
+
+      await _pullUntilArmed(tester);
+      await _pumpUntil(
+        tester,
+        () => controller.headerStatus == RefreshStatus.refreshing,
+        timeout: const Duration(seconds: 2),
+        reason: 'releasing an armed header starts the refresh',
+      );
+      expect(find.text('Refreshing…'), findsOneWidget);
+      await _pumpUntil(
+        tester,
+        () => controller.headerStatus == RefreshStatus.completed,
+        timeout: const Duration(seconds: 5),
+        reason: 'the demo completes the refresh',
+      );
+      expect(find.text('Refresh completed'), findsOneWidget);
+      await _pumpUntil(
+        tester,
+        () => controller.headerStatus == RefreshStatus.idle,
+        timeout: const Duration(seconds: 4),
+        reason: 'the header resets after the refresh',
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: _platforms,
+  );
 }
