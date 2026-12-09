@@ -9,12 +9,17 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pullex/src/internal/chinese_script.dart';
 
 /// Localized strings for the built-in indicators: [BaseHeader], [BaseFooter],
 /// [WaterDropHeader] and [TwoLevelHeader].
 ///
-/// Supported languages (12): English, Chinese, French, Ukrainian, Italian,
-/// Japanese, German, Spanish, Dutch, Swedish, Portuguese and Korean.
+/// Supported languages (12): English, Chinese (Simplified and Traditional),
+/// French, Ukrainian, Italian, Japanese, German, Spanish, Dutch, Swedish,
+/// Portuguese and Korean.
+///
+/// Traditional Chinese is used for the Hant script, and for Hong Kong and
+/// Taiwan unless the script is Hans, as in Flutter's Material localizations.
 ///
 /// ## Sample code
 ///
@@ -109,10 +114,17 @@ class PullexLocalizations {
   /// Creates the strings for [locale].
   PullexLocalizations(this.locale);
 
-  /// The translations, keyed by language code.
+  // Marks the Traditional tables pullex creates, so a shipped table copied
+  // into another instance's values is still known not to be the app's own.
+  static final Expando<bool> _shippedTraditionalChinese =
+      Expando<bool>('shippedTraditionalChinese');
+
+  /// The translations, keyed by language code, and `'zh_Hant'` for
+  /// Traditional Chinese.
   Map<String, RefreshString> values = {
     'en': EnRefreshString(),
     'zh': ChRefreshString(),
+    'zh_Hant': _newShippedTraditionalChinese(),
     'fr': FrRefreshString(),
     'uk': UkRefreshString(),
     'it': ItRefreshString(),
@@ -127,7 +139,22 @@ class PullexLocalizations {
 
   /// The strings for the language of [locale], or English when that language
   /// has no translation.
+  ///
+  /// A Traditional Chinese [locale] gets `values['zh_Hant']`. An app that
+  /// customized `values['zh']` but left the shipped `values['zh_Hant']` in
+  /// place keeps getting `values['zh']`, as before Traditional Chinese
+  /// shipped; such an app opts in with
+  /// `values['zh_Hant'] = ZhHantRefreshString()`.
   RefreshString? get currentLocalization {
+    if (isTraditionalChinese(locale)) {
+      final RefreshString? traditional = values['zh_Hant'];
+      final RefreshString? chinese = values['zh'];
+      if (traditional != null &&
+          (_shippedTraditionalChinese[traditional] != true ||
+              (chinese != null && _hasSimplifiedChineseTexts(chinese)))) {
+        return traditional;
+      }
+    }
     if (values.containsKey(locale.languageCode)) {
       return values[locale.languageCode];
     }
@@ -143,6 +170,29 @@ class PullexLocalizations {
   /// [context], or null when none of its delegates loaded them.
   static PullexLocalizations? of(BuildContext context) {
     return Localizations.of(context, PullexLocalizations);
+  }
+
+  static RefreshString _newShippedTraditionalChinese() {
+    final RefreshString strings = ZhHantRefreshString();
+    _shippedTraditionalChinese[strings] = true;
+    return strings;
+  }
+
+  // Compares the texts rather than the type: an app may edit the shipped
+  // object in place or mix ChRefreshString into its own class.
+  static bool _hasSimplifiedChineseTexts(RefreshString strings) {
+    final ChRefreshString shipped = ChRefreshString();
+    return strings.idleRefreshText == shipped.idleRefreshText &&
+        strings.canRefreshText == shipped.canRefreshText &&
+        strings.refreshingText == shipped.refreshingText &&
+        strings.refreshCompleteText == shipped.refreshCompleteText &&
+        strings.refreshFailedText == shipped.refreshFailedText &&
+        strings.canTwoLevelText == shipped.canTwoLevelText &&
+        strings.idleLoadingText == shipped.idleLoadingText &&
+        strings.canLoadingText == shipped.canLoadingText &&
+        strings.loadingText == shipped.loadingText &&
+        strings.loadFailedText == shipped.loadFailedText &&
+        strings.noMoreText == shipped.noMoreText;
   }
 }
 
@@ -231,7 +281,7 @@ abstract mixin class RefreshString {
   String? noMoreText;
 }
 
-/// Chinese
+/// Simplified Chinese.
 mixin class ChRefreshString implements RefreshString {
   @override
   String? canLoadingText = "松手开始加载数据";
@@ -265,6 +315,42 @@ mixin class ChRefreshString implements RefreshString {
 
   @override
   String? refreshingText = "刷新中…";
+}
+
+/// Traditional Chinese, used for the Hant script and for Taiwan and Hong Kong.
+mixin class ZhHantRefreshString implements RefreshString {
+  @override
+  String? canLoadingText = "放開以載入更多";
+
+  @override
+  String? canRefreshText = "放開以重新整理";
+
+  @override
+  String? canTwoLevelText = "放開手勢，進入二樓";
+
+  @override
+  String? idleLoadingText = "上拉載入更多";
+
+  @override
+  String? idleRefreshText = "下拉重新整理";
+
+  @override
+  String? loadFailedText = "載入失敗";
+
+  @override
+  String? loadingText = "載入中…";
+
+  @override
+  String? noMoreText = "沒有更多資料了";
+
+  @override
+  String? refreshCompleteText = "重新整理完成";
+
+  @override
+  String? refreshFailedText = "重新整理失敗";
+
+  @override
+  String? refreshingText = "重新整理中…";
 }
 
 /// English

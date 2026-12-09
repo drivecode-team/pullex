@@ -130,6 +130,8 @@ class _ExtendedEnglish extends EnRefreshString {
 
 class _MixedCh with ChRefreshString {}
 
+class _MixedZhHant with ZhHantRefreshString {}
+
 class _MixedEn with EnRefreshString {}
 
 class _MixedFr with FrRefreshString {}
@@ -357,6 +359,7 @@ void main() {
       final Map<RefreshString, RefreshString> mixedToBuiltIn =
           <RefreshString, RefreshString>{
         _MixedCh(): ChRefreshString(),
+        _MixedZhHant(): ZhHantRefreshString(),
         _MixedEn(): EnRefreshString(),
         _MixedFr(): FrRefreshString(),
         _MixedUk(): UkRefreshString(),

@@ -37,6 +37,9 @@ const Map<String, String> _idleRefreshTexts = <String, String>{
   'ko': '아래로 당겨서 새로 고침',
 };
 
+// The idle refresh text of Traditional Chinese, for zh_TW, zh_HK and zh_Hant.
+const String _traditionalIdleRefreshText = '下拉重新整理';
+
 // Strings corrected after review against the English meanings, per language
 // and key. Each one was a mistranslation, so they are pinned individually.
 const Map<String, Map<String, String>> _correctedTexts =
@@ -114,25 +117,30 @@ void main() {
         }
         expect(
           PullexLocalizations(const Locale('en')).values.keys,
-          unorderedEquals(_documentedCodes),
-          reason: 'the string tables cover the same languages',
+          unorderedEquals(<String>[..._documentedCodes, 'zh_Hant']),
+          reason: 'the string tables cover the same languages, with a second '
+              'table for Traditional Chinese',
         );
       });
 
-      test('region variants such as zh_TW and pt_BR use their language strings',
-          () {
-        for (final Locale locale in const <Locale>[
-          Locale('zh', 'TW'),
-          Locale('zh', 'CN'),
-          Locale('pt', 'BR'),
-          Locale('pt', 'PT'),
-          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-        ]) {
-          expect(delegate.isSupported(locale), isTrue, reason: '$locale');
+      test(
+          'region variants such as zh_CN and pt_BR use their language strings, '
+          'while zh_TW and zh_Hant use Traditional Chinese', () {
+        final Map<Locale, String> idleRefreshTexts = <Locale, String>{
+          const Locale('zh', 'CN'): _idleRefreshTexts['zh']!,
+          const Locale('pt', 'BR'): _idleRefreshTexts['pt']!,
+          const Locale('pt', 'PT'): _idleRefreshTexts['pt']!,
+          const Locale('zh', 'TW'): _traditionalIdleRefreshText,
+          const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'):
+              _traditionalIdleRefreshText,
+        };
+        for (final MapEntry<Locale, String> entry in idleRefreshTexts.entries) {
+          expect(delegate.isSupported(entry.key), isTrue,
+              reason: '${entry.key}');
           expect(
-            PullexLocalizations(locale).currentLocalization!.idleRefreshText,
-            _idleRefreshTexts[locale.languageCode],
-            reason: '$locale',
+            PullexLocalizations(entry.key).currentLocalization!.idleRefreshText,
+            entry.value,
+            reason: '${entry.key}',
           );
         }
       });
@@ -330,20 +338,20 @@ void main() {
     );
 
     testWidgets(
-      'region variants such as zh_TW and pt_BR show their language strings '
-      'in BaseHeader',
+      'region variants show their language strings in BaseHeader: pt_BR '
+      'Portuguese, zh_TW Traditional Chinese',
       (WidgetTester tester) async {
-        for (final Locale locale in const <Locale>[
-          Locale('zh', 'TW'),
-          Locale('pt', 'BR'),
-        ]) {
+        final Map<Locale, String> idleRefreshTexts = <Locale, String>{
+          const Locale('pt', 'BR'): _idleRefreshTexts['pt']!,
+          const Locale('zh', 'TW'): _traditionalIdleRefreshText,
+        };
+        for (final MapEntry<Locale, String> entry in idleRefreshTexts.entries) {
           final RefreshHarness harness = await pumpRefresher(
             tester,
             header: const BaseHeader(),
-            locale: locale,
+            locale: entry.key,
           );
-          expect(headerText(tester), _idleRefreshTexts[locale.languageCode],
-              reason: '$locale');
+          expect(headerText(tester), entry.value, reason: '${entry.key}');
           await harness.unmount();
         }
       },

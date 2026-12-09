@@ -9,6 +9,7 @@
 
 ### Added
 - `StretchHeader` and `StretchCircleHeader` accept a `key`.
+- `ZhHantRefreshString`, the Traditional Chinese texts, available as `PullexLocalizations.values['zh_Hant']`.
 - Screen reader "Refresh" action on `PullexRefresh` in Android and iOS apps: TalkBack lists it in the actions menu, VoiceOver in the Actions rotor, and a screen reader double tap while the list itself has focus runs it too. It is offered while pull-down is enabled and the header is idle, is labelled in all 12 built-in languages, and refreshes without scrolling, so the reading position stays. Turn it off with `RefreshConfiguration.enableSemanticsRefreshAction`.
 - `PullexRefresh.semanticsRefreshActionLabel` names the action, for example when a screen shows more than one list.
 - Screen reader status announcements in Android, iOS and web apps: each `PullexRefresh` announces "Refreshing…", "Refresh completed", "Refresh failed", "Loading…", "Load failed" and "No more data" through a polite live region read just before the list, in the language of `PullexLocalizations`. A result is announced only after a refresh or load that the list saw running, and stays on the node for 2 seconds, or while a screen reader focuses it on Android and iOS, for up to 10 seconds. Turn it off with `RefreshConfiguration.enableSemanticsAnnouncements`.
@@ -63,6 +64,7 @@
 - `TwoLevelHeader` now forwards its key.
 - Screen readers now focus the `MaterialHeader` indicator where it is drawn when `offset` is set, instead of `offset` pixels above it.
 - Corrected indicator texts: the Korean release prompts now say "release" instead of "pull", French and Italian no longer show the untranslated word "secondfloor", and wording errors in Japanese, German and Dutch are fixed.
+- Built-in headers, footers and status announcements use Traditional Chinese in Traditional Chinese locales: the Hant script, and Taiwan and Hong Kong unless the script is Hans. Before, these locales showed Simplified Chinese. Apps that customized `values['zh']` keep their own strings in these locales, and an app's own `values['zh_Hant']` entry is used when it sets one.
 - With non-bouncing scroll physics (Android), the header can be pulled in a scroll view that lays out another widget after its viewport, for example a `ScrollView` whose `buildViewport` returns a `Stack` with an overlay.
 - Footers now call `resetValue()` when the status becomes `LoadStatus.idle` or `LoadStatus.canLoading`, as headers do for `idle` and `canRefresh`, so `CustomFooter.onResetValue` is called.
 - `FooterLinkProxy` now forwards `readyToLoad`, `endLoading` and `resetValue` to the linked footer, like `HeaderLinkProxy` does for headers.

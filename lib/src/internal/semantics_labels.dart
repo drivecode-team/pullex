@@ -10,6 +10,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
+import 'package:pullex/src/internal/chinese_script.dart';
 
 /// Label of the screen reader "Refresh" action in the 12 languages pullex
 /// ships, keyed by language code, with `zh_Hant` for Traditional Chinese.
@@ -42,6 +43,7 @@ const String fallbackLanguageCode = 'en';
 const Set<Type> _builtInStrings = <Type>{
   EnRefreshString,
   ChRefreshString,
+  ZhHantRefreshString,
   FrRefreshString,
   UkRefreshString,
   ItRefreshString,
@@ -140,19 +142,12 @@ class RefreshSemanticsTexts {
     return languageCode != null && languageCode != fallbackLanguageCode;
   }
 
-  // Chooses Traditional Chinese the way Flutter's Material localizations do:
-  // for the Hant script, and for Hong Kong and Taiwan unless the script is
-  // Hans.
   String? get _actionLabelKey {
     final Locale? locale = this.locale;
     if (locale == null) {
       return null;
     }
-    final bool isTraditionalChinese = locale.languageCode == 'zh' &&
-        (locale.scriptCode == 'Hant' ||
-            (locale.scriptCode != 'Hans' &&
-                (locale.countryCode == 'HK' || locale.countryCode == 'TW')));
-    return isTraditionalChinese ? 'zh_Hant' : locale.languageCode;
+    return isTraditionalChinese(locale) ? 'zh_Hant' : locale.languageCode;
   }
 
   /// The label of the "Refresh" action and of the list node carrying it.
