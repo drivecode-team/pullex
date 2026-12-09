@@ -139,7 +139,7 @@ class RefreshController {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         assert(
           !previous.mounted || !identical(previous.widget.controller, this),
-          "Don't use one PullexRefreshController with multiple PullexRefresh widgets. It may cause unexpected bugs, especially in TabBarView.",
+          "Don't use one RefreshController with multiple PullexRefresh widgets. It may cause unexpected bugs, especially in TabBarView.",
         );
       });
       return true;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The debug assertion for one `RefreshController` used by two `PullexRefresh` widgets now names `RefreshController`; it still used the name `PullexRefreshController`, which was renamed in 1.0.1.
+
 ## 1.1.0 – 2026-12-09
 
 **Upgrading from 1.0.x.** From 1.0.3 or later no code changes are needed; from earlier versions, also rename the enum constants that 1.0.3 renamed to `lowerCamelCase`. Worth checking:
