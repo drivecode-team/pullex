@@ -101,6 +101,34 @@ void main() {
     expect(configuration?.enableLoadMoreVibrate, isTrue);
   });
 
+  testWidgets('load-more footer loads when tapped', (tester) async {
+    await _openDemo(tester, 'Load More Base Header Example');
+    final controller = _controllerOf(tester);
+    await tester.dragUntilVisible(
+      find.text('Tap to load more'),
+      find.byType(Scrollable),
+      const Offset(0, -300),
+    );
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(controller.footerStatus, LoadStatus.idle);
+
+    await tester.tap(find.text('Tap to load more'));
+    await _pumpUntil(
+      tester,
+      () => controller.footerStatus == LoadStatus.loading,
+      timeout: const Duration(seconds: 2),
+      reason: 'a tap on the footer starts a load',
+    );
+    await _pumpUntil(
+      tester,
+      () => controller.footerStatus == LoadStatus.idle,
+      timeout: const Duration(seconds: 4),
+      reason: 'the demo completes the load',
+    );
+    expect(find.text('Item 20'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   group('demo screen', () {
     for (final title in _demoTitles) {
       testWidgets(

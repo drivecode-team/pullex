@@ -62,7 +62,10 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
         enablePullDown: true,
         enablePullUp: true,
         header: const BaseHeader(),
-        footer: const BaseFooter(),
+        footer: BaseFooter(
+          idleText: 'Tap to load more',
+          onClick: noMoreData ? null : () => _controller.requestLoading(),
+        ),
         onRefresh: _onRefresh,
         onLoading: _onLoading,
         child: ListView.builder(
