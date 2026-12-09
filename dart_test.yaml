@@ -1,0 +1,11 @@
+tags:
+  # Pixel tests, recorded and verified on macOS only.
+  golden: {}
+  # Browser-only tests under test/web, run with --platform chrome.
+  web: {}
+  # README GIF recorder under tool/record_gifs, run by its script only.
+  gif: {}
+
+# A hang is a bug (a looping spinner under pumpAndSettle), not a reason to
+# raise the timeout of a single test.
+timeout: 30s

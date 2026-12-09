@@ -42,7 +42,8 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            // <=== ось цей FIX
+            // The second level grows with the overscroll while it opens and
+            // closes, so its content scrolls instead of overflowing.
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -63,6 +64,12 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override

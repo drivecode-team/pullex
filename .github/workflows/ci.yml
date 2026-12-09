@@ -1,0 +1,224 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - 'release/**'
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COVERAGE_GATE_REFRESH: 80
+      COVERAGE_GATE_INTERNAL: 80
+      COVERAGE_GATE_HEADERS: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test with coverage
+        run: flutter test --coverage --exclude-tags golden --test-randomize-ordering-seed random
+
+      - name: Coverage report and gate
+        run: |
+          awk -F'[:,]' '/^SF:/{f=$2} /^LF:/{lf[f]=$2} /^LH:/{lh[f]=$2}
+            END{for(f in lf){d=f; sub(/\/[^\/]*$/,"",d); LF[d]+=lf[f]; LH[d]+=lh[f]}
+                for(d in LF) if(LF[d]>0) printf "%-28s %5.1f%% (%d/%d)\n", d, 100*LH[d]/LF[d], LH[d], LF[d]}' coverage/lcov.info | sort
+          echo
+          awk -F: \
+            -v gate_refresh="$COVERAGE_GATE_REFRESH" \
+            -v gate_internal="$COVERAGE_GATE_INTERNAL" \
+            -v gate_headers="$COVERAGE_GATE_HEADERS" '
+            function area(path) {
+              if (path ~ /(^|\/)lib\/src\/refresh\//) return "refresh"
+              if (path ~ /(^|\/)lib\/src\/internal\//) return "internal"
+              if (path ~ /(^|\/)lib\/src\/(header|link_proxy)\//) return "headers"
+              return ""
+            }
+            function check(name, gate,   pct, status) {
+              pct = LF[name] > 0 ? 100 * LH[name] / LF[name] : 0
+              status = pct + 0 >= gate + 0 ? "ok" : "FAIL"
+              printf "%-10s %5.1f%% (%d/%d)  gate %s%%  %s\n", name, pct, LH[name], LF[name], gate, status
+              if (status == "FAIL") failed = 1
+            }
+            /^SF:/ { a = area($2) }
+            /^LF:/ { total_lf += $2; if (a != "") LF[a] += $2 }
+            /^LH:/ { total_lh += $2; if (a != "") LH[a] += $2 }
+            END {
+              check("refresh", gate_refresh)
+              check("internal", gate_internal)
+              check("headers", gate_headers)
+              if (total_lf > 0) printf "%-10s %5.1f%% (%d/%d)\n", "package", 100 * total_lh / total_lf, total_lh, total_lf
+              exit failed
+            }' coverage/lcov.info
+
+      - name: Test example
+        working-directory: example
+        run: flutter test
+
+      - name: Publish dry run
+        # Reports warnings without failing until the archive is trimmed.
+        continue-on-error: true
+        run: flutter pub publish --dry-run
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
+
+  goldens:
+    if: github.event_name != 'schedule'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      - name: Golden tests
+        run: flutter test --tags golden
+
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-failures
+          path: test/**/failures/**
+          if-no-files-found: ignore
+
+  web:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      # Browser-only tests live in test/web and are marked @TestOn('browser'),
+      # so the VM jobs skip them and this job compiles nothing else for the web.
+      - name: Web tests
+        run: |
+          if [ -d test/web ]; then
+            flutter test --platform chrome test/web
+          else
+            echo "No browser tests yet."
+          fi
+
+  floor:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.27.4
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze (errors only)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test --exclude-tags golden
+
+      - name: Example
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+
+  pana:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Non-blocking until the deprecated library imports are migrated.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install pana
+        run: dart pub global activate pana
+
+      - name: Package score
+        run: pana --no-warning --exit-code-threshold 0 .
+
+  canary:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: beta
+          cache: true
+
+      - name: Test
+        run: flutter test --exclude-tags golden

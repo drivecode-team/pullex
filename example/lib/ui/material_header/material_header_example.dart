@@ -64,18 +64,22 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
                     'Select Header Type',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                  ...MaterialHeaderType.values.map((type) {
-                    return RadioListTile<MaterialHeaderType>(
-                      title: Text(type.toString().split('.').last),
-                      value: type,
-                      groupValue: _headerType,
-                      onChanged: (value) {
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: SegmentedButton<MaterialHeaderType>(
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final type in MaterialHeaderType.values)
+                          ButtonSegment(value: type, label: Text(type.name)),
+                      ],
+                      selected: {_headerType},
+                      onSelectionChanged: (selection) {
                         setState(() {
-                          _headerType = value!;
+                          _headerType = selection.single;
                         });
                       },
-                    );
-                  }),
+                    ),
+                  ),
                   const Divider(),
                   ...items.map((i) => ListTile(title: Text('Item $i'))),
                 ],

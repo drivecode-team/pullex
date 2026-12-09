@@ -2,10 +2,10 @@
 
 ## 🇬🇧 Notice for users of pullex package
 
-### PullexRefreshController
+### RefreshController
 
-- Do not create `PullexRefreshController` multiple times during the lifecycle of `PullexRefresh`.
-- Each `PullexRefresh` must have its own `PullexRefreshController`. Do not share one controller across multiple `PullexRefresh` instances (especially in `TabBarView` or `PageView`).
+- Do not create `RefreshController` multiple times during the lifecycle of `PullexRefresh`.
+- Each `PullexRefresh` must have its own `RefreshController`. Do not share one controller across multiple `PullexRefresh` instances (especially in `TabBarView` or `PageView`).
 
 ### PullexRefresh
 
@@ -18,12 +18,12 @@
 ### RefreshStyle
 
 - The refresh indicator works via dynamic height change. Using `Align` helps achieve better effect.
-- `MaterialClassicHeader` / `ClassicHeader` does not work well with `Icon` widgets. Using `Icon` may cause unexpected visual artifacts.
+- `MaterialHeader` / `BaseHeader` does not work well with `Icon` widgets. Using `Icon` may cause unexpected visual artifacts.
 
 ### Footer Indicator
 
 - If your `ScrollView` contains complex `Sliver` elements — automatic detection of "not full page" may not work perfectly.
-- In such cases — set `hideWhenNotFull` to false and manage this manually using a Boolean flag.
+- In such cases — set `RefreshConfiguration.hideFooterWhenNotFull` to false and manage this manually using a Boolean flag.
 
 ### NestedScrollView
 
@@ -31,17 +31,17 @@
 
 ### CustomScrollView
 
-- Using `UnFollow` refresh style with `SliverAppBar` or `SliverHeader` as the first element may cause layout issues.
+- Using `RefreshStyle.unFollow` with `SliverAppBar` or `SliverHeader` as the first element may cause layout issues.
 - Recommended workaround: add a `SliverToBoxAdapter` before the first element.
 
 ---
 
 ## 🇺🇦 Інформація для користувачів пакету pullex
 
-### PullexRefreshController
+### RefreshController
 
-- Не створюйте `PullexRefreshController` кілька разів протягом життєвого циклу `PullexRefresh`.
-- Для кожного `PullexRefresh` використовуйте окремий `PullexRefreshController`. Не використовуйте один controller для кількох PullexRefresh (особливо у `TabBarView` або `PageView`).
+- Не створюйте `RefreshController` кілька разів протягом життєвого циклу `PullexRefresh`.
+- Для кожного `PullexRefresh` використовуйте окремий `RefreshController`. Не використовуйте один controller для кількох PullexRefresh (особливо у `TabBarView` або `PageView`).
 
 ### PullexRefresh
 
@@ -54,12 +54,12 @@
 ### Стилі оновлення (RefreshStyle)
 
 - Індикатор оновлення реалізовано через динамічну зміну висоти. Використовуйте `Align` для кращого ефекту.
-- `MaterialClassicHeader` / `ClassicHeader` не працюють коректно з `Icon`. Можливі візуальні артефакти при використанні `Icon`.
+- `MaterialHeader` / `BaseHeader` не працюють коректно з `Icon`. Можливі візуальні артефакти при використанні `Icon`.
 
 ### Footer Indicator
 
 - Якщо у вашому `ScrollView` є складні `Sliver` елементи — автоматичне визначення "неповної сторінки" може працювати некоректно.
-- У таких випадках використовуйте `hideWhenNotFull = false` та керуйте цим вручну через Boolean прапорець.
+- У таких випадках використовуйте `RefreshConfiguration.hideFooterWhenNotFull = false` та керуйте цим вручну через Boolean прапорець.
 
 ### NestedScrollView
 
@@ -67,7 +67,7 @@
 
 ### CustomScrollView
 
-- При використанні стилю `UnFollow` разом із `SliverAppBar` або `SliverHeader` першим елементом можуть виникати проблеми з версткою.
+- При використанні стилю `RefreshStyle.unFollow` разом із `SliverAppBar` або `SliverHeader` першим елементом можуть виникати проблеми з версткою.
 - Рекомендація: додайте `SliverToBoxAdapter` перед першим елементом.
 
 ---

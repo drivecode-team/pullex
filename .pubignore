@@ -1,0 +1,28 @@
+# Files left out of the published package.
+# pub does not read .gitignore in a directory that has a .pubignore,
+# so the rules from .gitignore are repeated here.
+
+# From .gitignore
+.DS_Store
+.dart_tool/
+.packages
+.pub/
+build/
+ios/.generated/
+ios/Flutter/Generated.xcconfig
+ios/Runner/GeneratedPluginRegistrant.*
+*.iml
+pubspec.lock
+.idea/
+coverage/
+test/**/failures/
+
+# Repository-only content
+.github/
+assets/gif/
+tool/record_gifs/
+docs/internal/
+doc/api/
+
+# Golden reference images, used only by the repository's tests.
+test/golden/goldens/

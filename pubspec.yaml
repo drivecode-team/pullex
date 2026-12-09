@@ -1,21 +1,34 @@
 name: pullex
-description: A customizable pull-to-refresh widget for Flutter, based on pull_to_refresh with enhancements and bugfixes.
-version: 1.0.4
+description: "Maintained pull-to-refresh and load-more for Flutter, forked from pull_to_refresh: ready headers and footers, async callbacks, screen reader support, no dependencies."
+version: 1.1.0
 
 homepage: https://github.com/drivecode-team/pullex
 repository: https://github.com/drivecode-team/pullex
 issue_tracker: https://github.com/drivecode-team/pullex/issues
 
+topics:
+  - pull-to-refresh
+  - refresh
+  - infinite-scroll
+  - pagination
+  - accessibility
+
+screenshots:
+  - description: BaseHeader refreshing a list in a light theme.
+    path: doc/screenshots/base_header_light.png
+  - description: BaseHeader refreshing a list in a dark theme.
+    path: doc/screenshots/base_header_dark.png
+
 environment:
-  sdk: '>=2.12.0 <4.0.0'
-  flutter: ">=2.0.0"
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
 
 dependencies:
   flutter:
     sdk: flutter
 
 dev_dependencies:
-  lints: ^6.0.0
+  lints: ">=5.1.0 <7.0.0"
   flutter_test:
     sdk: flutter
 

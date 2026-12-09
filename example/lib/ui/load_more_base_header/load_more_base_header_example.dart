@@ -24,7 +24,7 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
       items = List.generate(20, (index) => index);
       noMoreData = false;
     });
-    _controller.refreshCompleted();
+    _controller.refreshCompleted(resetFooterState: true);
   }
 
   void _onLoading() async {
@@ -48,6 +48,12 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Load More Base Header Example')),
@@ -56,7 +62,10 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
         enablePullDown: true,
         enablePullUp: true,
         header: const BaseHeader(),
-        footer: const BaseFooter(),
+        footer: BaseFooter(
+          idleText: 'Tap to load more',
+          onClick: noMoreData ? null : () => _controller.requestLoading(),
+        ),
         onRefresh: _onRefresh,
         onLoading: _onLoading,
         child: ListView.builder(
