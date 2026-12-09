@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 – 2026-12-10
 
 ### Fixed
 - The debug assertion for one `RefreshController` used by two `PullexRefresh` widgets now names `RefreshController`; it still used the name `PullexRefreshController`, which was renamed in 1.0.1.
