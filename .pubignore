@@ -20,5 +20,6 @@ test/**/failures/
 # Repository-only content
 .github/
 assets/gif/
+tool/record_gifs/
 docs/internal/
 doc/api/

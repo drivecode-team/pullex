@@ -272,9 +272,13 @@ The stream is listened to before `add`, so the loading state is not missed, and 
 |-------------|---------------|----------------------|-----------------|
 | ![Base Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/base_header.gif) | ![Custom Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/custom_header.gif) | ![Load More Base Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/load_more_base_header.gif) | ![Material Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/material_header.gif) |
 
-| Stretch Circle Header | Two Level Refresh | Water Drop Header |  |
-|-----------------------|-------------------|-------------------|--|
-| ![Stretch Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/stretch_header.gif) | ![Two Level Refresh](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/two_level_refresh.gif) | ![Water Drop Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/water_drop_header.gif) |  |
+| Stretch Circle Header | Two Level Refresh | Water Drop Header | Failed Refresh |
+|-----------------------|-------------------|-------------------|----------------|
+| ![Stretch Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/stretch_header.gif) | ![Two Level Refresh](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/two_level_refresh.gif) | ![Water Drop Header](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/water_drop_header.gif) | ![Failed Refresh](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/refresh_failed.gif) |
+
+| Base Header (Dark) | Material Header (Dark) | Base Header (Text Scale 2.0) |  |
+|--------------------|------------------------|------------------------------|--|
+| ![Base Header Dark](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/base_header_dark.gif) | ![Material Header Dark](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/material_header_dark.gif) | ![Base Header Text Scale 2.0](https://raw.githubusercontent.com/drivecode-team/pullex/main/assets/gif/base_header_text_scale_2.gif) |  |
 
 ---
 
