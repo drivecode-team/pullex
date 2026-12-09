@@ -16,7 +16,7 @@ const Map<String, String> _traditional = <String, String>{
   'refreshingText': '重新整理中…',
   'refreshCompleteText': '重新整理完成',
   'refreshFailedText': '重新整理失敗',
-  'canTwoLevelText': '放開手勢，進入二樓',
+  'canTwoLevelText': '放開以進入二樓',
   'idleLoadingText': '上拉載入更多',
   'canLoadingText': '放開以載入更多',
   'loadingText': '載入中…',

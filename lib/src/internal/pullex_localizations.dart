@@ -326,7 +326,7 @@ mixin class ZhHantRefreshString implements RefreshString {
   String? canRefreshText = "放開以重新整理";
 
   @override
-  String? canTwoLevelText = "放開手勢，進入二樓";
+  String? canTwoLevelText = "放開以進入二樓";
 
   @override
   String? idleLoadingText = "上拉載入更多";
