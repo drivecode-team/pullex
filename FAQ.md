@@ -2,7 +2,7 @@
 
 ---
 
-## 🇬🇧 Frequently Asked Questions
+## Frequently Asked Questions
 
 ### 1️⃣ How to monitor the ScrollView position? Should I use ScrollController.addListener?
 
@@ -10,10 +10,10 @@
 
 ---
 
-### 2️⃣ What is the purpose of position and scrollController exposed in PullexRefreshController?
+### 2️⃣ What is `RefreshController.position` for?
 
-→ scrollController was kept for compatibility.  
-→ The main purpose is to control the scroll manually (for example, scroll to the bottom in a chat), without requiring addListener.
+→ `position` is the ScrollPosition of the scroll view that holds the header and footer. Use it to control the scroll manually (for example, scroll to the bottom in a chat), without requiring your own ScrollController.  
+→ It is null until the header or footer has been built. RefreshController has no `scrollController`; to use your own, pass it to the child ScrollView or to `PullexRefresh.scrollController`.
 
 ---
 
@@ -31,19 +31,20 @@
 
 ### 5️⃣ Can the indicator use custom frame animation (GIF)?
 
-→ Yes, with [flutter_gifimage](https://github.com/peng8350/flutter_gifimage). Example: `example/lib/ui/custom_header/custom_header_example.dart`.
+→ Yes. Build the indicator with `CustomHeader` or `CustomFooter` and play the frames yourself, for example with [flutter_gifimage](https://github.com/peng8350/flutter_gifimage). `example/lib/ui/custom_header/custom_header_example.dart` shows a `CustomHeader` that follows the pull offset (`onOffsetChange`) and the status.
 
 ---
 
 ### 6️⃣ How to configure Spring Description parameters? How to achieve desired rebound effect?
 
-→ You need to understand the Flutter physics API. It requires some basic physics/math knowledge.
+→ The spring-back after a pull, a refresh or a load follows the list's own ScrollPhysics, so change the rebound there (for example, `BouncingScrollPhysics` or your own subclass). You need to understand the Flutter physics API. It requires some basic physics/math knowledge.  
+→ `springDescription` in RefreshConfiguration (default `SpringDescription(mass: 2.2, stiffness: 150, damping: 16)`) only settles an open second floor (`TwoLevelHeader` with `enableScrollWhenTwoLevel`).
 
 ---
 
-### 7️⃣ On Android, when using ShowAlways Footer style, how to disable bounce?
+### 7️⃣ On Android, when using the `LoadStyle.showAlways` footer style, how to disable bounce?
 
-→ Set `maxUnderScrollExtent = 0.0` in RefreshConfiguration.
+→ With the default Android (non-bouncing) physics, `maxUnderScrollExtent` is already `0.0`. With `BouncingScrollPhysics`, set `RefreshConfiguration(maxUnderScrollExtent: 0.0)`; the list then stops at the end of the footer.
 
 ---
 
@@ -67,123 +68,30 @@
 
 ### 11️⃣ Is the package compatible with other gesture libraries?
 
-→ Since `pullex` does not use GestureDetector/NotificationListener → it should be compatible with most gesture libraries. Some edge cases may require custom ScrollPhysics.
+→ `pullex` follows the pull through the scroll position and its ScrollPhysics, not through GestureDetector or NotificationListener (the only GestureDetector is the footer's tap-to-load) → it should be compatible with most gesture libraries. Some edge cases may require custom ScrollPhysics.
 
 ---
 
 ### 12️⃣ I want footer to stick to content in "no more data" state, but stay at bottom otherwise. Is this possible?
 
-→ Yes, use `shouldFooterFollowWhenNotFull` in RefreshConfiguration.
+→ Yes, this is the default: when `shouldFooterFollowWhenNotFull` in RefreshConfiguration is null, only a footer in `LoadStatus.noMore` follows the content. Set it to choose other statuses.
 
 ---
 
 ### 13️⃣ Why is SingleChildScrollView not supported?
 
-→ SingleChildScrollView uses SingleChildViewport → cannot add header/footer. Instead, pass it as PullexRefresh child.
+→ SingleChildScrollView uses SingleChildViewport → cannot add header/footer. Instead, pass its content (not the SingleChildScrollView itself) as PullexRefresh child; pullex places it in a box sliver, at viewport height if it expands.
 
 ---
 
 ### 14️⃣ Why doesn’t refresh or load more trigger when pulling to max distance?
 
-→ On Android this can happen if `maxOverScrollExtent` or `maxUnderScrollExtent` are not large enough. Make sure they are larger than `triggerDistance`.
+→ On Android (non-bouncing physics) a pull stops at the header height plus `maxOverScrollExtent`. If you set `maxOverScrollExtent`, make sure that limit is larger than `headerTriggerDistance` (and `twiceTriggerDistance` for TwoLevelHeader). Load more starts when the scroll comes within `footerTriggerDistance` of the end.
 
 ---
 
 ### 15️⃣ Why does scrolling performance degrade with a large amount of data?
 
-→ Often caused by using `shrinkWrap = true` and `NeverScrollPhysics`. The correct way is to use ScrollView directly as PullexRefresh child.
-
----
-
-## 🇺🇦 Часті питання
-
-### 1️⃣ Як відстежувати зміну положення ScrollView? Потрібно використовувати ScrollController.addListener?
-
-→ Так. Передайте свій ScrollController у child (ScrollView) → і додайте addListener.
-
----
-
-### 2️⃣ Навіщо в PullexRefreshController є position і scrollController?
-
-→ scrollController залишено для зворотної сумісності.  
-→ Основне призначення — вручну керувати прокруткою (наприклад у чаті — прокрутити донизу), без обов'язкового addListener.
-
----
-
-### 3️⃣ Помилка "Horizontal viewport was given unbounded height." Як вирішити?
-
-→ Child (наприклад PageView) має бути обгорнутий у контейнер з обмеженою висотою.
-
----
-
-### 4️⃣ Як вимкнути pull-up loading, якщо контент не займає повний екран (різна висота itemʼів)?
-
-→ Використовуйте `hideFooterWhenNotFull` у RefreshConfiguration.
-
----
-
-### 5️⃣ Чи можна використати кастомну анімацію (GIF) для індикатора?
-
-→ Так, за допомогою [flutter_gifimage](https://github.com/peng8350/flutter_gifimage). Приклад: `example/lib/ui/custom_header/custom_header_example.dart`.
-
----
-
-### 6️⃣ Як працюють параметри Spring Description? Як отримати бажаний ефект відскоку?
-
-→ Це фізична модель. Потрібно вивчити відповідний API Flutter. Потребує базового розуміння фізики та математики.
-
----
-
-### 7️⃣ На Android при використанні ShowAlways Footer стиль — як прибрати відскок?
-
-→ Встановіть `maxUnderScrollExtent = 0.0` у RefreshConfiguration.
-
----
-
-### 8️⃣ Як зробити, щоб підвантаження починалося не у кінці, а посередині екрану?
-
-→ Використовуйте `footerTriggerDistance` у RefreshConfiguration. Висоту можна обрахувати через MediaQuery або LayoutBuilder.
-
----
-
-### 9️⃣ Чому на iOS при подвійному натисканні на статус-бар ListView не прокручується вгору?
-
-→ Якщо ScrollController передано у child, він не є PrimaryScrollController → автоматична прокрутка не працює. Також перевірте правильність Scaffold у ієрархії.
-
----
-
-### 10️⃣ Чому при використанні CupertinoNavigationBar частина списку перекривається?
-
-→ CustomScrollView не додає padding автоматично (як BoxScrollView). Потрібно додати padding або SafeArea вручну.
-
----
-
-### 11️⃣ Чи сумісний пакет з іншими gesture бібліотеками?
-
-→ У `pullex` GestureDetector/NotificationListener більше не використовується → сумісність з більшістю gesture бібліотек. У специфічних випадках може знадобитися своя ScrollPhysics.
-
----
-
-### 12️⃣ Як зробити, щоб footer у стані "немає даних" був привʼязаний до контенту, а в інших — залишався знизу?
-
-→ Використовуйте `shouldFooterFollowWhenNotFull` у RefreshConfiguration.
-
----
-
-### 13️⃣ Чому не підтримується SingleChildScrollView?
-
-→ SingleChildScrollView використовує SingleChildViewport → неможливо додати header/footer. Потрібно передати його як child PullexRefresh.
-
----
-
-### 14️⃣ Чому не спрацьовує refresh або load more при максимальному перетягуванні?
-
-→ На Android це може бути через неправильні значення `maxOverScrollExtent` або `maxUnderScrollExtent`. Перевірте, щоб вони були більшими за `triggerDistance`.
-
----
-
-### 15️⃣ Чому з великою кількістю даних скрол починає працювати повільно?
-
-→ Зазвичай це через `shrinkWrap = true` + `NeverScrollPhysics`. Правильно — використовувати ScrollView напряму у PullexRefresh.
+→ Often caused by using `shrinkWrap = true` and `NeverScrollableScrollPhysics`. The correct way is to use ScrollView directly as PullexRefresh child.
 
 ---
