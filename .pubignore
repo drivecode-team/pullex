@@ -23,3 +23,6 @@ assets/gif/
 tool/record_gifs/
 docs/internal/
 doc/api/
+
+# Golden reference images, used only by the repository's tests.
+test/golden/goldens/

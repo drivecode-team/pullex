@@ -13,6 +13,12 @@ topics:
   - pagination
   - accessibility
 
+screenshots:
+  - description: BaseHeader refreshing a list in a light theme.
+    path: doc/screenshots/base_header_light.png
+  - description: BaseHeader refreshing a list in a dark theme.
+    path: doc/screenshots/base_header_dark.png
+
 environment:
   sdk: ^3.6.0
   flutter: ">=3.27.0"
