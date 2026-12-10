@@ -2,17 +2,24 @@
 
 ## 1.1.1 – 2026-12-10
 
-### Fixed
-- The debug assertion for one `RefreshController` used by two `PullexRefresh` widgets now names `RefreshController`; it still used the name `PullexRefreshController`, which was renamed in 1.0.1.
-- The screen reader "Refresh" action is offered only when `onRefresh` or `onRefreshAsync` is set. Without a refresh callback it started a refresh that called no callback, so unless the app listened to the controller the header stayed refreshing. Apps that refresh by listening to the controller instead of passing a callback no longer get the action; pass `onRefresh` or `onRefreshAsync` to bring it back.
-- On Android, Windows and Linux, a refresh header placed in `PullexRefresh.builder` right after `SliverAppBar(pinned: true)` or `SliverPersistentHeader(pinned: true)` now pulls and refreshes, as it already did on iOS. The README lists which headers suit this layout. It also changes in these cases:
-  - On macOS the list follows a pull as far as it does with the header first, so a shorter pull refreshes.
-  - In a `NestedScrollView` whose body has no scroll view, a pull now refreshes on every platform.
-  - On iOS and macOS the `RefreshConfiguration` settings `maxOverScrollExtent`, `topHitBoundary` and `dragSpeedRatio` now apply. With their defaults a `CustomScrollView` on iOS behaves as before.
-  - With `enablePullDown: false`, a pull on Android, Windows and Linux now opens the header without refreshing, as on iOS and as with the header first. To turn the header off, leave it out of the slivers.
+Most apps need no code changes to upgrade from 1.1.0. The exceptions are under "Changed".
 
-### Maintenance
-- FAQ: English only, uses the `RefreshController` name, and the answers match the current API and defaults.
+### Fixed
+- **Pull-to-refresh under a pinned app bar.** In `PullexRefresh.builder`, a header right after `SliverAppBar(pinned: true)` or `SliverPersistentHeader(pinned: true)` now refreshes on Android, Windows and Linux, as it already did on iOS. The README shows which headers suit this layout.
+- **Screen reader "Refresh" action.** It is offered only when `onRefresh` or `onRefreshAsync` is set. Without a callback it could leave the header refreshing forever.
+- **Error message.** The debug message about one controller shared by two `PullexRefresh` widgets now names the right class, `RefreshController`.
+
+### Changed
+If your app refreshes from a `RefreshController.headerMode` listener and passes no callback, add `onRefresh: () {}` to keep the screen reader action. Do not add an empty `onRefreshAsync`: it ends the refresh at once.
+
+If your header comes right after a pinned bar:
+- **Android, Windows, Linux:** with `enablePullDown: false` a pull now opens the header, but does not refresh. To turn the header off, remove it from the slivers.
+- **iOS, macOS:** `maxOverScrollExtent`, `topHitBoundary` and `dragSpeedRatio` from `RefreshConfiguration` now apply.
+- **macOS:** a shorter pull is enough to refresh.
+- **`NestedScrollView` without a scroll view in its body:** a pull now refreshes on every platform.
+
+### Documentation
+- The README explains which headers suit a pinned app bar. The FAQ is in English only and matches the current API.
 
 ## 1.1.0 – 2026-12-09
 
