@@ -131,7 +131,7 @@ Not every header suits the place under a pinned bar:
 
 | Header or bar | Under a pinned bar |
 |---|---|
-| `BaseHeader`, `CustomHeader` with the default `refreshStyle` | Works well |
+| `BaseHeader`, `WaterDropHeader`, `StretchHeader`, `StretchCircleHeader`, `CustomHeader` with the default `refreshStyle` | Works well |
 | `MaterialHeader`, `WaterDropMaterialHeader` | Put them first, before the bar. Under it, the spinner floats over the list items |
 | `TwoLevelHeader` | Only with the default `TwoLevelDisplayAlignment.fromBottom` |
 | Any header under `SliverAppBar(stretch: true)` | Avoid: the stretched bar can hide the header during the pull |
@@ -251,7 +251,7 @@ onRefreshAsync: () async {
 },
 ```
 
-After 15 seconds the header shows the failed state. `timeout` stops the waiting, not the request.
+After 15 seconds the refresh fails. `timeout` stops the waiting, not the request.
 
 ### Bloc and other event-driven state
 
@@ -515,6 +515,8 @@ Scaffold(
 )
 ```
 
+With `BaseHeader`, the default on iOS, the header stays out of view during such a refresh. Show your own progress, or leave out `needMove: false`.
+
 Prefer `Scaffold.appBar` to a `SliverAppBar` inside the list. With a `SliverAppBar`, screen readers reach "Refresh" before the screen title.
 
 **Let users tap to load more.** Give the footer an `onClick` that calls `requestLoading()`. Screen readers then treat it as a button, so change its text from "Pull up" to "Tap":
@@ -603,7 +605,7 @@ After:
 final controller = RefreshController();
 ```
 
-Upgrading to 1.1.x from 1.0.3 or later needs no code changes in most apps. From 1.0.0–1.0.2, also rename the `RefreshStyle`, `LoadStyle`, `StretchDismissType` and `StretchCircleType` values, which 1.0.3 changed to `lowerCamelCase` (`RefreshStyle.Follow` → `RefreshStyle.follow`, `StretchCircleType.Raidal` → `StretchCircleType.radial`). Semantics and golden tests in your app may need updating; see "Upgrading from 1.0.x" in the [CHANGELOG](CHANGELOG.md).
+Upgrading to 1.1.x from 1.0.3 or later needs no code changes in most apps. From 1.0.0–1.0.2, also rename the `RefreshStyle`, `LoadStyle`, `StretchDismissType` and `StretchCircleType` values, which 1.0.3 changed to `lowerCamelCase` (`RefreshStyle.Follow` → `RefreshStyle.follow`, `StretchCircleType.Raidal` → `StretchCircleType.radial`). Semantics and golden tests in your app may need updating; see "Upgrading from 1.0.x" and the 1.1.1 "Changed" section in the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -623,7 +625,7 @@ flutter run
 **VoiceOver on iOS 27 stops at the last visible row.** This happens in any Flutter list, with or without pullex.
 - **Workaround:** swipe up with three fingers to scroll. At the end of the list this also loads more.
 
-**A footer without `onClick` does not load when screen reader focus reaches it.** Users hear "Pull up to load more", but nothing loads. Affects VoiceOver on iOS and TalkBack on Android. A fix is planned for 1.2.0.
+**A footer without `onClick` does not load when screen reader focus reaches it.** Users hear "Pull up to load more", but nothing loads. Affects VoiceOver on iOS and TalkBack on Android. A fix is planned for a later release.
 - **Workaround:** give the footer an `onClick`, as in "Let users tap to load more" under [Tips](#tips).
 
 **TalkBack may read English texts with another language's voice.** This happens in languages without a built-in translation, in apps built with Flutter 3.38 or later. It comes from the Flutter engine.
