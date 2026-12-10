@@ -6,7 +6,7 @@
 
 ### 1️⃣ How to monitor the ScrollView position? Should I use ScrollController.addListener?
 
-→ Yes. Pass your own ScrollController to the child ScrollView → and add addListener.
+→ Yes. Pass your own ScrollController to the child ScrollView → and add addListener. Inside a NestedScrollView, do not: see the [usage notes](NOTICE.md#nestedscrollview).
 
 ---
 
@@ -80,7 +80,7 @@
 
 ### 13️⃣ Why is SingleChildScrollView not supported?
 
-→ SingleChildScrollView uses SingleChildViewport → cannot add header/footer. Instead, pass its content (not the SingleChildScrollView itself) as PullexRefresh child; pullex places it in a box sliver, at viewport height if it expands.
+→ SingleChildScrollView uses SingleChildViewport → cannot add header/footer. Use a ListView instead, or pass the content itself as PullexRefresh child. For a Column, set `mainAxisSize: MainAxisSize.min`, otherwise long content overflows.
 
 ---
 
@@ -95,3 +95,5 @@
 → Often caused by using `shrinkWrap = true` and `NeverScrollableScrollPhysics`. The correct way is to use ScrollView directly as PullexRefresh child.
 
 ---
+
+Crafted with ❤️ by [DriveCode](https://drivecode.ai)

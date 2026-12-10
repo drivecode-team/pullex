@@ -1,6 +1,6 @@
 # Pullex Example
 
-A demo app for the [pullex](https://pub.dev/packages/pullex) package. Run it and pick an example from the list:
+A demo app for the [pullex](https://pub.dev/packages/pullex) package. Run it on Android or iOS and pick an example from the list:
 
 ```bash
 cd example
@@ -18,3 +18,7 @@ Each example is one independent screen that you can copy into your project:
 | Water Drop Header | `WaterDropHeader` | `lib/ui/water_drop_header/` |
 | Material Header | `MaterialHeader` and `WaterDropMaterialHeader` | `lib/ui/material_header/` |
 | Custom Header | `CustomHeader` that follows the pull and the status | `lib/ui/custom_header/` |
+
+---
+
+Crafted with ❤️ by [DriveCode](https://drivecode.ai)

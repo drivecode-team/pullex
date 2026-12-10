@@ -1,73 +1,67 @@
-# Notice
+# Usage notes
 
-## 🇬🇧 Notice for users of pullex package
+[English](#english) · [Українська](#українська)
 
-### RefreshController
-
-- Do not create `RefreshController` multiple times during the lifecycle of `PullexRefresh`.
-- Each `PullexRefresh` must have its own `RefreshController`. Do not share one controller across multiple `PullexRefresh` instances (especially in `TabBarView` or `PageView`).
-
-### PullexRefresh
-
-- Do not deeply nest `ScrollView` under complex widget trees. `PullexRefresh` does not rely on `NotificationListener`.
-- Use `enablePullUp` and `enablePullDown` to disable pull-up / pull-down functionality when needed.
-- If child is not a `ScrollView`, be aware that height constraints might be unbounded.
-- Avoid using `SingleChildScrollView` as the child directly. If needed — wrap it properly.
-- If adding a background — wrap the `PullexRefresh` itself, not its child.
-
-### RefreshStyle
-
-- The refresh indicator works via dynamic height change. Using `Align` helps achieve better effect.
-- `MaterialHeader` / `BaseHeader` does not work well with `Icon` widgets. Using `Icon` may cause unexpected visual artifacts.
-
-### Footer Indicator
-
-- If your `ScrollView` contains complex `Sliver` elements — automatic detection of "not full page" may not work perfectly.
-- In such cases — set `RefreshConfiguration.hideFooterWhenNotFull` to false and manage this manually using a Boolean flag.
-
-### NestedScrollView
-
-- Place `ScrollController` properly within `NestedScrollView`. It will not work if simply used in the `child`.
-
-### CustomScrollView
-
-- Using `RefreshStyle.unFollow` with `SliverAppBar` or `SliverHeader` as the first element may cause layout issues.
-- Recommended workaround: add a `SliverToBoxAdapter` before the first element.
-
----
-
-## 🇺🇦 Інформація для користувачів пакету pullex
+## English
 
 ### RefreshController
 
-- Не створюйте `RefreshController` кілька разів протягом життєвого циклу `PullexRefresh`.
-- Для кожного `PullexRefresh` використовуйте окремий `RefreshController`. Не використовуйте один controller для кількох PullexRefresh (особливо у `TabBarView` або `PageView`).
+- Create the controller once, in a `State` field, not in `build()`. Call `dispose()` on it when the `State` is disposed.
+- Give every `PullexRefresh` its own controller, also on each page of a `TabBarView` or `PageView`.
 
-### PullexRefresh
+### The list
 
-- Не загортайте `ScrollView` глибоко у складну ієрархію віджетів. `PullexRefresh` працює без використання `NotificationListener`.
-- Щоб вимкнути pull-up / pull-down — використовуйте параметри `enablePullUp` та `enablePullDown`.
-- Якщо `child` не є `ScrollView`, висота може бути некоректною (unbounded height).
-- Не використовуйте `SingleChildScrollView` напряму як `child`. Якщо потрібно — правильно його обгорніть.
-- Якщо хочете додати фон — обгорніть сам `PullexRefresh`, а не його `child`.
+- Pass the list itself as `child`: `ListView`, `GridView` or `CustomScrollView`. If you wrap it in another widget, such as `Container` or `Scrollbar`, the pull does not refresh.
+- Put a background or a `Scrollbar` around `PullexRefresh`, not around the list inside it.
+- Use a `ListView` instead of a `SingleChildScrollView`. If you pass a `Column`, set `mainAxisSize: MainAxisSize.min`, otherwise long content overflows.
+- Inside a `Column`, wrap `PullexRefresh` in `Expanded`, because it needs a limited height.
 
-### Стилі оновлення (RefreshStyle)
+### Refresh and load more
 
-- Індикатор оновлення реалізовано через динамічну зміну висоти. Використовуйте `Align` для кращого ефекту.
-- `MaterialHeader` / `BaseHeader` не працюють коректно з `Icon`. Можливі візуальні артефакти при використанні `Icon`.
+- Pull-down is on by default. Load more is off; turn it on with `enablePullUp: true`.
+- To hide the footer while the content is shorter than the screen, set `RefreshConfiguration(hideFooterWhenNotFull: true)`. A hidden footer cannot load, so make the first page long enough to fill the screen.
 
-### Footer Indicator
+### PullexRefresh.builder
 
-- Якщо у вашому `ScrollView` є складні `Sliver` елементи — автоматичне визначення "неповної сторінки" може працювати некоректно.
-- У таких випадках використовуйте `RefreshConfiguration.hideFooterWhenNotFull = false` та керуйте цим вручну через Boolean прапорець.
+- Pass the `physics` from the builder to your scroll view. Without it the pull does not work on Android.
+- Add the header and the footer to the slivers yourself: the header first or right after a pinned app bar, the footer last.
+- With a pinned app bar, see [which headers suit it](README.md#header-under-a-pinned-app-bar).
 
 ### NestedScrollView
 
-- `ScrollController` має бути коректно інтегрований у `NestedScrollView`. Просте використання у `child` не працює.
+- Put `PullexRefresh` inside the `body`, around the list. With tabs, put one in each tab, not around the `TabBarView`. Around the `TabBarView` or the whole `NestedScrollView`, the pull does not refresh.
+- Do not give that list a `ScrollController` of your own, otherwise the app bar stops collapsing when the list scrolls.
 
-### CustomScrollView
+## Українська
 
-- При використанні стилю `RefreshStyle.unFollow` разом із `SliverAppBar` або `SliverHeader` першим елементом можуть виникати проблеми з версткою.
-- Рекомендація: додайте `SliverToBoxAdapter` перед першим елементом.
+### RefreshController
+
+- Створюйте контролер один раз, у полі `State`, а не в `build()`. Викликайте його `dispose()`, коли `State` знищується.
+- Кожному `PullexRefresh` потрібен власний контролер, зокрема на кожній сторінці `TabBarView` чи `PageView`.
+
+### Список
+
+- Передавайте в `child` сам список: `ListView`, `GridView` або `CustomScrollView`. Якщо загорнути його в інший віджет, наприклад `Container` чи `Scrollbar`, потягування не оновлюватиме дані.
+- Фон або `Scrollbar` додавайте навколо самого `PullexRefresh`, а не навколо списку в ньому.
+- Замість `SingleChildScrollView` використовуйте `ListView`. Якщо передаєте `Column`, задайте `mainAxisSize: MainAxisSize.min`, інакше довгий вміст не поміститься й Flutter покаже помилку overflow.
+- Усередині `Column` загорніть `PullexRefresh` в `Expanded`, бо йому потрібна обмежена висота.
+
+### Оновлення й довантаження
+
+- Оновлення потягуванням увімкнено за замовчуванням. Довантаження вимкнено; увімкніть його через `enablePullUp: true`.
+- Щоб сховати футер, коли вміст коротший за екран, задайте `RefreshConfiguration(hideFooterWhenNotFull: true)`. Прихований футер не довантажує дані, тому перша сторінка має заповнювати екран.
+
+### PullexRefresh.builder
+
+- Передайте `physics` із builder у свій `CustomScrollView`. Без цього потягування не працює на Android.
+- Додайте хедер і футер до slivers самостійно: хедер першим або одразу після закріпленого app bar, футер останнім.
+- Якщо app bar закріплений (`pinned: true`), дивіться, [які хедери для нього підходять](README.md#header-under-a-pinned-app-bar).
+
+### NestedScrollView
+
+- Розмістіть `PullexRefresh` усередині `body`, навколо списку. Якщо є вкладки, додайте окремий `PullexRefresh` у кожну, а не навколо `TabBarView`. Навколо `TabBarView` чи всього `NestedScrollView` потягування не оновлюватиме дані.
+- Не передавайте цьому списку власний `ScrollController`, інакше app bar перестане згортатися під час прокручування.
 
 ---
+
+Crafted with ❤️ by [DriveCode](https://drivecode.ai)

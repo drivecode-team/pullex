@@ -108,6 +108,8 @@ PullexRefresh(
 
 Call `controller.dispose()` when the widget that owns the controller is disposed.
 
+See also the [usage notes](NOTICE.md) (English, Українська) and the [FAQ](FAQ.md).
+
 ### Header under a pinned app bar
 
 With `PullexRefresh.builder` you place the header among the slivers yourself. Put it first, or right after a `SliverAppBar(pinned: true)` or `SliverPersistentHeader(pinned: true)`.
@@ -611,7 +613,7 @@ Upgrading to 1.1.x from 1.0.3 or later needs no code changes in most apps. From 
 
 ## 📌 Example Project
 
-`example/lib/ui/` has one screen per header. Run it with:
+The example app has seven screens, listed in [example/README.md](example/README.md). Run it on Android or iOS:
 
 ```bash
 cd example
@@ -651,5 +653,5 @@ by **Jpeng**
 
 ---
 
-Crafted with ❤️ by **Drivecode Team**
+Crafted with ❤️ by [DriveCode](https://drivecode.ai)
 

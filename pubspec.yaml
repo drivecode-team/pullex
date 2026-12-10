@@ -2,7 +2,7 @@ name: pullex
 description: "Maintained pull-to-refresh and load-more for Flutter, forked from pull_to_refresh: ready headers and footers, async callbacks, screen reader support, no dependencies."
 version: 1.1.1
 
-homepage: https://github.com/drivecode-team/pullex
+homepage: https://drivecode.ai
 repository: https://github.com/drivecode-team/pullex
 issue_tracker: https://github.com/drivecode-team/pullex/issues
 

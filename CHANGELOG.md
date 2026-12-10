@@ -20,6 +20,7 @@ If your header comes right after a pinned bar:
 
 ### Documentation
 - The README explains which headers suit a pinned app bar. The FAQ is in English only and matches the current API.
+- The usage notes in NOTICE.md are rewritten in English and Ukrainian, without outdated advice.
 
 ## 1.1.0 – 2026-12-09
 
