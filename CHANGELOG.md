@@ -5,7 +5,11 @@
 ### Fixed
 - The debug assertion for one `RefreshController` used by two `PullexRefresh` widgets now names `RefreshController`; it still used the name `PullexRefreshController`, which was renamed in 1.0.1.
 - The screen reader "Refresh" action is offered only when `onRefresh` or `onRefreshAsync` is set. Without a refresh callback it started a refresh that called no callback, so unless the app listened to the controller the header stayed refreshing. Apps that refresh by listening to the controller instead of passing a callback no longer get the action; pass `onRefresh` or `onRefreshAsync` to bring it back.
-- On Android, a refresh header placed in `PullexRefresh.builder` right after `SliverAppBar(pinned: true)` or `SliverPersistentHeader(pinned: true)` now pulls and refreshes, as it already did on iOS. In this layout iOS now also applies the `RefreshConfiguration` overscroll settings (`maxOverScrollExtent`, `topHitBoundary`, `dragSpeedRatio`); with their defaults nothing changes.
+- On Android, Windows and Linux, a refresh header placed in `PullexRefresh.builder` right after `SliverAppBar(pinned: true)` or `SliverPersistentHeader(pinned: true)` now pulls and refreshes, as it already did on iOS. The README lists which headers suit this layout. It also changes in these cases:
+  - On macOS the list follows a pull as far as it does with the header first, so a shorter pull refreshes.
+  - In a `NestedScrollView` whose body has no scroll view, a pull now refreshes on every platform.
+  - On iOS and macOS the `RefreshConfiguration` settings `maxOverScrollExtent`, `topHitBoundary` and `dragSpeedRatio` now apply. With their defaults a `CustomScrollView` on iOS behaves as before.
+  - With `enablePullDown: false`, a pull on Android, Windows and Linux now opens the header without refreshing, as on iOS and as with the header first. To turn the header off, leave it out of the slivers.
 
 ### Maintenance
 - FAQ: English only, uses the `RefreshController` name, and the answers match the current API and defaults.

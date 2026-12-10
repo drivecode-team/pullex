@@ -153,21 +153,23 @@ class RefreshPhysics extends ScrollPhysics {
     return context.storageContext;
   }
 
-  // The header may follow pinned headers, such as a pinned SliverAppBar: they
-  // stay at the top during an overscroll, so the header shows below them.
-  // Any other sliver before the header moves with the content, so a pull
-  // there would overscroll with no indicator.
+  // The header may come first or follow leading pinned headers, such as a
+  // pinned SliverAppBar, which hold the top edge during an overscroll (a
+  // stretching one also fills the pulled space and hides the header). Any
+  // other sliver before the header moves with the content, so a pull there
+  // would overscroll with no indicator. Slivers before the viewport's center
+  // grow in reverse: a pinned header there sits at the far end, not at the
+  // top edge.
   RenderSliverRefresh? get _headerSliver {
-    RenderSliver? child = viewportRender?.firstChild;
-    while (child != null) {
-      if (child is RenderSliverRefresh) return child;
-      if (child is! RenderSliverPinnedPersistentHeader &&
-          child is! RenderSliverFloatingPinnedPersistentHeader) {
-        return null;
-      }
-      child = viewportRender!.childAfter(child);
+    final RenderViewport? viewport = viewportRender;
+    RenderSliver? child = viewport?.firstChild;
+    if (child is RenderSliverRefresh) return child;
+    if (child != viewport?.center) return null;
+    while (child is RenderSliverPinnedPersistentHeader ||
+        child is RenderSliverFloatingPinnedPersistentHeader) {
+      child = viewport!.childAfter(child!);
     }
-    return null;
+    return child is RenderSliverRefresh ? child : null;
   }
 
   @override

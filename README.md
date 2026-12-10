@@ -102,7 +102,12 @@ PullexRefresh(
 
 Call `controller.dispose()` when the widget that owns the controller is disposed.
 
-With `PullexRefresh.builder`, put the header first among the slivers or right after `SliverAppBar(pinned: true)` and `SliverPersistentHeader(pinned: true)` slivers. After them, use `TwoLevelHeader` only with the default `TwoLevelDisplayAlignment.fromBottom`.
+With `PullexRefresh.builder`, put the header first among the slivers or right after `SliverAppBar(pinned: true)` and `SliverPersistentHeader(pinned: true)` slivers. After a pinned bar:
+
+- Use a header that moves with the content, such as `BaseHeader`.
+- Put `MaterialHeader` and `WaterDropMaterialHeader` first instead: after a pinned bar the list moves away during the pull and the spinner floats over the rows.
+- `SliverAppBar(stretch: true)` hides the header during the pull, because the stretched bar takes its space.
+- Use `TwoLevelHeader` only with the default `TwoLevelDisplayAlignment.fromBottom`.
 
 ---
 

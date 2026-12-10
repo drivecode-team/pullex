@@ -102,6 +102,43 @@ Future<void> _scrollDown(WidgetTester tester, RefreshHarness harness) async {
   expect(harness.position.pixels, greaterThan(_kAppBarHeight));
 }
 
+Widget _nestedScrollView({ScrollPhysics? physics, Widget? header}) {
+  return NestedScrollView(
+    physics: physics,
+    headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) =>
+        <Widget>[_pinnedAppBar(), if (header != null) header],
+    body: ListView.builder(
+      itemExtent: 50,
+      itemCount: 60,
+      itemBuilder: (BuildContext context, int index) => Text('item $index'),
+    ),
+  );
+}
+
+// The offsets of the outer (dx) and inner (dy) scroll views after a fling
+// down the list, a short fling back and a fast fling to the top.
+Future<List<Offset>> _nestedOffsetsAfterFlings(WidgetTester tester) async {
+  final NestedScrollViewState state =
+      tester.state<NestedScrollViewState>(find.byType(NestedScrollView));
+  final List<Offset> offsets = <Offset>[];
+  for (final (double distance, double velocity) in <(double, double)>[
+    (-300, 4000),
+    (300, 2000),
+    (300, 8000),
+  ]) {
+    await tester.fling(
+      find.byType(NestedScrollView),
+      Offset(0, distance),
+      velocity,
+    );
+    await pumpFor(tester, const Duration(seconds: 4));
+    offsets.add(
+      Offset(state.outerController.offset, state.innerController.offset),
+    );
+  }
+  return offsets;
+}
+
 // Collects the errors reported while [body] runs instead of failing the test,
 // so a test can assert a known framework assertion.
 Future<List<FlutterErrorDetails>> _collectErrors(
@@ -234,7 +271,8 @@ void main() {
     );
 
     testWidgets(
-      'with enablePullDown false, pulling does not refresh',
+      'with enablePullDown false, a pull does not refresh and the list returns '
+      'to rest',
       (WidgetTester tester) async {
         final RefreshHarness harness = await _pumpSlivers(
           tester,
@@ -249,6 +287,10 @@ void main() {
 
         expect(harness.headerLog, isEmpty);
         expect(harness.refreshCalls, 0);
+        expect(harness.position.pixels, 0);
+        expect(visibleHeaderExtent(tester), 0);
+        expect(_itemTop(tester, 0), _kAppBarHeight);
+        expect(tester.takeException(), isNull);
       },
       variant: bothPlatforms,
     );
@@ -539,6 +581,44 @@ void main() {
         variant: bothPlatforms,
       );
     });
+  });
+
+  group('a header after a pinned SliverAppBar in a NestedScrollView', () {
+    testWidgets(
+      'with a scrolling body, flings collapse the app bar, scroll the body '
+      'and return to the top as without a refresher',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = kDefaultSurfaceSize;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(home: Scaffold(body: _nestedScrollView())),
+        );
+        final List<Offset> expected = await _nestedOffsetsAfterFlings(tester);
+        expect(expected.first.dx, greaterThan(0));
+        expect(expected.first.dy, greaterThan(0));
+        expect(expected.last, offsetMoreOrLessEquals(Offset.zero));
+
+        final RefreshHarness harness = await pumpRefresher(
+          tester,
+          builder: (BuildContext context, RefreshPhysics physics) =>
+              _nestedScrollView(physics: physics, header: const BaseHeader()),
+        );
+        final List<Offset> actual = await _nestedOffsetsAfterFlings(tester);
+
+        for (int i = 0; i < expected.length; i++) {
+          expect(
+            actual[i],
+            offsetMoreOrLessEquals(expected[i], epsilon: 0.01),
+            reason: 'after fling ${i + 1}',
+          );
+        }
+        expect(harness.headerLog, isEmpty);
+        expect(harness.refreshCalls, 0);
+        expect(tester.takeException(), isNull);
+      },
+      variant: bothPlatforms,
+    );
   });
 
   group('a TwoLevelHeader right after a pinned SliverAppBar', () {
