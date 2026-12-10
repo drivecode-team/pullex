@@ -775,7 +775,7 @@ void main() {
           expect(error, isA<AssertionError>());
           expect(
             error.toString(),
-            contains("Don't use one PullexRefreshController with multiple "
+            contains("Don't use one RefreshController with multiple "
                 'PullexRefresh widgets'),
           );
           await tester.pumpWidget(const SizedBox.shrink());

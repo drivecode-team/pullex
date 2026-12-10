@@ -224,6 +224,9 @@ class PullexRefresh extends StatefulWidget {
   /// The label of the screen reader "Refresh" action and of the list node
   /// that carries it.
   ///
+  /// The action is offered only when [onRefresh] or [onRefreshAsync] is set,
+  /// so without either this label is not used.
+  ///
   /// Null or empty uses a built-in translation of "Refresh" in the app's
   /// language, or English for a language [PullexLocalizations] does not
   /// ship. Give each refresher its own label when a screen shows more than
@@ -271,9 +274,9 @@ class PullexRefresh extends StatefulWidget {
   /// Without a header, a pull refreshes nothing and
   /// [RefreshController.requestRefresh] does nothing: it returns null when the
   /// scroll view has a footer, and debug builds fail an assert when it has
-  /// neither. Screen readers on
-  /// Android and iOS are still offered the "Refresh" action while
-  /// [enablePullDown] is true, and it does nothing, so pass
+  /// neither. Screen readers on Android and iOS are still offered the
+  /// "Refresh" action while [enablePullDown] is true and [onRefresh] or
+  /// [onRefreshAsync] is set, and it does nothing, so pass
   /// `enablePullDown: false` for a scroll view without a header.
   PullexRefresh.builder({
     super.key,
@@ -670,7 +673,11 @@ class PullexRefreshState extends State<PullexRefresh> {
       enablePullDown: widget.enablePullDown,
       enablePullUp: widget.enablePullUp,
       enableTwoLevel: widget.enableTwoLevel,
-      enableRefreshAction: configuration?.enableSemanticsRefreshAction ?? true,
+      // Without a refresh callback, no callback tells the app to end a refresh
+      // the action starts.
+      enableRefreshAction:
+          (configuration?.enableSemanticsRefreshAction ?? true) &&
+              (widget.onRefresh != null || widget.onRefreshAsync != null),
       enableAnnouncements: configuration?.enableSemanticsAnnouncements ?? true,
       refreshActionLabel: widget.semanticsRefreshActionLabel,
       child: LayoutBuilder(

@@ -75,7 +75,8 @@ class RefreshSemantics extends StatefulWidget {
   /// in the tree without pull-down.
   final bool enableTwoLevel;
 
-  /// The [RefreshConfiguration.enableSemanticsRefreshAction] in effect.
+  /// The [RefreshConfiguration.enableSemanticsRefreshAction] in effect, false
+  /// for a refresher without a refresh callback.
   final bool enableRefreshAction;
 
   /// The [RefreshConfiguration.enableSemanticsAnnouncements] in effect.

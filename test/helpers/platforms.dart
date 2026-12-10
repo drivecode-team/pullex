@@ -17,3 +17,17 @@ const TargetPlatformVariant desktopPlatforms =
   TargetPlatform.windows,
   TargetPlatform.linux,
 });
+
+/// The platforms whose default physics bounce.
+const TargetPlatformVariant applePlatforms =
+    TargetPlatformVariant(<TargetPlatform>{
+  TargetPlatform.iOS,
+  TargetPlatform.macOS,
+});
+
+/// Every mobile and desktop platform pullex supports.
+final TargetPlatformVariant mobileAndDesktopPlatforms =
+    TargetPlatformVariant(<TargetPlatform>{
+  ...bothPlatforms.values,
+  ...desktopPlatforms.values,
+});
