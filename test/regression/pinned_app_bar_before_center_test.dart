@@ -10,9 +10,9 @@ import '../helpers/helpers.dart';
 // In a CustomScrollView with a center, the slivers before the center grow in
 // reverse, so a pinned app bar there sits at the far end of the older items,
 // not at the top of the viewport. RefreshPhysics must not take a header next
-// to it for one that shows at offset 0: on clamping physics (Android) a fling
-// towards the older items would stop at 0, and the next one could exceed the
-// viewport's layout cycles.
+// to it for one that shows at offset 0: on clamping physics (Android, Windows,
+// Linux) a fling towards the older items would stop at 0, and the next one
+// could exceed the viewport's layout cycles.
 
 const Key _center = ValueKey<String>('center');
 
@@ -174,7 +174,7 @@ void main() {
             expect(actual, moreOrLessEquals(expected, epsilon: 0.01));
             expect(tester.takeException(), isNull);
           },
-          variant: bothPlatforms,
+          variant: mobileAndDesktopPlatforms,
         );
       }
     });
@@ -201,7 +201,7 @@ void main() {
         expect(position.pixels, position.minScrollExtent);
         expect(position.pixels, lessThan(-_kOlderItemsExtent));
       },
-      variant: bothPlatforms,
+      variant: mobileAndDesktopPlatforms,
     );
   });
 }

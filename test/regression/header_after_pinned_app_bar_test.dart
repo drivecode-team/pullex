@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +12,7 @@ import '../helpers/helpers.dart';
 
 // A pinned SliverAppBar stays at the top of the viewport during an
 // overscroll, so a header placed right after it can show below the app bar.
-// Clamping physics (Android) only overscroll when RefreshPhysics finds the
+// Clamping physics (Android, Windows, Linux) only overscroll when RefreshPhysics finds the
 // header, so such a header must be found behind leading pinned headers too.
 // A header after a sliver that is not pinned stays unsupported: that sliver
 // moves down with the content, so the header would leave an empty gap.
@@ -20,6 +22,12 @@ const double _kAppBarHeight = 200;
 const double _kTwoLevelHeaderHeight = 100;
 
 const double _kPullToTwoLevel = 400;
+
+const double _kBaseHeaderHeight = 60;
+
+// A trigger distance no test pull reaches, so the overscroll is measured
+// without arming a refresh.
+const double _kUnreachableTrigger = 10000;
 
 final Map<String, Widget Function()> _headers = <String, Widget Function()>{
   'BaseHeader': () => const BaseHeader(),
@@ -50,9 +58,11 @@ Future<RefreshHarness> _pumpSlivers(
   bool enablePullDown = true,
   bool enablePullUp = false,
   bool enableTwoLevel = false,
+  ConfigurationWrapper? configuration,
 }) {
   return pumpRefresher(
     tester,
+    configuration: configuration,
     enablePullDown: enablePullDown,
     enablePullUp: enablePullUp,
     enableTwoLevel: enableTwoLevel,
@@ -64,6 +74,26 @@ Future<RefreshHarness> _pumpSlivers(
 
 double _itemTop(WidgetTester tester, int index) =>
     tester.getTopLeft(find.text('item $index')).dy;
+
+// How far a held pull of [distance] moves the list past its top in a new
+// refresher with [slivers]. Unmounts the refresher after the measurement.
+Future<double> _overscrollAfterPull(
+  WidgetTester tester,
+  List<Widget> slivers, {
+  double distance = kPullToRefresh,
+  ConfigurationWrapper? configuration,
+}) async {
+  final RefreshHarness harness = await _pumpSlivers(
+    tester,
+    slivers,
+    configuration: configuration,
+  );
+  final TestGesture gesture = await slowPull(tester, distance);
+  final double overscroll = -harness.position.pixels;
+  await harness.unmount();
+  await gesture.up();
+  return overscroll;
+}
 
 Future<void> _pullAndExpectRefresh(
   WidgetTester tester,
@@ -102,16 +132,21 @@ Future<void> _scrollDown(WidgetTester tester, RefreshHarness harness) async {
   expect(harness.position.pixels, greaterThan(_kAppBarHeight));
 }
 
-Widget _nestedScrollView({ScrollPhysics? physics, Widget? header}) {
+Widget _nestedScrollView({
+  ScrollPhysics? physics,
+  Widget? header,
+  Widget? body,
+}) {
   return NestedScrollView(
     physics: physics,
     headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) =>
         <Widget>[_pinnedAppBar(), if (header != null) header],
-    body: ListView.builder(
-      itemExtent: 50,
-      itemCount: 60,
-      itemBuilder: (BuildContext context, int index) => Text('item $index'),
-    ),
+    body: body ??
+        ListView.builder(
+          itemExtent: 50,
+          itemCount: 60,
+          itemBuilder: (BuildContext context, int index) => Text('item $index'),
+        ),
   );
 }
 
@@ -238,6 +273,31 @@ void main() {
     });
 
     testWidgets(
+      'a pull moves the list as far as with the header first and refreshes '
+      'once',
+      (WidgetTester tester) async {
+        final double headerFirst = await _overscrollAfterPull(
+          tester,
+          <Widget>[const BaseHeader(), _pinnedAppBar(), _items()],
+        );
+        final double afterAppBar = await _overscrollAfterPull(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+        );
+        expect(headerFirst, greaterThan(0));
+        expect(afterAppBar, moreOrLessEquals(headerFirst, epsilon: 0.01));
+
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+        );
+        await _pullAndExpectRefresh(tester, harness);
+        await completeRefresh(harness);
+      },
+      variant: mobileAndDesktopPlatforms,
+    );
+
+    testWidgets(
       'with a short list, pulling past the trigger calls onRefresh once',
       (WidgetTester tester) async {
         final RefreshHarness harness = await _pumpSlivers(
@@ -271,8 +331,8 @@ void main() {
     );
 
     testWidgets(
-      'with enablePullDown false, a pull does not refresh and the list returns '
-      'to rest',
+      'with enablePullDown false, a pull opens the header without refreshing '
+      'and the list returns to rest',
       (WidgetTester tester) async {
         final RefreshHarness harness = await _pumpSlivers(
           tester,
@@ -282,6 +342,7 @@ void main() {
 
         final TestGesture gesture = await slowPull(tester, kPullToRefresh);
         expect(harness.headerStatus, RefreshStatus.idle);
+        expect(visibleHeaderExtent(tester), greaterThan(0));
         await release(tester, gesture);
         await pumpFor(tester, const Duration(seconds: 1));
 
@@ -292,7 +353,7 @@ void main() {
         expect(_itemTop(tester, 0), _kAppBarHeight);
         expect(tester.takeException(), isNull);
       },
-      variant: bothPlatforms,
+      variant: mobileAndDesktopPlatforms,
     );
 
     testWidgets(
@@ -323,6 +384,83 @@ void main() {
         await completeRefresh(harness);
       },
       variant: bothPlatforms,
+    );
+  });
+
+  // Bouncing physics overscroll without a header too, but these settings
+  // apply only when RefreshPhysics finds one.
+  group(
+      'RefreshConfiguration with a header right after a pinned SliverAppBar '
+      'and bouncing physics', () {
+    testWidgets(
+      'maxOverScrollExtent limits a pull past the header',
+      (WidgetTester tester) async {
+        final double overscroll = await _overscrollAfterPull(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+          distance: 400,
+          configuration: (Widget child) => RefreshConfiguration(
+            maxOverScrollExtent: 20,
+            headerTriggerDistance: _kUnreachableTrigger,
+            child: child,
+          ),
+        );
+
+        expect(
+          overscroll,
+          moreOrLessEquals(_kBaseHeaderHeight + 20, epsilon: 0.01),
+        );
+      },
+      variant: applePlatforms,
+    );
+
+    testWidgets(
+      'topHitBoundary stops a fling past the top',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await _pumpSlivers(
+          tester,
+          <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+          configuration: (Widget child) =>
+              RefreshConfiguration(topHitBoundary: 20, child: child),
+        );
+        harness.position.jumpTo(300);
+        await tester.pump();
+        double lowest = harness.position.pixels;
+        harness.position.addListener(() {
+          lowest = math.min(lowest, harness.position.pixels);
+        });
+
+        await tester.fling(harness.scrollable, const Offset(0, 100), 5000);
+        await pumpFor(tester, const Duration(seconds: 2));
+
+        expect(lowest, moreOrLessEquals(-20, epsilon: 0.01));
+        expect(harness.position.pixels, 0);
+      },
+      variant: applePlatforms,
+    );
+
+    testWidgets(
+      'dragSpeedRatio scales the pull',
+      (WidgetTester tester) async {
+        Future<double> overscrollWith(double ratio) {
+          return _overscrollAfterPull(
+            tester,
+            <Widget>[_pinnedAppBar(), const BaseHeader(), _items()],
+            configuration: (Widget child) => RefreshConfiguration(
+              dragSpeedRatio: ratio,
+              headerTriggerDistance: _kUnreachableTrigger,
+              child: child,
+            ),
+          );
+        }
+
+        final double full = await overscrollWith(1);
+        final double half = await overscrollWith(0.5);
+
+        expect(half, greaterThan(0));
+        expect(half, lessThan(full * 0.75));
+      },
+      variant: applePlatforms,
     );
   });
 
@@ -584,6 +722,27 @@ void main() {
   });
 
   group('a header after a pinned SliverAppBar in a NestedScrollView', () {
+    testWidgets(
+      'with a body that has no scroll view, pulling past the trigger calls '
+      'onRefresh once',
+      (WidgetTester tester) async {
+        final RefreshHarness harness = await pumpRefresher(
+          tester,
+          builder: (BuildContext context, RefreshPhysics physics) =>
+              _nestedScrollView(
+            physics: physics,
+            header: const BaseHeader(),
+            body: const Text('empty'),
+          ),
+        );
+
+        await _pullAndExpectRefresh(tester, harness);
+        await completeRefresh(harness);
+        expect(tester.takeException(), isNull);
+      },
+      variant: mobileAndDesktopPlatforms,
+    );
+
     testWidgets(
       'with a scrolling body, flings collapse the app bar, scroll the body '
       'and return to the top as without a refresher',
