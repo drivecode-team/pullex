@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Refresh after a slow frame.** If the app skipped frames right after the user released a pull, the header could refresh partly or fully hidden above the list, and after a skip of about half a second the refresh did not start at all. The header now starts refreshing in full view.
+
 ## 1.1.1 – 2026-12-10
 
 Most apps need no code changes to upgrade from 1.1.0. The exceptions are under "Changed".

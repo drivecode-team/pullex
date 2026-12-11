@@ -241,6 +241,9 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   bool get _isSettling =>
       mode == RefreshStatus.completed || mode == RefreshStatus.failed;
 
+  bool get _isReleasedToRefresh =>
+      mode == RefreshStatus.canRefresh && activity is BallisticScrollActivity;
+
   @override
   void _dispatchModeByOffset(double offset) {
     if (mode == RefreshStatus.twoLeveling) {
@@ -256,8 +259,10 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     }
     if (floating) return;
     // Whatever the activity, a header back at rest is idle, which also gives
-    // back the drag a completed refresh may have locked.
-    if (offset == 0.0) {
+    // back the drag a completed refresh may have locked. A released pull that
+    // can refresh is the exception: after a long frame the spring-back can
+    // reach rest before the header hears of the release.
+    if (offset == 0.0 && !_isReleasedToRefresh) {
       mode = RefreshStatus.idle;
     }
 
@@ -308,7 +313,11 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   // The layout extent a floating header takes corrects the scroll offset,
   // and that correction restarts the spring-back with its current velocity.
   // When the corrected offset lands at or inside the content, that velocity
-  // becomes a fling into the list, so the spring-back restarts from rest.
+  // becomes a fling into the list, and the header refreshes partly or fully
+  // scrolled out of view. That happens with a header taller than the trigger
+  // distance, or after a long frame lets the spring-back run on before the
+  // header hears of the release. The spring-back then restarts from rest
+  // where the header rests fully in view.
   void _restartSpringBackFromRest() {
     final ScrollPosition? position = _position;
     // ScrollPosition offers no public way to restart a running spring-back.
@@ -318,6 +327,9 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
         widget.refreshStyle != RefreshStyle.front &&
         current is BallisticScrollActivity &&
         position.pixels + widget.height >= position.minScrollExtent) {
+      // Nothing paints this offset: the header takes its extent in this
+      // frame's layout, which corrects the offset to minScrollExtent.
+      position.correctPixels(position.minScrollExtent - widget.height);
       current.delegate.goBallistic(0.0);
     }
   }
