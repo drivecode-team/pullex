@@ -595,10 +595,15 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
 
   @override
   void _handleModeChange() {
-    // A hidden footer still follows a load it floats for, such as one that
-    // RefreshController.requestLoading starts, so the load calls onLoading
-    // and its end stops the floating.
-    if (!mounted || (_isHide && !floating)) {
+    if (!mounted) return;
+    // A hidden footer only takes the new status, so that noMore can show it
+    // again; it neither loads nor moves the list. The exception is a load it
+    // floats for, such as one RefreshController.requestLoading starts: that
+    // load calls onLoading, and its end stops the floating.
+    if (_isHide && !floating) {
+      update();
+      _rememberStableMode();
+      onModeChange(mode);
       return;
     }
 

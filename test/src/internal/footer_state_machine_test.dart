@@ -33,6 +33,9 @@ abstract class _FooterKind {
 
   bool get supportsOnClick => true;
 
+  /// The text the footer shows for [status], or `null` when it shows none.
+  String? statusText(LoadStatus status);
+
   Widget build(
     GlobalKey linkKey, {
     LoadStyle loadStyle = LoadStyle.showAlways,
@@ -48,6 +51,15 @@ class _BaseFooterKind extends _FooterKind {
       : super('BaseFooter', completeDuration: kBaseFooterCompleteDuration);
 
   @override
+  String? statusText(LoadStatus status) {
+    return switch (status) {
+      LoadStatus.idle => 'Pull up to load more',
+      LoadStatus.noMore => 'No more data',
+      _ => throw UnimplementedError('No text recorded for $status'),
+    };
+  }
+
+  @override
   Widget build(
     GlobalKey linkKey, {
     LoadStyle loadStyle = LoadStyle.showAlways,
@@ -60,6 +72,9 @@ class _BaseFooterKind extends _FooterKind {
 class _CustomFooterKind extends _FooterKind {
   const _CustomFooterKind()
       : super('CustomFooter', completeDuration: Duration.zero);
+
+  @override
+  String? statusText(LoadStatus status) => 'custom $status';
 
   @override
   Widget build(
@@ -89,6 +104,9 @@ class _FooterLinkProxyKind extends _FooterKind {
 
   @override
   bool get supportsOnClick => false;
+
+  @override
+  String? statusText(LoadStatus status) => null;
 
   @override
   Widget build(
@@ -246,6 +264,24 @@ Future<void> _settle(WidgetTester tester, RefreshHarness harness) {
     reason: 'the list did not come to rest',
     harness: harness,
   );
+}
+
+/// Asserts that the footer of [kind] presents [status]: by its text, or for
+/// a [FooterLinkProxy] by the last status its linked widget received.
+void _expectFooterShows(
+  WidgetTester tester,
+  _FooterKind kind,
+  GlobalKey linkKey,
+  LoadStatus status,
+) {
+  final String? text = kind.statusText(status);
+  if (text != null) {
+    expect(footerText(tester), text);
+    return;
+  }
+  final _LinkedFooterState linked = linkKey.currentState! as _LinkedFooterState;
+  expect(linked.modes, isNotEmpty);
+  expect(linked.modes.last, status, reason: 'linked modes: ${linked.modes}');
 }
 
 void main() {
@@ -860,6 +896,124 @@ void main() {
 
               expect(harness.loadCalls, requestedLoads + 1);
               await completeLoad(harness);
+            },
+            variant: bothPlatforms,
+          );
+        }
+      });
+
+      group('loadNoData on a footer hidden by hideFooterWhenNotFull', () {
+        for (final Axis axis in Axis.values) {
+          final String axisName =
+              axis == Axis.vertical ? 'vertical' : 'horizontal';
+
+          Future<RefreshHarness> pumpHidden(WidgetTester tester) {
+            return _pumpFooter(
+              tester,
+              kind,
+              linkKey,
+              child:
+                  axis == Axis.vertical ? _verticalList(5) : _horizontalList(5),
+              scrollDirection: axis,
+              configuration: (Widget child) => RefreshConfiguration(
+                hideFooterWhenNotFull: true,
+                child: child,
+              ),
+            );
+          }
+
+          // The footer sliver takes a new status into account only when the
+          // list is laid out again, so each check follows a pull towards the
+          // header, which moves the list on both platforms without reaching
+          // the refresh trigger, instead of pinning when the footer appears.
+          Future<void> setStatusAndRelayout(
+            WidgetTester tester,
+            RefreshHarness harness,
+            VoidCallback setStatus,
+          ) async {
+            setStatus();
+            await tester.pump();
+            await tester.pump();
+            await pull(tester, kPullBelowTrigger);
+            await pumpFor(tester, const Duration(seconds: 1));
+            await tester.pump(kStatusFadeSettle);
+            expect(harness.refreshCalls, 0);
+          }
+
+          testWidgets(
+            'loadNoData and a relayout show the footer in noMore ($axisName)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await pumpHidden(tester);
+              expect(visibleFooterExtent(tester), 0);
+
+              await setStatusAndRelayout(
+                tester,
+                harness,
+                harness.controller.loadNoData,
+              );
+
+              expect(harness.footerStatus, LoadStatus.noMore);
+              if (kind.paintedExtent > 0) {
+                expect(
+                  visibleFooterExtent(tester),
+                  greaterThan(0),
+                  reason: 'hideFooterWhenNotFull hides the footer only while '
+                      'the status is not noMore',
+                );
+              }
+              _expectFooterShows(tester, kind, linkKey, LoadStatus.noMore);
+              expect(harness.loadCalls, 0);
+            },
+            variant: bothPlatforms,
+          );
+
+          testWidgets(
+            'resetNoData and a relayout hide the footer again in idle '
+            '($axisName)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await pumpHidden(tester);
+              await setStatusAndRelayout(
+                tester,
+                harness,
+                harness.controller.loadNoData,
+              );
+              _expectFooterShows(tester, kind, linkKey, LoadStatus.noMore);
+
+              await setStatusAndRelayout(
+                tester,
+                harness,
+                harness.controller.resetNoData,
+              );
+
+              expect(harness.footerStatus, LoadStatus.idle);
+              _expectFooterShows(tester, kind, linkKey, LoadStatus.idle);
+              expect(visibleFooterExtent(tester), 0);
+              expect(harness.loadCalls, 0);
+            },
+            variant: bothPlatforms,
+          );
+
+          testWidgets(
+            'a drag towards the footer after loadNoData keeps noMore and '
+            'never loads ($axisName)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await pumpHidden(tester);
+              harness.controller.loadNoData();
+              await tester.pump();
+              await tester.pump();
+
+              await pullUp(tester, 100);
+              await pumpFor(tester, const Duration(seconds: 1));
+              await tester.pump(kStatusFadeSettle);
+
+              expect(
+                harness.footerStatus,
+                LoadStatus.noMore,
+                reason: 'only resetNoData leaves noMore',
+              );
+              harness.expectFooterLog(<LoadStatus>[LoadStatus.noMore]);
+              _expectFooterShows(tester, kind, linkKey, LoadStatus.noMore);
+              expect(harness.loadCalls, 0);
             },
             variant: bothPlatforms,
           );

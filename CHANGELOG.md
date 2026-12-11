@@ -4,7 +4,8 @@
 
 ### Fixed
 - **Refresh after a slow frame.** If the app skipped frames right after the user released a pull, the header could refresh partly or fully hidden above the list, and after a skip of about half a second the refresh did not start at all. The header now starts refreshing in full view.
-- **Horizontal lists with `hideFooterWhenNotFull`.** When a horizontal list does not fill the viewport, its footer is now hidden and does not load, as in a vertical list. Before, on iOS, a drag past the end started a load.
+- **Horizontal lists with `hideFooterWhenNotFull`.** When a horizontal list does not fill the viewport, its hidden footer no longer starts a load, as in a vertical list. Before, on iOS, a drag past the end started one.
+- **`loadNoData()` with `hideFooterWhenNotFull`.** On a list that does not fill the viewport, the footer now shows "No more data" after the next layout, as the option's documentation says. Before, it stayed hidden.
 - **`requestLoading()` on a hidden footer.** With `hideFooterWhenNotFull` and a list that does not fill the viewport, `requestLoading()` now calls `onLoading` or `onLoadingAsync`, and ending the load returns the footer to idle. Before, the status stayed `loading` without a callback, and the footer did not load again once the list filled.
 
 ## 1.1.1 – 2026-12-10
