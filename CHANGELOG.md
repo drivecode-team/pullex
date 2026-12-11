@@ -15,6 +15,7 @@ Most apps need no code changes to upgrade from 1.1.1. The exception is under "Ch
 
 ### Documentation
 - The README links the original `flutter_pulltorefresh` repository and shows how to move `MaterialHeader` and `WaterDropMaterialHeader` below a `SliverAppBar` with `offset`.
+- Known Issues in the README lists four more open bugs, with a workaround where one exists: a cancelled pull that refreshes later on iOS, a late "No more data" footer on short lists, `TwoLevelHeader` after a slow frame and in horizontal lists, and lists with `center:`.
 
 ## 1.1.1 – 2026-12-10
 
