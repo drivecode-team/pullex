@@ -241,8 +241,12 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   bool get _isSettling =>
       mode == RefreshStatus.completed || mode == RefreshStatus.failed;
 
+  // A spring-back away from the header, not a fling towards it that a
+  // canRefresh left over from an earlier drag would turn into a refresh.
   bool get _isReleasedToRefresh =>
-      mode == RefreshStatus.canRefresh && activity is BallisticScrollActivity;
+      mode == RefreshStatus.canRefresh &&
+      activity is BallisticScrollActivity &&
+      activity!.velocity >= 0.0;
 
   @override
   void _dispatchModeByOffset(double offset) {

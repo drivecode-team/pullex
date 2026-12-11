@@ -123,4 +123,33 @@ void main() {
       }
     });
   }
+
+  // Android only: on iOS the bouncing fling itself overscrolls past the
+  // trigger, and refreshing from the stale status there is a separate case.
+  group('a stale canRefresh', () {
+    testWidgets(
+        'left by dragging back into the content does not start a refresh '
+        'on a later fling to the top', (WidgetTester tester) async {
+      final RefreshHarness harness =
+          await pumpRefresher(tester, header: const BaseHeader());
+      final TestGesture gesture = await slowPull(tester, kPullToRefresh);
+      expect(harness.headerStatus, RefreshStatus.canRefresh,
+          reason: harness.describe());
+      // One pointer move carries the content from the overscroll straight
+      // into the list, so the header never sees its offset fall below the
+      // trigger and keeps canRefresh.
+      await gesture.moveBy(const Offset(0, -400));
+      await tester.pump();
+      await gesture.up();
+      await pumpFor(tester, const Duration(seconds: 2));
+
+      await tester.fling(refresherScrollable(), towardsHeader(100), 3000);
+      await pumpFor(tester, const Duration(seconds: 2));
+
+      expect(harness.headerStatus, RefreshStatus.idle,
+          reason: 'only a release past the trigger may refresh; '
+              '${harness.describe()}');
+      expect(harness.refreshCalls, 0, reason: harness.describe());
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 }
