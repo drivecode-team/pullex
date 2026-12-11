@@ -19,7 +19,7 @@
 ### Refresh and load more
 
 - Pull-down is on by default. Load more is off; turn it on with `enablePullUp: true`.
-- To hide the footer while the content is shorter than the screen, set `RefreshConfiguration(hideFooterWhenNotFull: true)`. A hidden footer cannot load, so make the first page long enough to fill the screen.
+- To hide the footer while the content is shorter than the screen, set `RefreshConfiguration(hideFooterWhenNotFull: true)`. A hidden footer does not load on scroll, so make the first page long enough to fill the screen.
 
 ### PullexRefresh.builder
 
@@ -49,7 +49,7 @@
 ### Оновлення й довантаження
 
 - Оновлення потягуванням увімкнено за замовчуванням. Довантаження вимкнено; увімкніть його через `enablePullUp: true`.
-- Щоб сховати футер, коли вміст коротший за екран, задайте `RefreshConfiguration(hideFooterWhenNotFull: true)`. Прихований футер не довантажує дані, тому перша сторінка має заповнювати екран.
+- Щоб сховати футер, коли вміст коротший за екран, задайте `RefreshConfiguration(hideFooterWhenNotFull: true)`. Прихований футер не довантажує дані під час прокручування, тому перша сторінка має заповнювати екран.
 
 ### PullexRefresh.builder
 

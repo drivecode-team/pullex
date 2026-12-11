@@ -50,8 +50,9 @@ class RefreshConfiguration extends InheritedWidget {
   /// When null, only a footer in [LoadStatus.noMore] does.
   final ShouldFollowContent? shouldFooterFollowWhenNotFull;
 
-  /// Whether the footer is hidden, and cannot load, while the content does not
-  /// fill the viewport and the status is not [LoadStatus.noMore].
+  /// Whether the footer is hidden, and does not load on scroll, while the
+  /// content does not fill the viewport and the status is not
+  /// [LoadStatus.noMore].
   final bool hideFooterWhenNotFull;
 
   /// Whether the user can scroll while the second floor is open.

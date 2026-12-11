@@ -3,10 +3,16 @@
 ## Unreleased
 
 ### Fixed
-- **Refresh after a slow frame.** If the app skipped frames right after the user released a pull, the header could refresh partly or fully hidden above the list, and after a skip of about half a second the refresh did not start at all. The header now starts refreshing in full view.
+- **Refresh after a slow frame.** If a frame took a tenth of a second or more right after the user released a pull, the header refreshed partly or almost fully out of view. From about 0.6 s, the refresh did not start at all. The header now refreshes in full view, as it does without the slow frame.
+- **`loadNoData()` with `hideFooterWhenNotFull`.** On a list that does not fill the viewport, the footer now shows its "No more data" status, as the option's documentation says. It appears once the list next moves, for example when the user pulls or a refresh ends. Before, the footer of a vertical list stayed hidden.
+- **`requestLoading()` on a hidden footer.** With `hideFooterWhenNotFull` and a list that does not fill the viewport, `requestLoading()` now calls `onLoading` or `onLoadingAsync`, and completing the load returns the footer to idle. Before, on a vertical list the status turned `loading` with no callback, so the footer could stay stuck loading.
 - **Horizontal lists with `hideFooterWhenNotFull`.** When a horizontal list does not fill the viewport, its hidden footer no longer starts a load, as in a vertical list. Before, on iOS, a drag past the end started one.
-- **`loadNoData()` with `hideFooterWhenNotFull`.** On a list that does not fill the viewport, the footer now shows "No more data" after the next layout, as the option's documentation says. Before, it stayed hidden. A footer hidden this way now also reports its status changes to `onModeChange`, including `CustomFooter.onModeChange`.
-- **`requestLoading()` on a hidden footer.** With `hideFooterWhenNotFull` and a list that does not fill the viewport, `requestLoading()` now calls `onLoading` or `onLoadingAsync`, and ending the load returns the footer to idle. Before, the status stayed `loading` without a callback, and the footer did not load again once the list filled.
+
+### Changed
+- **`onModeChange` of a hidden footer.** A footer hidden by `hideFooterWhenNotFull` now reports its status changes to `onModeChange`, for example `CustomFooter.onModeChange`, and to a footer linked with `FooterLinkProxy`. Before, it reported none while hidden. Check that your callback does nothing unwanted while the footer is off screen.
+
+### Documentation
+- The README links the original `flutter_pulltorefresh` repository and shows how to move `MaterialHeader` and `WaterDropMaterialHeader` below a `SliverAppBar` with `offset`.
 
 ## 1.1.1 – 2026-12-10
 

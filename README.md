@@ -1,11 +1,17 @@
 # Pullex
 
 Pull-to-refresh and load-more for any Flutter scroll view.
-A maintained fork of [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) (`pull_to_refresh` on pub.dev) with the same API under new names, 2,500+ tests, screen reader support and no dependencies beyond the Flutter SDK.
+A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter_pulltorefresh) (`pull_to_refresh` on pub.dev) with the same API under new names, 2,500+ tests, screen reader support and no dependencies beyond the Flutter SDK.
 
 ---
 
 ## ✨ What's New
+
+**1.1.2**
+
+- A pull released just before a slow frame now refreshes, with the header in full view.
+- With `hideFooterWhenNotFull` on a short list, `loadNoData()` now shows the "No more data" footer and `requestLoading()` calls `onLoading`.
+- `hideFooterWhenNotFull` now also stops loads on short horizontal lists.
 
 **1.1.1**
 
@@ -134,9 +140,29 @@ Not every header suits the place under a pinned bar:
 | Header or bar | Under a pinned bar |
 |---|---|
 | `BaseHeader`, `WaterDropHeader`, `StretchHeader`, `StretchCircleHeader`, `CustomHeader` with the default `refreshStyle` | Works well |
-| `MaterialHeader`, `WaterDropMaterialHeader` | Put them first, before the bar. Under it, the spinner floats over the list items |
+| `MaterialHeader`, `WaterDropMaterialHeader` | Put them first, before the bar, and move the spinner below the bar with `offset` (see below). Under the bar, the spinner floats over the list items |
 | `TwoLevelHeader` | Only with the default `TwoLevelDisplayAlignment.fromBottom` |
 | Any header under `SliverAppBar(stretch: true)` | Avoid: the stretched bar can hide the header during the pull |
+
+`MaterialHeader` and `WaterDropMaterialHeader` are drawn over the list from its top edge, so when they come first they cover the `SliverAppBar`. Set `offset` to move them below it:
+
+```dart
+PullexRefresh(
+  controller: _controller,
+  onRefreshAsync: _reload,
+  header: MaterialHeader(
+    offset: MediaQuery.paddingOf(context).top + kToolbarHeight, // status bar + app bar
+  ),
+  child: CustomScrollView(
+    slivers: [
+      const SliverAppBar(pinned: true, title: Text('Inbox')),
+      SliverList.list(children: _tiles),
+    ],
+  ),
+)
+```
+
+If the bar sets `expandedHeight`, use that instead of `kToolbarHeight`. If it has a `bottom`, such as a `TabBar`, add the bottom's height.
 
 ---
 
@@ -648,8 +674,8 @@ Pull requests are welcome; for larger changes, open an issue first.
 
 ## 📜 License
 
-MIT License — based on [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh)  
-by **Jpeng**
+MIT License — based on [flutter_pulltorefresh](https://github.com/peng8350/flutter_pulltorefresh)  
+by **Jpeng**, through its Flutter 3 fork [pull_to_refresh_flutter3](https://github.com/xxzj990-game/flutter_pulltorefresh)
 
 ---
 
