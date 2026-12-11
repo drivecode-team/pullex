@@ -82,7 +82,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.1
+  pullex: ^1.1.2
 ```
 
 ## 🧩 Basic Usage

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 – 2026-12-11
+
+Most apps need no code changes to upgrade from 1.1.1. The exception is under "Changed".
 
 ### Fixed
 - **Refresh after a slow frame.** If a frame took a tenth of a second or more right after the user released a pull, the header refreshed partly or almost fully out of view. From about 0.6 s, the refresh did not start at all. The header now refreshes in full view, as it does without the slow frame.
@@ -9,7 +11,7 @@
 - **Horizontal lists with `hideFooterWhenNotFull`.** When a horizontal list does not fill the viewport, its hidden footer no longer starts a load, as in a vertical list. Before, on iOS, a drag past the end started one.
 
 ### Changed
-- **`onModeChange` of a hidden footer.** A footer hidden by `hideFooterWhenNotFull` now reports its status changes to `onModeChange`, for example `CustomFooter.onModeChange`, and to a footer linked with `FooterLinkProxy`. Before, it reported none while hidden. Check that your callback does nothing unwanted while the footer is off screen.
+- **`onModeChange` of a hidden footer.** A footer hidden by `hideFooterWhenNotFull` now reports its status changes to `onModeChange`, for example `CustomFooter.onModeChange`, and to a footer linked with `FooterLinkProxy`. Before, the hidden footer of a vertical list reported none. Check that your callback does nothing unwanted while the footer is off screen.
 
 ### Documentation
 - The README links the original `flutter_pulltorefresh` repository and shows how to move `MaterialHeader` and `WaterDropMaterialHeader` below a `SliverAppBar` with `offset`.
