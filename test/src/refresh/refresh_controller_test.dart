@@ -577,34 +577,34 @@ void main() {
         await _drain(tester);
       });
 
-      // With the footer hidden on a short list, requestLoading switches the
-      // status to loading without calling onLoading, so the app never gets a
-      // chance to end the load. This records that trap until it is fixed.
-      group('pinned: may change', () {
-        testWidgets(
-          'requestLoading with hideFooterWhenNotFull on a short list never '
-          'reaches onLoading and leaves the status loading',
-          (WidgetTester tester) async {
-            final RefreshHarness harness = await pumpRefresher(
-              tester,
-              header: const BaseHeader(),
-              footer: const BaseFooter(),
-              enablePullUp: true,
-              itemCount: 3,
-              configuration: (Widget child) => RefreshConfiguration(
-                  hideFooterWhenNotFull: true, child: child),
-            );
+      testWidgets(
+        'requestLoading with hideFooterWhenNotFull on a short list calls '
+        'onLoading once and loadComplete returns the status to idle',
+        (WidgetTester tester) async {
+          final RefreshHarness harness = await pumpRefresher(
+            tester,
+            header: const BaseHeader(),
+            footer: const BaseFooter(),
+            enablePullUp: true,
+            itemCount: 3,
+            configuration: (Widget child) =>
+                RefreshConfiguration(hideFooterWhenNotFull: true, child: child),
+          );
 
-            harness.controller.requestLoading();
-            await pumpFor(tester, const Duration(seconds: 2));
+          harness.controller.requestLoading();
+          await pumpFor(tester, const Duration(seconds: 2));
 
-            expect(harness.footerStatus, LoadStatus.loading);
-            expect(harness.loadCalls, 0);
-            expect(visibleFooterExtent(tester), 0);
-            await _drain(tester);
-          },
-        );
-      });
+          expect(harness.footerStatus, LoadStatus.loading);
+          expect(harness.loadCalls, 1);
+          expect(visibleFooterExtent(tester), 0);
+
+          await completeLoad(harness);
+          await _drain(tester);
+          expect(harness.footerStatus, LoadStatus.idle);
+          expect(harness.loadCalls, 1);
+          expect(visibleFooterExtent(tester), 0);
+        },
+      );
     });
 
     group('requestTwoLevel', () {

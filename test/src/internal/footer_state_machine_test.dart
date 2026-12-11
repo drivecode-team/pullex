@@ -167,6 +167,10 @@ Future<RefreshHarness> _pumpFooter(
   ConfigurationWrapper? configuration,
   int itemCount = 30,
   Key? refresherKey,
+  Widget? child,
+  Axis? scrollDirection,
+  bool? reverse,
+  TextDirection textDirection = TextDirection.ltr,
 }) {
   return pumpRefresher(
     tester,
@@ -175,11 +179,55 @@ Future<RefreshHarness> _pumpFooter(
     footer: kind.build(linkKey, loadStyle: loadStyle, onClick: onClick),
     enablePullUp: true,
     itemCount: itemCount,
+    child: child,
+    scrollDirection: scrollDirection,
+    reverse: reverse,
+    textDirection: textDirection,
     configuration: (Widget child) {
       final Widget hosted = kind.host(linkKey, child);
       return configuration == null ? hosted : configuration(hosted);
     },
   );
+}
+
+/// A horizontal list of [itemCount] items, 50 px wide each.
+///
+/// Five items end at 250 px on the 400 px wide surface, so they do not fill
+/// the viewport; thirty do.
+Widget _horizontalList(int itemCount) {
+  return ListView.builder(
+    scrollDirection: Axis.horizontal,
+    itemCount: itemCount,
+    itemExtent: 50,
+    itemBuilder: (BuildContext context, int index) => Text('item $index'),
+  );
+}
+
+/// A vertical list of [itemCount] items, 50 px tall each, as the default
+/// child of [pumpRefresher] builds it.
+Widget _verticalList(int itemCount) {
+  return ListView.builder(
+    itemCount: itemCount,
+    itemExtent: 50,
+    itemBuilder: (BuildContext context, int index) => Text('item $index'),
+  );
+}
+
+/// The horizontal layouts a footer hidden by hideFooterWhenNotFull is checked
+/// in: the footer is after the content on the right, on the left with a
+/// reversed axis, and on the left again in a right-to-left app.
+const List<({bool reverse, TextDirection textDirection})> _horizontalLayouts =
+    <({bool reverse, TextDirection textDirection})>[
+  (reverse: false, textDirection: TextDirection.ltr),
+  (reverse: true, textDirection: TextDirection.ltr),
+  (reverse: false, textDirection: TextDirection.rtl),
+];
+
+String _layoutName(({bool reverse, TextDirection textDirection}) layout) {
+  final String direction = layout.textDirection == TextDirection.rtl
+      ? 'right-to-left'
+      : 'left-to-right';
+  return layout.reverse ? '$direction, reversed' : direction;
 }
 
 /// Drags 300 px back towards the header from the end and lets the list settle.
@@ -590,6 +638,232 @@ void main() {
           },
           variant: bothPlatforms,
         );
+      });
+
+      group('horizontal', () {
+        for (final ({bool reverse, TextDirection textDirection}) layout
+            in _horizontalLayouts) {
+          testWidgets(
+            'on a short horizontal list with hideFooterWhenNotFull a drag '
+            'past the end and a fling never reach onLoading '
+            '(${_layoutName(layout)})',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await _pumpFooter(
+                tester,
+                kind,
+                linkKey,
+                child: _horizontalList(5),
+                scrollDirection: Axis.horizontal,
+                reverse: layout.reverse,
+                textDirection: layout.textDirection,
+                configuration: (Widget child) => RefreshConfiguration(
+                  hideFooterWhenNotFull: true,
+                  child: child,
+                ),
+              );
+              expect(visibleFooterExtent(tester), 0);
+
+              final TestGesture gesture = await slowPullUp(tester, 200);
+              expect(visibleFooterExtent(tester), 0);
+              expect(
+                harness.footerStatus,
+                LoadStatus.idle,
+                reason: 'a hidden footer is never armed by a drag',
+              );
+              await release(tester, gesture);
+              await pumpFor(tester, const Duration(seconds: 1));
+              expect(harness.footerStatus, LoadStatus.idle);
+              expect(harness.loadCalls, 0);
+
+              await flingToEnd(tester);
+              await pumpFor(tester, const Duration(seconds: 1));
+
+              expect(harness.footerStatus, LoadStatus.idle);
+              expect(harness.loadCalls, 0);
+              harness.expectFooterLog(<LoadStatus>[]);
+            },
+            variant: bothPlatforms,
+          );
+        }
+
+        for (final bool reverse in <bool>[false, true]) {
+          testWidgets(
+            'a horizontal list that grows to fill the viewport loads once '
+            'when dragged to the end with hideFooterWhenNotFull '
+            '(${reverse ? 'reversed' : 'not reversed'})',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await _pumpFooter(
+                tester,
+                kind,
+                linkKey,
+                child: _horizontalList(5),
+                scrollDirection: Axis.horizontal,
+                reverse: reverse,
+                configuration: (Widget child) => RefreshConfiguration(
+                  hideFooterWhenNotFull: true,
+                  child: child,
+                ),
+              );
+              expect(visibleFooterExtent(tester), 0);
+
+              await harness.rebuild(child: _horizontalList(30));
+              expect(harness.position.maxScrollExtent, greaterThan(0));
+              await flingToEnd(tester);
+
+              expect(harness.footerStatus, LoadStatus.loading);
+              expect(harness.loadCalls, 1);
+              harness.expectFooterLog(<LoadStatus>[
+                LoadStatus.canLoading,
+                LoadStatus.loading,
+              ]);
+              await completeLoad(harness);
+              expect(harness.loadCalls, 1);
+            },
+            variant: bothPlatforms,
+          );
+        }
+      });
+
+      group('requestLoading on a footer hidden by hideFooterWhenNotFull', () {
+        for (final Axis axis in Axis.values) {
+          final String axisName =
+              axis == Axis.vertical ? 'vertical' : 'horizontal';
+
+          Future<RefreshHarness> pumpHidden(
+            WidgetTester tester, {
+            bool enableBallisticLoad = true,
+          }) {
+            return _pumpFooter(
+              tester,
+              kind,
+              linkKey,
+              child:
+                  axis == Axis.vertical ? _verticalList(5) : _horizontalList(5),
+              scrollDirection: axis,
+              configuration: (Widget child) => RefreshConfiguration(
+                hideFooterWhenNotFull: true,
+                enableBallisticLoad: enableBallisticLoad,
+                child: child,
+              ),
+            );
+          }
+
+          for (final bool needMove in <bool>[true, false]) {
+            testWidgets(
+              'calls onLoading once and loadComplete returns the footer to '
+              'idle ($axisName, needMove: $needMove)',
+              (WidgetTester tester) async {
+                final RefreshHarness harness = await pumpHidden(tester);
+                expect(visibleFooterExtent(tester), 0);
+
+                harness.controller.requestLoading(needMove: needMove);
+                await pumpFor(tester, const Duration(seconds: 1));
+
+                expect(harness.footerStatus, LoadStatus.loading);
+                expect(harness.loadCalls, 1);
+                harness.expectFooterLog(<LoadStatus>[LoadStatus.loading]);
+
+                await completeLoad(harness);
+                expect(harness.footerStatus, LoadStatus.idle);
+                expect(harness.loadCalls, 1);
+                harness.expectFooterLog(<LoadStatus>[
+                  LoadStatus.loading,
+                  LoadStatus.idle,
+                ]);
+              },
+              variant: bothPlatforms,
+            );
+          }
+
+          testWidgets(
+            'with needCallback false starts loading without onLoading and '
+            'loadComplete returns the footer to idle ($axisName)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await pumpHidden(tester);
+
+              harness.controller.requestLoading(needCallback: false);
+              await pumpFor(tester, const Duration(seconds: 1));
+
+              expect(harness.footerStatus, LoadStatus.loading);
+              expect(harness.loadCalls, 0);
+
+              await completeLoad(harness);
+              expect(harness.footerStatus, LoadStatus.idle);
+              expect(harness.loadCalls, 0);
+            },
+            variant: bothPlatforms,
+          );
+
+          testWidgets(
+            'after a requested load ends, a list that grows to fill the '
+            'viewport loads again when flung to the end ($axisName)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await pumpHidden(tester);
+              harness.controller.requestLoading();
+              await pumpFor(tester, const Duration(seconds: 1));
+              await completeLoad(harness);
+              final int requestedLoads = harness.loadCalls;
+              harness.clearLogs();
+
+              await harness.rebuild(
+                child: axis == Axis.vertical
+                    ? _verticalList(30)
+                    : _horizontalList(30),
+              );
+              await tester.pump(kStatusFadeSettle);
+              expect(
+                footerText(tester) ?? '',
+                isNot(contains('Loading')),
+                reason: 'the footer still shows a load that has ended',
+              );
+              await flingToEnd(tester);
+
+              expect(harness.footerStatus, LoadStatus.loading);
+              expect(harness.loadCalls, requestedLoads + 1);
+              harness.expectFooterLog(
+                <LoadStatus>[LoadStatus.canLoading, LoadStatus.loading],
+                reason: 'a footer still floating from the request skips '
+                    'canLoading: ${harness.footerLog}',
+              );
+              await completeLoad(harness);
+            },
+            variant: bothPlatforms,
+          );
+
+          testWidgets(
+            'after a requested load ends, a list that grows to fill the '
+            'viewport loads again on a drag and release with '
+            'enableBallisticLoad false ($axisName)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness =
+                  await pumpHidden(tester, enableBallisticLoad: false);
+              harness.controller.requestLoading();
+              await pumpFor(tester, const Duration(seconds: 1));
+              await completeLoad(harness);
+              final int requestedLoads = harness.loadCalls;
+
+              await harness.rebuild(
+                child: axis == Axis.vertical
+                    ? _verticalList(30)
+                    : _horizontalList(30),
+              );
+              harness.position.jumpTo(harness.position.maxScrollExtent - 300);
+              await tester.pump();
+              final TestGesture gesture = await slowPullUp(tester, 500);
+              expect(harness.footerStatus, LoadStatus.canLoading);
+              await release(tester, gesture);
+              await pumpUntil(
+                tester,
+                () => harness.footerStatus == LoadStatus.loading,
+                harness: harness,
+              );
+
+              expect(harness.loadCalls, requestedLoads + 1);
+              await completeLoad(harness);
+            },
+            variant: bothPlatforms,
+          );
+        }
       });
 
       group('LoadStyle', () {

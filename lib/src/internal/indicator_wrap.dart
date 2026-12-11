@@ -493,8 +493,9 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
 /// scroll and the load.
 abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     with IndicatorStateMixin<T, LoadStatus>, LoadingProcessor {
-  // Whether the footer is laid out with no height because the content does
-  // not fill the viewport and hideFooterWhenNotFull is set.
+  // Whether the footer is laid out with no extent along the scroll axis
+  // because the content does not fill the viewport and hideFooterWhenNotFull
+  // is set.
   bool _isHide = false;
   bool _enableLoading = false;
   LoadStatus? _lastMode = LoadStatus.idle;
@@ -590,7 +591,10 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
 
   @override
   void _handleModeChange() {
-    if (!mounted || _isHide) {
+    // A hidden footer still follows a load it floats for, such as one that
+    // RefreshController.requestLoading starts, so the load calls onLoading
+    // and its end stops the floating.
+    if (!mounted || (_isHide && !floating)) {
       return;
     }
 
@@ -755,9 +759,13 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
         mode: mode,
         keepSemantics: _hasAccessibilityFocus,
         child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints cons) {
-            _isHide = cons.biggest.height == 0.0;
-            if (cons.biggest.isEmpty) _forgetAccessibilityFocus();
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double mainAxisExtent = switch (_position!.axis) {
+              Axis.vertical => constraints.maxHeight,
+              Axis.horizontal => constraints.maxWidth,
+            };
+            _isHide = mainAxisExtent == 0.0;
+            if (constraints.biggest.isEmpty) _forgetAccessibilityFocus();
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               // Screen readers get the tap from the Semantics below, and only
