@@ -241,6 +241,13 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   bool get _isSettling =>
       mode == RefreshStatus.completed || mode == RefreshStatus.failed;
 
+  // A spring-back away from the header, not a fling towards it that a
+  // canRefresh left over from an earlier drag would turn into a refresh.
+  bool get _isReleasedToRefresh =>
+      mode == RefreshStatus.canRefresh &&
+      activity is BallisticScrollActivity &&
+      activity!.velocity >= 0.0;
+
   @override
   void _dispatchModeByOffset(double offset) {
     if (mode == RefreshStatus.twoLeveling) {
@@ -256,8 +263,10 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     }
     if (floating) return;
     // Whatever the activity, a header back at rest is idle, which also gives
-    // back the drag a completed refresh may have locked.
-    if (offset == 0.0) {
+    // back the drag a completed refresh may have locked. A released pull that
+    // can refresh is the exception: after a long frame the spring-back can
+    // reach rest before the header hears of the release.
+    if (offset == 0.0 && !_isReleasedToRefresh) {
       mode = RefreshStatus.idle;
     }
 
@@ -308,7 +317,11 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   // The layout extent a floating header takes corrects the scroll offset,
   // and that correction restarts the spring-back with its current velocity.
   // When the corrected offset lands at or inside the content, that velocity
-  // becomes a fling into the list, so the spring-back restarts from rest.
+  // becomes a fling into the list, and the header refreshes partly or fully
+  // scrolled out of view. That happens with a header taller than the trigger
+  // distance, or after a long frame lets the spring-back run on before the
+  // header hears of the release. The spring-back then restarts from rest
+  // where the header rests fully in view.
   void _restartSpringBackFromRest() {
     final ScrollPosition? position = _position;
     // ScrollPosition offers no public way to restart a running spring-back.
@@ -318,6 +331,9 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
         widget.refreshStyle != RefreshStyle.front &&
         current is BallisticScrollActivity &&
         position.pixels + widget.height >= position.minScrollExtent) {
+      // Nothing paints this offset: the header takes its extent in this
+      // frame's layout, which corrects the offset to minScrollExtent.
+      position.correctPixels(position.minScrollExtent - widget.height);
       current.delegate.goBallistic(0.0);
     }
   }
@@ -481,8 +497,9 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
 /// scroll and the load.
 abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     with IndicatorStateMixin<T, LoadStatus>, LoadingProcessor {
-  // Whether the footer is laid out with no height because the content does
-  // not fill the viewport and hideFooterWhenNotFull is set.
+  // Whether the footer is laid out with no extent along the scroll axis
+  // because the content does not fill the viewport and hideFooterWhenNotFull
+  // is set.
   bool _isHide = false;
   bool _enableLoading = false;
   LoadStatus? _lastMode = LoadStatus.idle;
@@ -578,7 +595,15 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
 
   @override
   void _handleModeChange() {
-    if (!mounted || _isHide) {
+    if (!mounted) return;
+    // A hidden footer only takes the new status, so that noMore can show it
+    // again; it neither loads nor moves the list. The exception is a load it
+    // floats for, such as one RefreshController.requestLoading starts: that
+    // load calls onLoading, and its end stops the floating.
+    if (_isHide && !floating) {
+      update();
+      _rememberStableMode();
+      onModeChange(mode);
       return;
     }
 
@@ -743,9 +768,13 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
         mode: mode,
         keepSemantics: _hasAccessibilityFocus,
         child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints cons) {
-            _isHide = cons.biggest.height == 0.0;
-            if (cons.biggest.isEmpty) _forgetAccessibilityFocus();
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double mainAxisExtent = switch (_position!.axis) {
+              Axis.vertical => constraints.maxHeight,
+              Axis.horizontal => constraints.maxWidth,
+            };
+            _isHide = mainAxisExtent == 0.0;
+            if (constraints.biggest.isEmpty) _forgetAccessibilityFocus();
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               // Screen readers get the tap from the Semantics below, and only
@@ -1048,10 +1077,9 @@ abstract mixin class LoadingProcessor {
   /// the viewport.
   void onOffsetChange(double offset) {}
 
-  /// Called with the new status whenever the footer status changes.
-  ///
-  /// Not called while the footer is hidden because the content does not fill
-  /// the viewport.
+  /// Called with the new status whenever the footer status changes, also
+  /// while the footer is hidden because the content does not fill the
+  /// viewport.
   void onModeChange(LoadStatus? mode) {}
 
   /// Called when the footer is about to load.

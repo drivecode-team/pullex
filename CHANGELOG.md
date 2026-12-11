@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.2 – 2026-12-11
+
+Most apps need no code changes to upgrade from 1.1.1. The exception is under "Changed".
+
+### Fixed
+- **Refresh after a slow frame.** If a frame took a tenth of a second or more right after the user released a pull, the header refreshed partly or almost fully out of view. From about 0.6 s, the refresh did not start at all. The header now refreshes in full view, as it does without the slow frame.
+- **`loadNoData()` with `hideFooterWhenNotFull`.** On a list that does not fill the viewport, the footer now shows its "No more data" status, as the option's documentation says. It appears once the list next moves, for example when the user pulls or a refresh ends. Before, the footer of a vertical list stayed hidden.
+- **`requestLoading()` on a hidden footer.** With `hideFooterWhenNotFull` and a list that does not fill the viewport, `requestLoading()` now calls `onLoading` or `onLoadingAsync`, and completing the load returns the footer to idle. Before, on a vertical list the status turned `loading` with no callback, so the footer could stay stuck loading.
+- **Horizontal lists with `hideFooterWhenNotFull`.** When a horizontal list does not fill the viewport, its hidden footer no longer starts a load, as in a vertical list. Before, on iOS, a drag past the end started one.
+
+### Changed
+- **`onModeChange` of a hidden footer.** A footer hidden by `hideFooterWhenNotFull` now reports its status changes to `onModeChange`, for example `CustomFooter.onModeChange`, and to a footer linked with `FooterLinkProxy`. Before, the hidden footer of a vertical list reported none. Check that your callback does nothing unwanted while the footer is off screen.
+
+### Documentation
+- The README links the original `flutter_pulltorefresh` repository and shows how to move `MaterialHeader` and `WaterDropMaterialHeader` below a `SliverAppBar` with `offset`.
+- Known Issues in the README lists four more open bugs, with a workaround where one exists: a cancelled pull that refreshes later on iOS, a late "No more data" footer on short lists, `TwoLevelHeader` after a slow frame and in horizontal lists, and lists with `center:`.
+
 ## 1.1.1 – 2026-12-10
 
 Most apps need no code changes to upgrade from 1.1.0. The exceptions are under "Changed".

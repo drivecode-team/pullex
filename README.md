@@ -1,11 +1,17 @@
 # Pullex
 
 Pull-to-refresh and load-more for any Flutter scroll view.
-A maintained fork of [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh) (`pull_to_refresh` on pub.dev) with the same API under new names, 2,500+ tests, screen reader support and no dependencies beyond the Flutter SDK.
+A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter_pulltorefresh) (`pull_to_refresh` on pub.dev) with the same API under new names, 2,500+ tests, screen reader support and no dependencies beyond the Flutter SDK.
 
 ---
 
 ## ✨ What's New
+
+**1.1.2**
+
+- A pull released just before a slow frame now refreshes, with the header in full view.
+- With `hideFooterWhenNotFull` on a short list, `loadNoData()` now shows the "No more data" footer and `requestLoading()` calls `onLoading`.
+- `hideFooterWhenNotFull` now also stops loads on short horizontal lists.
 
 **1.1.1**
 
@@ -76,7 +82,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.1
+  pullex: ^1.1.2
 ```
 
 ## 🧩 Basic Usage
@@ -134,9 +140,29 @@ Not every header suits the place under a pinned bar:
 | Header or bar | Under a pinned bar |
 |---|---|
 | `BaseHeader`, `WaterDropHeader`, `StretchHeader`, `StretchCircleHeader`, `CustomHeader` with the default `refreshStyle` | Works well |
-| `MaterialHeader`, `WaterDropMaterialHeader` | Put them first, before the bar. Under it, the spinner floats over the list items |
+| `MaterialHeader`, `WaterDropMaterialHeader` | Put them first, before the bar, and move the spinner below the bar with `offset` (see below). Under the bar, the spinner floats over the list items |
 | `TwoLevelHeader` | Only with the default `TwoLevelDisplayAlignment.fromBottom` |
 | Any header under `SliverAppBar(stretch: true)` | Avoid: the stretched bar can hide the header during the pull |
+
+`MaterialHeader` and `WaterDropMaterialHeader` are drawn over the list from its top edge, so when they come first they cover the `SliverAppBar`. Set `offset` to move them below it:
+
+```dart
+PullexRefresh(
+  controller: _controller,
+  onRefreshAsync: _reload,
+  header: MaterialHeader(
+    offset: MediaQuery.paddingOf(context).top + kToolbarHeight, // status bar + app bar
+  ),
+  child: CustomScrollView(
+    slivers: [
+      const SliverAppBar(pinned: true, title: Text('Inbox')),
+      SliverList.list(children: _tiles),
+    ],
+  ),
+)
+```
+
+If the bar sets `expandedHeight`, use that instead of `kToolbarHeight`. If it has a `bottom`, such as a `TabBar`, add the bottom's height.
 
 ---
 
@@ -636,6 +662,16 @@ flutter run
 **`requestRefresh(needMove: false)` tints a Material 3 `AppBar` while refreshing.** The list does not move on screen, but the header takes space above it. Flutter counts that as scrolling, so the `AppBar` shows its scrolled-under color. The screen reader Refresh action does the same. `MaterialHeader` and `WaterDropMaterialHeader` are not affected.
 - **Workaround:** none needed; the color returns when the refresh ends.
 
+**A cancelled pull can refresh later on iOS.** The user pulls past the refresh point, then quickly moves the finger back into the list and lets go, so nothing refreshes. A later fast swipe that reaches the top of the list then starts a refresh. A fix is planned for a later release.
+
+**"No more data" on a short list appears late.** With `hideFooterWhenNotFull`, on a list that does not fill the viewport, the footer that `loadNoData()` shows stays hidden until the list next moves, for example when the user pulls or a refresh ends. A fix is planned for a later release.
+
+**`TwoLevelHeader` after a slow frame and in horizontal lists.** The user pulls far enough to open the second floor (`twoLevelWidget`). If a frame right after the release takes about 0.6 s or more, the second floor does not open and nothing refreshes. In a horizontal list the second floor opens off screen. A fix is planned for a later release.
+- **Workaround:** use `TwoLevelHeader` only in vertical lists.
+
+**Lists with `center:`.** In a `CustomScrollView` with `center:`, a fast swipe among the items before the `center` sliver jumps the list to its top and starts a refresh. On Android, when the header is the first sliver, as `PullexRefresh(child: ...)` places it, a fast swipe towards those items stops at the `center` sliver. A fix is planned for a later release.
+- **Workaround:** turn off pull-to-refresh for such a list with `enablePullDown: false`. With `PullexRefresh.builder`, also leave the header out of `slivers`. Loading more with the footer still works.
+
 ---
 
 ## 🤝 Contributing
@@ -648,8 +684,8 @@ Pull requests are welcome; for larger changes, open an issue first.
 
 ## 📜 License
 
-MIT License — based on [flutter_pulltorefresh](https://github.com/xxzj990-game/flutter_pulltorefresh)  
-by **Jpeng**
+MIT License — based on [flutter_pulltorefresh](https://github.com/peng8350/flutter_pulltorefresh)  
+by **Jpeng**, through its Flutter 3 fork [pull_to_refresh_flutter3](https://github.com/xxzj990-game/flutter_pulltorefresh)
 
 ---
 

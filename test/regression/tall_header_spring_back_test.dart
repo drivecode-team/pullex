@@ -122,8 +122,8 @@ void main() {
 
     for (final int frameMs in <int>[16, 50]) {
       testWidgets(
-        'while refreshing a header as tall as the trigger distance stays '
-        'mostly on screen ($frameMs ms frames)',
+        'while refreshing a header as tall as the trigger distance rests '
+        'fully in view ($frameMs ms frames)',
         (WidgetTester tester) async {
           final RefreshHarness harness =
               await pumpRefresher(tester, header: _header(80));
@@ -134,10 +134,10 @@ void main() {
             frame: Duration(milliseconds: frameMs),
           );
 
-          // The header is not pulled further into view after the release,
-          // so a few pixels may stay above the edge when the spring-back has
-          // already moved below the trigger; most of it must stay visible.
-          expect(result.maxPixelsWhileRefreshing, lessThan(80 / 4),
+          // The spring-back may already be below the trigger when the header
+          // floats; the header still has to come fully into view.
+          expect(result.maxPixelsWhileRefreshing,
+              moreOrLessEquals(0, epsilon: 0.5),
               reason: result.log);
         },
         variant: bothPlatforms,
