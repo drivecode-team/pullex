@@ -1077,10 +1077,9 @@ abstract mixin class LoadingProcessor {
   /// the viewport.
   void onOffsetChange(double offset) {}
 
-  /// Called with the new status whenever the footer status changes.
-  ///
-  /// Not called while the footer is hidden because the content does not fill
-  /// the viewport.
+  /// Called with the new status whenever the footer status changes, also
+  /// while the footer is hidden because the content does not fill the
+  /// viewport.
   void onModeChange(LoadStatus? mode) {}
 
   /// Called when the footer is about to load.
