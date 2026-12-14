@@ -406,6 +406,8 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
   // collapses after loadComplete, so it stays hidden until the footer is gone.
   bool _hidingAfterLoad = false;
 
+  bool _revealScheduled = false;
+
   @override
   void onModeChange(LoadStatus? mode) {
     // Still floating means this idle comes from loading, so the footer is
@@ -419,7 +421,7 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
   @override
   void onOffsetChange(double offset) {
     if (_hidingAfterLoad && !floating && offset == 0.0) {
-      setState(() => _hidingAfterLoad = false);
+      _showIdleOnceSettled();
     }
     super.onOffsetChange(offset);
   }
@@ -466,11 +468,15 @@ class _BaseFooterState extends LoadIndicatorState<BaseFooter> {
         .whenComplete(_showIdleOnceSettled);
   }
 
-  // Without a spring back (short list, or new items fill the gap) no offset
-  // change follows the collapse, so check once it has been laid out.
+  // A scroll tick can report no overscroll before the layout that collapses
+  // the footer, while the footer is still on screen, and without a spring
+  // back (short list, or new items fill the gap) no offset change follows the
+  // collapse at all. So the prompt waits until a layout shows the footer gone.
   void _showIdleOnceSettled() {
-    if (!mounted) return;
+    if (!mounted || _revealScheduled) return;
+    _revealScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _revealScheduled = false;
       if (!mounted || !_hidingAfterLoad) {
         return;
       }
