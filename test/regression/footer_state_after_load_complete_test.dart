@@ -14,6 +14,10 @@ const Duration sampleStep = Duration(milliseconds: 50);
 
 const Duration sampleWindow = Duration(milliseconds: 600);
 
+// The footer is gone well before this time after loadComplete, so the idle
+// prompt must be back by then.
+const Duration idlePromptReturn = Duration(milliseconds: 1500);
+
 // The engine nudges the position by 0.00001 px when the footer collapses, so
 // anything under one pixel is not a visible footer.
 const double minVisibleExtent = 1;
@@ -107,6 +111,32 @@ Future<void> startLoadingByPullUp(
   expect(harness.footerStatus, LoadStatus.loading, reason: harness.describe());
 }
 
+// How far from the end the list is scrolled back while it loads, and the
+// fling that takes it back. The list arrives at the end just as the footer
+// stops floating, so it is still moving inside the floating extent in the
+// frame that collapses the footer, on iOS and on Android physics.
+const double flingBackStart = 575;
+
+const double flingBackDistance = 100;
+
+const double flingBackSpeed = 2000;
+
+// Leaves the list flung back towards the end while it loads, so the load
+// completes while the list is still moving there.
+Future<void> flingBackTowardsEnd(
+  WidgetTester tester,
+  RefreshHarness harness,
+) async {
+  harness.position.jumpTo(harness.position.maxScrollExtent - flingBackStart);
+  await tester.pump();
+  await tester.fling(
+    refresherScrollable(),
+    towardsFooter(flingBackDistance),
+    flingBackSpeed,
+  );
+  expect(harness.footerStatus, LoadStatus.loading, reason: harness.describe());
+}
+
 Future<void> finishLoad(WidgetTester tester, RefreshHarness harness) async {
   harness.controller.loadComplete();
   await tester.pump();
@@ -189,6 +219,55 @@ void main() {
         variant: bothPlatforms,
       );
     }
+
+    testWidgets(
+      'with LoadStyle.showWhenLoading the footer does not show the idle '
+      'prompt or icon while it collapses after a load that completes as the '
+      'list is flung back to the end',
+      (WidgetTester tester) async {
+        final RefreshHarness harness =
+            await pumpFooter(tester, LoadStyle.showWhenLoading);
+        await startLoadingByFling(tester, harness);
+        final double floatingExtent = harness.position.maxScrollExtent;
+        await flingBackTowardsEnd(tester, harness);
+        await finishLoad(tester, harness);
+
+        final Duration untilCollapse = await pumpUntil(
+          tester,
+          () => harness.position.maxScrollExtent < floatingExtent,
+          timeout: sampleWindow,
+          reason: 'the footer must collapse after loadComplete',
+          harness: harness,
+        );
+        final double pastEndAtCollapse =
+            harness.position.pixels - harness.position.maxScrollExtent;
+        expect(
+          pastEndAtCollapse,
+          inInclusiveRange(
+            minVisibleExtent,
+            floatingExtent - harness.position.maxScrollExtent,
+          ),
+          reason: 'the list must be inside the floating extent and the footer '
+              'still on screen when it collapses, otherwise this test checks '
+              'nothing',
+        );
+
+        await expectNoIdlePromptWhileVisible(tester);
+
+        await pumpUntil(
+          tester,
+          () =>
+              visibleFooterExtent(tester) < minVisibleExtent &&
+              isShown(footerIdleText()) &&
+              isShown(footerIdleIcon()),
+          timeout: idlePromptReturn - untilCollapse - sampleWindow,
+          reason: 'the idle prompt and icon must come back once the footer '
+              'is gone',
+          harness: harness,
+        );
+      },
+      variant: bothPlatforms,
+    );
 
     testWidgets(
       'with LoadStyle.showAlways the footer shows the idle prompt and icon '

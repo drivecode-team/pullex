@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 – 2026-12-14
+
+No code changes are needed to upgrade from 1.1.2.
+
+### Fixed
+- **Footer prompt after a load.** A `BaseFooter` with `LoadStyle.showWhenLoading` no longer briefly shows "Pull up to load more" and its arrow when the list is still moving as the footer collapses after `loadComplete()`. This happened, for example, when the user let go of a pull-up while the finger was still moving and the load completed quickly. It was seen on iOS. The 1.1.0 fix for this flash covered only a list at rest. The prompt now comes back once the footer is off screen.
+
 ## 1.1.2 – 2026-12-11
 
 Most apps need no code changes to upgrade from 1.1.1. The exception is under "Changed".

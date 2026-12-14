@@ -183,6 +183,40 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test
 
+  latest:
+    # The newest stable release, unpinned, so a new Flutter release that breaks
+    # the package shows up here first. Also runs on the weekly schedule.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze (errors only)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test --exclude-tags golden
+
+      - name: Example
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+
   pana:
     if: github.event_name != 'schedule'
     # Some ubuntu-latest images have no Ubuntu package mirror, so webp cannot be installed.
