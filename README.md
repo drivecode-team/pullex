@@ -7,6 +7,10 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 ## ✨ What's New
 
+**1.1.3**
+
+- A `BaseFooter` with `LoadStyle.showWhenLoading` no longer flashes "Pull up to load more" when a load ends while the list is still moving.
+
 **1.1.2**
 
 - A pull released just before a slow frame now refreshes, with the header in full view.
@@ -82,7 +86,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.2
+  pullex: ^1.1.3
 ```
 
 ## 🧩 Basic Usage
