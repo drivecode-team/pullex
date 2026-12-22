@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.4 – 2026-12-22
+
+No code changes are needed to upgrade from 1.1.3.
+
+### Fixed
+- **Header result after a refresh.** After a refresh completed or failed, the header could switch to "Pull down to refresh" while it was still on screen, and spring back showing that prompt instead of "Refresh completed" or "Refresh failed". This happened when the list reached the top edge just as the header started to collapse, for example when the user flung the list back to the top or let go of a short pull there. It affected `BaseHeader` (except with `RefreshStyle.front`), `WaterDropHeader` and `CustomHeader` on iOS and Android; a `CustomHeader` builder and `onModeChange` got the `idle` status too early. The header now keeps showing the result until it has collapsed.
+
+### Maintenance
+- The example app's Android project uses Android Gradle Plugin 9.3.1 and Gradle 9.5.0, so it builds with the current stable Flutter. Building the example for Android now needs Flutter 3.47 or later. The package itself still supports Flutter 3.27 and later.
+
+### Documentation
+- The README has a Commercial Support section.
+- Known Issues in the README lists one more open bug, with a workaround: a refresh started by `requestRefresh()` while a refresh result is still shown can end before `onRefresh` finishes.
+
 ## 1.1.3 – 2026-12-14
 
 No code changes are needed to upgrade from 1.1.2.
