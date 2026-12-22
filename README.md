@@ -7,6 +7,10 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 ## ✨ What's New
 
+**1.1.4**
+
+- After a refresh completes or fails, the header keeps showing the result until it has collapsed, instead of sometimes springing back with "Pull down to refresh".
+
 **1.1.3**
 
 - A `BaseFooter` with `LoadStyle.showWhenLoading` no longer flashes "Pull up to load more" when a load ends while the list is still moving.
@@ -87,7 +91,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.3
+  pullex: ^1.1.4
 ```
 
 ## 🧩 Basic Usage
@@ -644,7 +648,7 @@ Upgrading to 1.1.x from 1.0.3 or later needs no code changes in most apps. From 
 
 ## 📌 Example Project
 
-The example app has seven screens, listed in [example/README.md](example/README.md). Run it on Android or iOS:
+The example app has seven screens, listed in [example/README.md](example/README.md). Run it on Android or iOS (building it for Android needs Flutter 3.47 or later):
 
 ```bash
 cd example
@@ -666,6 +670,9 @@ flutter run
 
 **`requestRefresh(needMove: false)` tints a Material 3 `AppBar` while refreshing.** The list does not move on screen, but the header takes space above it. Flutter counts that as scrolling, so the `AppBar` shows its scrolled-under color. The screen reader Refresh action does the same. `MaterialHeader` and `WaterDropMaterialHeader` are not affected.
 - **Workaround:** none needed; the color returns when the refresh ends.
+
+**`requestRefresh()` right after a refresh result can end early.** If `requestRefresh()` is called while "Refresh completed" or "Refresh failed" is still shown, `onRefresh` or `onRefreshAsync` runs, but the header hides and the status turns `idle` before it finishes. A refresh button tapped right after a pull can hit this. A fix is planned for a later release.
+- **Workaround:** if `controller.headerStatus` is `RefreshStatus.completed` or `RefreshStatus.failed`, add a listener to `controller.headerMode` that removes itself and calls `requestRefresh()` the first time the status is `RefreshStatus.idle`; otherwise call `requestRefresh()` directly.
 
 **A cancelled pull can refresh later on iOS.** The user pulls past the refresh point, then quickly moves the finger back into the list and lets go, so nothing refreshes. A later fast swipe that reaches the top of the list then starts a refresh. A fix is planned for a later release.
 

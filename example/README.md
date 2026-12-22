@@ -7,6 +7,8 @@ cd example
 flutter run
 ```
 
+Building the example for Android needs Flutter 3.47 or later (checked with 3.47.9 and 3.50.3). The package itself supports Flutter 3.27 and later.
+
 Each example is one independent screen that you can copy into your project:
 
 | Example | Shows | Folder |
