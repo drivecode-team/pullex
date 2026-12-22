@@ -181,6 +181,11 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   // floating extent, so a positive pixels value does not mean it is hidden.
   bool _springingBack = false;
 
+  // Whether a header that stopped floating after its result still keeps its
+  // layout extent until the next layout. It is fully on screen meanwhile, even
+  // at pixels 0, so only the check after that layout may end the result.
+  bool _collapsePending = false;
+
   // Whether readyToRefresh is running for a pull that has not reached
   // refreshing yet. The header floats meanwhile, so offsets change no status:
   // the next status is that refreshing, which does not run readyToRefresh
@@ -265,8 +270,11 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     // Whatever the activity, a header back at rest is idle, which also gives
     // back the drag a completed refresh may have locked. A released pull that
     // can refresh is the exception: after a long frame the spring-back can
-    // reach rest before the header hears of the release.
-    if (offset == 0.0 && !_isReleasedToRefresh) {
+    // reach rest before the header hears of the release. So is a result whose
+    // header has not collapsed yet: the check after that layout ends it.
+    if (offset == 0.0 &&
+        !_isReleasedToRefresh &&
+        !(_collapsePending && _isSettling)) {
       mode = RefreshStatus.idle;
     }
 
@@ -368,6 +376,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
       endRefresh().then((_) {
         if (!mounted) return;
         floating = false;
+        _collapsePending = true;
         if (mode == RefreshStatus.completed || mode == RefreshStatus.failed) {
           refresherState!
               .setCanDrag(configuration!.enableScrollWhenRefreshCompleted);
@@ -377,6 +386,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
         // back, so no offset change would end the completed or failed status,
         // and a front-style header dragged while refreshing has to be reset.
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          _collapsePending = false;
           if (!mounted) {
             return;
           }
