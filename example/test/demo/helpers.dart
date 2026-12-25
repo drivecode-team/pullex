@@ -100,6 +100,25 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await settle(tester);
 }
 
+/// Presses Tab until [isReached] and fails if no control does.
+Future<void> tabUntil(WidgetTester tester, bool Function() isReached) async {
+  for (var presses = 0; presses < 40 && !isReached(); presses++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  expect(isReached(), isTrue, reason: 'Tab reaches the control');
+}
+
+/// Whether the control around [finder] has the keyboard focus.
+bool hasFocus(WidgetTester tester, Finder finder) =>
+    Focus.of(tester.element(finder)).hasPrimaryFocus;
+
+/// The icon of the button with [tooltip].
+Finder iconOf(String tooltip) => find.descendant(
+      of: find.byTooltip(tooltip),
+      matching: find.byType(Icon),
+    );
+
 /// Opens the controls sheet of the compact layout.
 Future<void> openControls(WidgetTester tester) =>
     tapAndSettle(tester, option('controls'));

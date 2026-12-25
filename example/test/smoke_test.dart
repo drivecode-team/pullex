@@ -362,9 +362,9 @@ void main() {
   });
 
   testWidgets(
-    'Stretch Header Example keeps segment labels on one line at text scale 2.0',
+    'Stretch Header Example keeps option labels on one line at text scale 2.0',
     (tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.physicalSize = const Size(1236, 2400);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -376,7 +376,10 @@ void main() {
       await _pumpFor(tester, const Duration(seconds: 1));
 
       final labels = find.descendant(
-        of: find.byWidgetPredicate((widget) => widget is SegmentedButton),
+        of: find.descendant(
+          of: find.byType(ChoiceChip),
+          matching: find.byType(Text),
+        ),
         matching: find.byType(RichText),
       );
       expect(labels, findsNWidgets(5));

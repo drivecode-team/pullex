@@ -1,5 +1,5 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 
@@ -96,17 +96,7 @@ void main() {
 
     testWidgets('is reached with Tab and pressed with Enter', (tester) async {
       await pumpDemo(tester, '/base-header', size: wideWindow);
-      final icon = find.descendant(
-        of: find.byTooltip('Refresh'),
-        matching: find.byType(Icon),
-      );
-      bool isFocused() => Focus.of(tester.element(icon)).hasPrimaryFocus;
-
-      for (var presses = 0; presses < 40 && !isFocused(); presses++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-      }
-      expect(isFocused(), isTrue);
+      await tabUntil(tester, () => hasFocus(tester, iconOf('Refresh')));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await expectRefreshCompletes(tester);
@@ -119,6 +109,86 @@ void main() {
     await tester.tap(find.byTooltip('Open second level'));
 
     await _expectSecondLevelOpensAndCloses(tester);
+  });
+
+  for (final direction in const ['ltr', 'rtl']) {
+    testWidgets('the second level centers a title of two lines in $direction', (
+      tester,
+    ) async {
+      await pumpDemo(
+        tester,
+        '/two-level?dir=$direction&textScale=2',
+        size: const Size(320, 568),
+      );
+      await tester.tap(find.byTooltip('Open second level'));
+      await settle(tester);
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.textContaining('Second Level View'),
+      );
+      final lines = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 'Second'.length),
+          )
+          .map((box) => box.toRect());
+      final title = tester.getRect(find.textContaining('Second Level View'));
+      expect(title.left, greaterThanOrEqualTo(16));
+      expect(title.right, lessThanOrEqualTo(320 - 16));
+      expect(paragraph.textAlign, TextAlign.center);
+      expect(lines.first.left, greaterThan(0));
+
+      await tester.tap(find.text('Back to list'));
+      await settle(tester);
+    });
+  }
+
+  group('Material', () {
+    for (final type in const ['classic', 'waterDrop']) {
+      testWidgets('keeps the selector clear of the $type spinner', (
+        tester,
+      ) async {
+        await pumpDemo(tester, '/material-header');
+        await tapAndSettle(tester, find.text(type));
+
+        await tester.tap(find.byTooltip('Refresh'));
+        await pumpUntil(
+          tester,
+          () => controllerOf(tester).headerStatus == RefreshStatus.refreshing,
+          reason: 'the button starts the refresh',
+        );
+
+        final selector = tester.getRect(find.text(type));
+        final list = tester.getRect(find.byType(PullexRefresh));
+        expect(selector.bottom, lessThanOrEqualTo(list.top));
+        await expectRefreshCompletes(tester);
+      });
+    }
+  });
+
+  group('Stretch', () {
+    for (final (width, textScale) in const [(320.0, '1'), (390.0, '2')]) {
+      testWidgets('shows every option at $width px and text scale $textScale', (
+        tester,
+      ) async {
+        await pumpDemo(
+          tester,
+          '/stretch-header?textScale=$textScale',
+          size: Size(width, 844),
+        );
+
+        for (final name in const [
+          'none',
+          'rectSpread',
+          'scaleToCenter',
+          'radial',
+          'progress',
+        ]) {
+          final label = tester.getRect(find.text(name));
+          expect(label.left, greaterThanOrEqualTo(8), reason: name);
+          expect(label.right, lessThanOrEqualTo(width - 8), reason: name);
+        }
+      });
+    }
   });
 
   testWidgets('leaving a demo during a refresh is safe', (tester) async {

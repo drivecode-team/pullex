@@ -97,14 +97,18 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
-  ThemeData _buildTheme(Brightness brightness) => ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-          brightness: brightness,
-        ),
-        // Desktop browsers get compact controls by default, but the demo shows
-        // a phone screen, and its buttons keep their 48-pixel targets.
-        visualDensity: VisualDensity.standard,
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-      );
+  ThemeData _buildTheme(Brightness brightness) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: Colors.blue,
+      brightness: brightness,
+    );
+    return ThemeData(
+      colorScheme: colorScheme,
+      chipTheme: ChipThemeData(side: BorderSide(color: colorScheme.outline)),
+      // Desktop browsers get compact controls by default, but the demo shows
+      // a phone screen, and its buttons keep their 48-pixel targets.
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+    );
+  }
 }

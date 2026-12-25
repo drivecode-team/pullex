@@ -209,7 +209,6 @@ class _Setting<T> extends StatelessWidget {
                   ChoiceChip(
                     key: ValueKey('$parameter=$name'),
                     label: Text(label),
-                    side: BorderSide(color: theme.colorScheme.outline),
                     selected: value == current,
                     // Tapping the value of the device keeps it from changing
                     // with the device.

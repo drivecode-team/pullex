@@ -42,6 +42,7 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             // The second level grows with the overscroll while it opens and
             // closes, so its content scrolls instead of overflowing.
             child: Column(
@@ -49,6 +50,7 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
               children: [
                 Text(
                   'Second Level View 🚀',
+                  textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 24, color: colors.onPrimary),
                 ),
                 const SizedBox(height: 20),
