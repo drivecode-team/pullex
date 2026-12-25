@@ -236,6 +236,7 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
           constraints.remainingPaintExtent);
       switch (refreshStyle) {
         case RefreshStyle.follow:
+        case null:
           geometry = SliverGeometry(
             scrollExtent: layoutExtent,
             paintOrigin: -boxExtent - constraints.scrollOffset + layoutExtent,
@@ -280,8 +281,6 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
             visible: true,
             hasVisualOverflow: true,
           );
-          break;
-        case null:
           break;
       }
       setChildParentData(child!, constraints, geometry!);

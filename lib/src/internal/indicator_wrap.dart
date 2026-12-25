@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'dart:math' as math;
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/owned_delays.dart';
+import 'package:pullex/src/internal/pending_refresh.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
 import 'slivers.dart';
 
@@ -192,6 +193,12 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
   // again, or a result or request that arrived first and cancels it.
   bool _readyToRefreshRunning = false;
 
+  // Identifies the completed or failed status shown now, null in any other
+  // status and once a pull starts a refresh over the result. A second equal
+  // result gets its own object, so the end of the first one does not cut it
+  // short.
+  Object? _shownResult;
+
   @override
   void initState() {
     super.initState();
@@ -350,6 +357,12 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     floating = true;
     update();
     _readyToRefreshRunning = true;
+    // With skipCanRefresh a pull goes from a result straight to refreshing, so
+    // no canRefresh has reset what endRefresh animated.
+    if (_shownResult != null) {
+      _shownResult = null;
+      resetValue();
+    }
     readyToRefresh().then((_) {
       if (!mounted || !_readyToRefreshRunning) return;
       mode = RefreshStatus.refreshing;
@@ -364,6 +377,8 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     update();
     final bool readyToRefreshRan = _readyToRefreshRunning;
     _readyToRefreshRunning = false;
+    final bool resultWasShown = _shownResult != null;
+    _shownResult = null;
     if (mode == RefreshStatus.idle || mode == RefreshStatus.canRefresh) {
       floating = false;
 
@@ -373,40 +388,12 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     }
     if (mode == RefreshStatus.completed || mode == RefreshStatus.failed) {
       _springingBack = false;
-      endRefresh().then((_) {
-        if (!mounted) return;
-        floating = false;
-        _collapsePending = true;
-        if (mode == RefreshStatus.completed || mode == RefreshStatus.failed) {
-          refresherState!
-              .setCanDrag(configuration!.enableScrollWhenRefreshCompleted);
-        }
-        update();
-        // A header scrolled out of view during the refresh does not spring
-        // back, so no offset change would end the completed or failed status,
-        // and a front-style header dragged while refreshing has to be reset.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _collapsePending = false;
-          if (!mounted) {
-            return;
-          }
-          if (widget.refreshStyle == RefreshStyle.front) {
-            if (_inVisual()) {
-              _position!.jumpTo(0.0);
-            }
-            mode = RefreshStatus.idle;
-          } else {
-            if (!_inVisual()) {
-              mode = RefreshStatus.idle;
-            } else {
-              _springingBack = true;
-              activity!.delegate.goBallistic(0.0);
-            }
-          }
-        });
-      });
+      final Object result = _shownResult = Object();
+      endRefresh().then((_) => _collapseAfter(result));
     } else if (mode == RefreshStatus.refreshing) {
       floating = true;
+      // No idle in between has reset what endRefresh animated.
+      if (resultWasShown) resetValue();
       if (!readyToRefreshRan) readyToRefresh();
       if (configuration!.enableRefreshVibrate) {
         HapticFeedback.vibrate();
@@ -431,6 +418,58 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
       refresherState!.setCanDrag(configuration!.enableScrollWhenTwoLevel);
     }
     onModeChange(mode);
+  }
+
+  void _collapseAfter(Object result) {
+    if (!mounted || _isReplaced(result)) return;
+    // The header floats for a request still scrolling to it. That request can
+    // also end without a refresh, so the collapse is delayed, not dropped.
+    final PendingRefresh? request = PendingRefresh.of(refresherState);
+    if (request != null) {
+      request.ended.then((_) => _collapseAfter(result));
+      return;
+    }
+    floating = false;
+    _collapsePending = true;
+    if (_isSettling) {
+      refresherState!
+          .setCanDrag(configuration!.enableScrollWhenRefreshCompleted);
+    }
+    update();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _collapsePending = false;
+      if (!mounted || _isReplaced(result)) return;
+      // A request made in this frame has set the header floating again. The
+      // field is read because a subclass may override the getter.
+      if (_floating) {
+        _collapseAfter(result);
+        return;
+      }
+      _springBackOrIdle();
+    });
+  }
+
+  // refreshing is checked too because requestRefresh with needCallback false
+  // sets it without a notification. Any other status still collapses: after a
+  // controller swap the header is idle but floats for the old result.
+  bool _isReplaced(Object result) =>
+      !identical(result, _shownResult) || mode == RefreshStatus.refreshing;
+
+  // A header scrolled out of view during the refresh does not spring back, so
+  // no offset change would end the completed or failed status, and a
+  // front-style header dragged while refreshing has to be reset.
+  void _springBackOrIdle() {
+    if (widget.refreshStyle == RefreshStyle.front) {
+      if (_inVisual()) {
+        _position!.jumpTo(0.0);
+      }
+      mode = RefreshStatus.idle;
+    } else if (!_inVisual()) {
+      mode = RefreshStatus.idle;
+    } else {
+      _springingBack = true;
+      activity!.delegate.goBallistic(0.0);
+    }
   }
 
   // RefreshController.requestTwoLevel scrolls too and replaces the scroll
@@ -561,8 +600,12 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     if (!floating) {
       return;
     }
+    // A subclass may call this during a load, which then does collapse.
+    final bool endsLoad = mode != LoadStatus.loading;
     endLoading().then((_) {
-      if (!mounted) {
+      // The footer floats for a load started since then, whose own end
+      // collapses it.
+      if (!mounted || (endsLoad && mode == LoadStatus.loading)) {
         return;
       }
 
@@ -1071,7 +1114,9 @@ abstract mixin class RefreshProcessor {
   /// Resets the values the header's animations use.
   ///
   /// Called whenever the status becomes [RefreshStatus.idle] or
-  /// [RefreshStatus.canRefresh].
+  /// [RefreshStatus.canRefresh]. Also called before [readyToRefresh] when a
+  /// new refresh starts while a completed or failed result is still shown,
+  /// except for `requestRefresh(needCallback: false)`.
   void resetValue() {}
 }
 
