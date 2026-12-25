@@ -7,6 +7,7 @@ import 'package:pullex_example/arabic_pullex_localizations.dart';
 import 'package:pullex_example/demo/demo_config.dart';
 import 'package:pullex_example/demo/demo_router.dart';
 import 'package:pullex_example/demo/demo_scroll_behavior.dart';
+import 'package:pullex_example/demo/focus_ring.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +84,7 @@ class _MyAppState extends State<MyApp> {
           Locale('nl'),
           Locale('ar'),
         ],
+        builder: (context, child) => FocusRing(child: child!),
         routerDelegate: _routerDelegate,
         routeInformationParser: const DemoRouteParser(),
         routeInformationProvider: _routeInformationProvider,
