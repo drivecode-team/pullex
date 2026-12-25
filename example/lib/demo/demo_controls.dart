@@ -133,18 +133,25 @@ class DemoControls extends StatelessWidget {
               key: ValueKey(config),
               url: '$demoUrl#${config.toUri()}',
             ),
-            if (onViewSource case final onViewSource?)
-              TextButton.icon(
-                key: const ValueKey('view-source'),
-                icon: const Icon(Icons.code),
-                label: const Text('View source'),
-                onPressed: onViewSource,
-              ),
-            TextButton.icon(
-              key: const ValueKey('reset'),
-              icon: const Icon(Icons.restart_alt),
-              label: const Text('Reset'),
-              onPressed: _reset,
+            // Moves to the next line as one, so that Reset is never left alone
+            // there.
+            Wrap(
+              spacing: 8,
+              children: [
+                if (onViewSource case final onViewSource?)
+                  TextButton.icon(
+                    key: const ValueKey('view-source'),
+                    icon: const Icon(Icons.code),
+                    label: const Text('View source'),
+                    onPressed: onViewSource,
+                  ),
+                TextButton.icon(
+                  key: const ValueKey('reset'),
+                  icon: const Icon(Icons.restart_alt),
+                  label: const Text('Reset'),
+                  onPressed: _reset,
+                ),
+              ],
             ),
           ],
         ),
@@ -203,13 +210,18 @@ class _Setting<T> extends StatelessWidget {
               children: [
                 for (final MapEntry(key: name, value: (label, value))
                     in options.entries)
-                  ChoiceChip(
-                    key: ValueKey('$parameter=$name'),
-                    label: Text(label),
-                    selected: value == current,
-                    // Tapping the value of the device keeps it from changing
-                    // with the device.
-                    onSelected: (_) => onSelected(value),
+                  MergeSemantics(
+                    child: Semantics(
+                      inMutuallyExclusiveGroup: true,
+                      child: ChoiceChip(
+                        key: ValueKey('$parameter=$name'),
+                        label: Text(label),
+                        selected: value == current,
+                        // Tapping the value of the device keeps it from
+                        // changing with the device.
+                        onSelected: (_) => onSelected(value),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -265,14 +277,16 @@ class _CopyLinkButtonState extends State<_CopyLinkButton> {
   bool _isCopied = false;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        liveRegion: _isCopied,
-        child: FilledButton.tonalIcon(
-          key: const ValueKey('copy-link'),
-          icon: Icon(_isCopied ? Icons.check : Icons.link),
-          label: Text(_isCopied ? 'Link copied' : 'Copy link'),
-          onPressed: _copy,
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+        key: const ValueKey('copy-link'),
+        icon: Icon(_isCopied ? Icons.check : Icons.link),
+        // A live region around the button would be a node of its own, without
+        // the label to announce.
+        label: Semantics(
+          liveRegion: _isCopied,
+          child: Text(_isCopied ? 'Link copied' : 'Copy link'),
         ),
+        onPressed: _copy,
       );
 
   Future<void> _copy() async {

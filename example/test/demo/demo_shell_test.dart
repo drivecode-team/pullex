@@ -276,6 +276,73 @@ void main() {
       });
     }
 
+    testWidgets('announce that the link is copied', (tester) async {
+      final semantics = tester.ensureSemantics();
+      recordClipboard(tester);
+      await pumpDemo(tester, '/base-header', size: wideWindow);
+
+      await tapAndSettle(tester, option('copy-link'));
+
+      expect(
+        tester.getSemantics(find.text('Link copied')),
+        // `isSemantics`, its replacement, needs a newer Flutter than 3.27.
+        // ignore: deprecated_member_use
+        containsSemantics(
+          label: 'Link copied',
+          isButton: true,
+          isLiveRegion: true,
+        ),
+      );
+      semantics.dispose();
+    });
+
+    for (final (layout, window) in const [
+      ('compact', compactWindow),
+      ('wide', wideWindow),
+    ]) {
+      testWidgets('keep Reset beside another button in the $layout layout', (
+        tester,
+      ) async {
+        // The test font is twice as wide as Roboto.
+        tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpDemo(tester, '/base-header', size: window);
+        if (window == compactWindow) await openControls(tester);
+
+        final neighbor =
+            option(window == compactWindow ? 'copy-link' : 'view-source');
+        expect(
+          tester.getCenter(option('reset')).dy,
+          tester.getCenter(neighbor).dy,
+        );
+      });
+    }
+
+    testWidgets('are a choice of one', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpDemo(tester, '/base-header?theme=dark', size: wideWindow);
+
+      for (final (label, isSelected) in const [
+        ('Light', false),
+        ('Dark', true),
+        ('100%', true),
+        ('200%', false),
+      ]) {
+        expect(
+          tester.getSemantics(find.text(label)),
+          // `isSemantics`, its replacement, needs a newer Flutter than 3.27.
+          // ignore: deprecated_member_use
+          containsSemantics(
+            label: label,
+            isInMutuallyExclusiveGroup: true,
+            isSelected: isSelected,
+            hasTapAction: true,
+          ),
+        );
+      }
+      semantics.dispose();
+    });
+
     testWidgets('leave the top of the screen visible above their sheet', (
       tester,
     ) async {
