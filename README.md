@@ -7,6 +7,12 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 ## ✨ What's New
 
+**1.1.5**
+
+- The header now stays open for a refresh that `requestRefresh()` starts while "Refresh completed" or "Refresh failed" is shown. Before, it could close early.
+- `HeaderLinkProxy` with a `height` but no `refreshStyle` no longer fails with a layout error during a refresh.
+- A `LoadStyle.showWhenLoading` footer now stays open for a load that starts before the previous footer has closed.
+
 **1.1.4**
 
 - After a refresh completes or fails, the header keeps showing the result until it has collapsed, instead of sometimes springing back with "Pull down to refresh".
@@ -91,7 +97,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.4
+  pullex: ^1.1.5
 ```
 
 ## 🧩 Basic Usage
@@ -671,8 +677,33 @@ flutter run
 **`requestRefresh(needMove: false)` tints a Material 3 `AppBar` while refreshing.** The list does not move on screen, but the header takes space above it. Flutter counts that as scrolling, so the `AppBar` shows its scrolled-under color. The screen reader Refresh action does the same. `MaterialHeader` and `WaterDropMaterialHeader` are not affected.
 - **Workaround:** none needed; the color returns when the refresh ends.
 
-**`requestRefresh()` right after a refresh result can end early.** If `requestRefresh()` is called while "Refresh completed" or "Refresh failed" is still shown, `onRefresh` or `onRefreshAsync` runs, but the header hides and the status turns `idle` before it finishes. A refresh button tapped right after a pull can hit this. A fix is planned for a later release.
-- **Workaround:** if `controller.headerStatus` is `RefreshStatus.completed` or `RefreshStatus.failed`, add a listener to `controller.headerMode` that removes itself and calls `requestRefresh()` the first time the status is `RefreshStatus.idle`; otherwise call `requestRefresh()` directly.
+**`requestRefresh()` while the header springs back after a result can go wrong.** After "Refresh completed" or "Refresh failed", the header takes about half a second to close. A fix for calls made in that time is planned for a later release.
+- With `needMove: false`, the list can scroll by itself, so its first rows move out of view.
+- Without it, the header can get stuck on the old result, and pulls no longer refresh. This happens if, before the new refresh starts, you report the same result again with `refreshCompleted()` or `refreshFailed()`, or give the `PullexRefresh` another controller.
+- **Workaround:** if a result is shown, wait until the header is idle. To keep the list in place, pass `needMove: false` in both calls:
+
+```dart
+void refreshOnceIdle(RefreshController controller) {
+  final mode = controller.headerMode;
+  if (mode?.value != RefreshStatus.completed &&
+      mode?.value != RefreshStatus.failed) {
+    controller.requestRefresh();
+    return;
+  }
+  void onStatus() {
+    if (mode?.value != RefreshStatus.idle) return;
+    mode?.removeListener(onStatus);
+    controller.requestRefresh();
+  }
+
+  mode?.addListener(onStatus);
+}
+```
+
+**`requestLoading()` right after a load can run with the footer out of view.** With `LoadStyle.showWhenLoading`, the footer closes shortly after a load ends; for `BaseFooter` this is 0.3 seconds by default. If you call `requestLoading()` just before that, the load runs, but its footer can stay partly or fully hidden. A fix is planned for a later release.
+- **Workaround:** call `requestLoading()` once the footer has closed, for example half a second after the load ends.
+
+**The header can dip for a moment when a refresh starts on iOS with Flutter 3.50 or later.** If the user holds the finger still and lets go just past the refresh point, the list moves up a few pixels and comes back within half a second. The refresh itself is not affected. Flutter 3.50 changed how an iOS list springs back. A fix is planned for a later release.
 
 **A cancelled pull can refresh later on iOS.** The user pulls past the refresh point, then quickly moves the finger back into the list and lets go, so nothing refreshes. A later fast swipe that reaches the top of the list then starts a refresh. A fix is planned for a later release.
 
