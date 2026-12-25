@@ -678,7 +678,7 @@ flutter run
 - **Workaround:** none needed; the color returns when the refresh ends.
 
 **`requestRefresh()` while the header springs back after a result can go wrong.** After showing "Refresh completed" or "Refresh failed", the header takes about half a second to close. Calls made in that half second have two bugs. A fix is planned for a later release.
-- On iOS, `needMove: false` can scroll the list by itself, so its first rows move out of view.
+- With `needMove: false`, the header can stay partly hidden during the refresh. On iOS, the list can also scroll by itself, so its first rows move out of view.
 - With `needMove: true`, the default, the header can get stuck on the old result, and pulls no longer refresh. This happens only if, before the new refresh starts, you report the same result again with `refreshCompleted()` or `refreshFailed()`, or give the `PullexRefresh` another controller.
 - **Workaround:** call this function instead of `requestRefresh()`. If a result is shown, it waits until the header is idle. To keep the list in place, pass `needMove: false` in both calls:
 
