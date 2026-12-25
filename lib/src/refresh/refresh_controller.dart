@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/indicator_wrap.dart';
 import 'package:pullex/src/internal/owned_delays.dart';
+import 'package:pullex/src/internal/pending_refresh.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
 
 /// Controls the header and footer of a [PullexRefresh].
@@ -21,10 +22,10 @@ import 'package:pullex/src/internal/refresh_runs.dart';
 /// See also:
 /// * [PullexRefresh], which adds the header and footer to a scroll view.
 class RefreshController {
-  // The latest requestRefresh and requestLoading still scrolling on each
-  // refresher, so a request that lost its refresher to a controller swap
-  // leaves alone what a newer request on that refresher relies on.
-  static final Expando<Object> _refreshRequests = Expando<Object>();
+  // The latest requestLoading still scrolling on each refresher, so a request
+  // that lost its refresher to a controller swap leaves alone what a newer
+  // request on that refresher relies on. PendingRefresh is the same for
+  // requestRefresh.
   static final Expando<Object> _loadRequests = Expando<Object>();
 
   // How long a request waits before it scrolls to the indicator. The wait
@@ -269,16 +270,20 @@ class RefreshController {
     }
     indicatorElement.markNeedsBuild();
     state.setCanDrag(false);
-    final Object request = Object();
-    _refreshRequests[state] = request;
+    final PendingRefresh request = PendingRefresh.start(state);
     return _waitForIndicatorLayout(state).then((_) async {
       // setCanDrag replaced the physics, so the position is read again.
       final ScrollPosition? live = _livePosition;
-      if (identical(_boundState, state) && live != null) {
-        await live.animateTo(live.minScrollExtent - 0.0001,
-            duration: duration, curve: curve);
+      try {
+        if (identical(_boundState, state) && live != null) {
+          await live.animateTo(live.minScrollExtent - 0.0001,
+              duration: duration, curve: curve);
+        }
+      } finally {
+        // animateTo throws on a zero duration in debug builds, and the header
+        // keeps every result shown while a request is pending.
+        request.end();
       }
-      _forgetRequest(_refreshRequests, state, request);
       if (!identical(_boundState, state)) {
         _releaseAfterSwap(state, indicatorElement);
         return;
@@ -309,7 +314,7 @@ class RefreshController {
     PullexRefreshState state,
     StatefulElement indicatorElement,
   ) {
-    if (_refreshRequests[state] != null || !indicatorElement.mounted) return;
+    if (PendingRefresh.of(state) != null || !indicatorElement.mounted) return;
     final State<StatefulWidget> header = indicatorElement.state;
     if (header is RefreshIndicatorState && header.mode == RefreshStatus.idle) {
       header.floating = false;
@@ -493,7 +498,7 @@ class RefreshController {
     StatefulElement indicatorElement,
   ) {
     if (!state.mounted) return;
-    final bool refreshPending = _refreshRequests[state] != null;
+    final bool refreshPending = PendingRefresh.of(state) != null;
     final bool loadPending = _loadRequests[state] != null;
     final RefreshStatus? headerStatus = state.widget.controller.headerStatus;
     if (!refreshPending &&
