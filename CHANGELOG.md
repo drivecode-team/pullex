@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.5 – 2026-12-25
+
+No code changes are needed to upgrade from 1.1.4.
+
+### Fixed
+- **`requestRefresh()` while a refresh result is shown.** If the header shows "Refresh completed" or "Refresh failed" and has not started to close, it now stays open for the new refresh. Before, it could close and turn `idle` while `onRefresh` was still running, or refresh out of view.
+- **`HeaderLinkProxy` with a `height`.** Without a `refreshStyle`, a refresh no longer fails with a layout error. The proxy now keeps its height above the content while refreshing, as with `RefreshStyle.follow`.
+- **`requestLoading()` right after a load.** With `LoadStyle.showWhenLoading`, the footer now stays open for a load that starts before the footer of the previous load has closed.
+
+### Changed
+- **`resetValue` of custom headers.** `resetValue` (`CustomHeader.onResetValue`) now also runs when a refresh starts while a result is still shown, so the header's animations start from the beginning. `requestRefresh(needCallback: false)` does not call it in that case. Check your header only if its `resetValue` does more than reset animations.
+
+### Documentation
+- Known Issues in the README lists two cases that these fixes do not cover, with workarounds: `requestRefresh()` while the header springs back, and `requestLoading()` just before the footer closes.
+- Known Issues also lists a new visual bug: on iOS with Flutter 3.50 or later, part of the header can slide out of view for a moment when a refresh starts. pullex 1.1.4 has it too.
+
 ## 1.1.4 – 2026-12-22
 
 No code changes are needed to upgrade from 1.1.3.
