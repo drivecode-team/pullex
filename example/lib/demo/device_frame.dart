@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:pullex_example/demo/demo_scroll_behavior.dart';
 
 /// A plain phone frame around a demo screen, with a hint below it.
 ///
@@ -74,9 +74,7 @@ class DeviceFrame extends StatelessWidget {
           viewInsets: EdgeInsets.zero,
         ),
         child: ScrollConfiguration(
-          behavior: _GrabScrollBehavior(
-            ScrollConfiguration.of(context).dragDevices,
-          ),
+          behavior: const _GrabScrollBehavior(),
           child: ListTileTheme.merge(
             // A row that cannot be tapped shows the hand of the list below it.
             mouseCursor: WidgetStateProperty.resolveWith(
@@ -133,11 +131,8 @@ class _Bezel extends StatelessWidget {
 }
 
 // Shows that the mouse can drag the lists, but not what surrounds them.
-class _GrabScrollBehavior extends MaterialScrollBehavior {
-  const _GrabScrollBehavior(this.dragDevices);
-
-  @override
-  final Set<PointerDeviceKind> dragDevices;
+class _GrabScrollBehavior extends DemoScrollBehavior {
+  const _GrabScrollBehavior();
 
   @override
   Widget buildScrollbar(

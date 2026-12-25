@@ -20,7 +20,7 @@ class DemoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScale = config.textScale;
     return Theme(
-      data: Theme.of(context).copyWith(platform: config.platform),
+      data: Theme.of(context).copyWith(platform: config.scrollPlatform),
       child: Directionality(
         textDirection: config.direction ??
             // The direction of the device language: the page around the screen
@@ -33,7 +33,7 @@ class DemoScreen extends StatelessWidget {
           child: KeyedSubtree(
             // A new scroll feel starts the screen afresh, so that a pull or a
             // refresh in progress never mixes two kinds of physics.
-            key: ValueKey((demo.slug, config.platform)),
+            key: ValueKey((demo.slug, config.scrollPlatform)),
             child: Builder(builder: demo.builder),
           ),
         ),

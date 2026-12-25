@@ -54,6 +54,14 @@ class DemoConfig {
   /// The text scale of the demo screen, from 1 to 2.
   final double? textScale;
 
+  /// The [platform], or without one the phone that scrolls like the device.
+  TargetPlatform get scrollPlatform =>
+      platform ??
+      switch (defaultTargetPlatform) {
+        TargetPlatform.iOS || TargetPlatform.macOS => TargetPlatform.iOS,
+        _ => TargetPlatform.android,
+      };
+
   /// Returns a config for another demo, or the start page, that keeps the
   /// settings.
   DemoConfig withSlug(String? slug) => DemoConfig(

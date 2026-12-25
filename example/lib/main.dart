@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -8,6 +6,7 @@ import 'package:pullex/pullex.dart';
 import 'package:pullex_example/arabic_pullex_localizations.dart';
 import 'package:pullex_example/demo/demo_config.dart';
 import 'package:pullex_example/demo/demo_router.dart';
+import 'package:pullex_example/demo/demo_scroll_behavior.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,13 +54,7 @@ class _MyAppState extends State<MyApp> {
           Brightness.dark => ThemeMode.dark,
           null => ThemeMode.system,
         },
-        // Flutter does not let a mouse drag a list by default.
-        scrollBehavior: const MaterialScrollBehavior().copyWith(
-          dragDevices: {
-            ...const MaterialScrollBehavior().dragDevices,
-            PointerDeviceKind.mouse,
-          },
-        ),
+        scrollBehavior: const DemoScrollBehavior(),
         localizationsDelegates: const [
           ArabicPullexLocalizationsDelegate(),
           PullexLocalizations.delegate,

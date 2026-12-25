@@ -121,10 +121,7 @@ class DemoControls extends StatelessWidget {
             'ios': ('iOS bounce', TargetPlatform.iOS),
             'android': ('Android clamp', TargetPlatform.android),
           },
-          current: switch (config.platform ?? Theme.of(context).platform) {
-            TargetPlatform.iOS || TargetPlatform.macOS => TargetPlatform.iOS,
-            _ => TargetPlatform.android,
-          },
+          current: config.scrollPlatform,
           onSelected: (platform) =>
               onConfigChanged(config.copyWith(platform: platform)),
         ),
