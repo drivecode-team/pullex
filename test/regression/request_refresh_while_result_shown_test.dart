@@ -101,14 +101,9 @@ Future<RefreshHarness> _refreshingAtRest(
 
 // Pumps for longer than the old result and its spring-back can last, and
 // expects the second refresh to start and then to stay on screen.
-//
-// After a pull, set [released]: the spring-back of the pull itself may carry
-// the header a few pixels past its rest on iOS (seen from Flutter 3.50 on), so
-// it has to come to rest first, soon and without the refresh ending.
 Future<void> _expectSecondRefreshKeepsRunning(
   RefreshHarness harness, {
   bool checkExtent = true,
-  bool released = false,
   int calls = 2,
 }) async {
   final WidgetTester tester = harness.tester;
@@ -118,20 +113,6 @@ Future<void> _expectSecondRefreshKeepsRunning(
     reason: 'the requested refresh did not start',
     harness: harness,
   );
-  if (released) {
-    await pumpUntil(
-      tester,
-      () {
-        final ScrollPosition position = _freshPosition(tester);
-        return position.pixels == 0 && !position.isScrollingNotifier.value;
-      },
-      timeout: const Duration(milliseconds: 700),
-      reason: 'the released pull did not come to rest',
-      harness: harness,
-    );
-    expect(harness.headerStatus, RefreshStatus.refreshing,
-        reason: harness.describe());
-  }
   double leastVisible = double.infinity;
   for (int i = 0; i < 100; i++) {
     await tester.pump(kFrame);
@@ -199,8 +180,7 @@ Future<void> _expectNextPullRefreshes(RefreshHarness harness) async {
   expect(harness.headerStatus, RefreshStatus.canRefresh,
       reason: harness.describe());
   await release(tester, pull);
-  await _expectSecondRefreshKeepsRunning(harness,
-      released: true, calls: calls + 1);
+  await _expectSecondRefreshKeepsRunning(harness, calls: calls + 1);
 }
 
 void _report(RefreshHarness harness, RefreshStatus result) {
@@ -562,8 +542,7 @@ void main() {
             reason: harness.describe());
         await release(tester, pull);
 
-        await _expectSecondRefreshKeepsRunning(harness,
-            released: true, calls: 1);
+        await _expectSecondRefreshKeepsRunning(harness, calls: 1);
       },
       variant: bothPlatforms,
     );

@@ -331,26 +331,48 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
 
   // The layout extent a floating header takes corrects the scroll offset,
   // and that correction restarts the spring-back with its current velocity.
-  // When the corrected offset lands at or inside the content, that velocity
-  // becomes a fling into the list, and the header refreshes partly or fully
-  // scrolled out of view. That happens with a header taller than the trigger
-  // distance, or after a long frame lets the spring-back run on before the
-  // header hears of the release. The spring-back then restarts from rest
-  // where the header rests fully in view.
+  // That velocity was gained on a longer way back to the edge, so it can carry
+  // the list past the edge and the refreshing header partly or fully out of
+  // view. The spring-back then restarts from rest.
   void _restartSpringBackFromRest() {
     final ScrollPosition? position = _position;
     // ScrollPosition offers no public way to restart a running spring-back.
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     final ScrollActivity? current = position?.activity;
-    if (position != null &&
-        widget.refreshStyle != RefreshStyle.front &&
-        current is BallisticScrollActivity &&
-        position.pixels + widget.height >= position.minScrollExtent) {
+    if (position == null ||
+        widget.refreshStyle == RefreshStyle.front ||
+        current is! BallisticScrollActivity) {
+      return;
+    }
+    final double correctedPixels = position.pixels + widget.height;
+    if (correctedPixels >= position.minScrollExtent) {
       // Nothing paints this offset: the header takes its extent in this
       // frame's layout, which corrects the offset to minScrollExtent.
       position.correctPixels(position.minScrollExtent - widget.height);
-      current.delegate.goBallistic(0.0);
+    } else if (!_passesEdge(position, correctedPixels, current.velocity)) {
+      return;
     }
+    current.delegate.goBallistic(0.0);
+  }
+
+  // Whether a spring-back from [pixels] at [velocity] would pass the leading
+  // edge. Only the physics can tell: their spring depends on the app and on
+  // the Flutter version.
+  static bool _passesEdge(
+    ScrollPosition position,
+    double pixels,
+    double velocity,
+  ) {
+    final Simulation? springBack = position.physics.createBallisticSimulation(
+      position.copyWith(pixels: pixels),
+      velocity,
+    );
+    if (springBack == null) return false;
+    // An overshoot starts early, while the list is still fast.
+    for (int i = 1; i <= 60; i++) {
+      if (springBack.x(i / 60) > position.minScrollExtent) return true;
+    }
+    return false;
   }
 
   void _readyThenRefresh() {
