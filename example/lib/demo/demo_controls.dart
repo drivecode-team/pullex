@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pullex_example/demo/demo_catalog.dart';
 import 'package:pullex_example/demo/demo_config.dart';
+import 'package:pullex_example/demo/device_language.dart';
 import 'package:pullex_example/demo/haptics_settings.dart';
 
 /// Opens [DemoControls] in a bottom sheet that leaves the top of the demo
@@ -96,8 +97,7 @@ class DemoControls extends StatelessWidget {
             'ltr': ('Left to right', TextDirection.ltr),
             'rtl': ('Right to left', TextDirection.rtl),
           },
-          current: config.direction ??
-              WidgetsLocalizations.of(context).textDirection,
+          current: config.direction ?? deviceTextDirection,
           onSelected: (direction) =>
               onConfigChanged(config.copyWith(direction: direction)),
         ),

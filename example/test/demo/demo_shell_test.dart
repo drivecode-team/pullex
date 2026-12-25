@@ -234,6 +234,48 @@ void main() {
       }
     });
 
+    testWidgets('show the direction and the language of the device', (
+      tester,
+    ) async {
+      await pumpDemo(tester, '/base-header', size: wideWindow);
+      tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await settle(tester);
+
+      final context = tester.element(screenOf('base-header'));
+      expect(Directionality.of(context), TextDirection.rtl);
+      expect(PullexLocalizations.of(context)?.locale, const Locale('ar'));
+      expect(tester.widget<ChoiceChip>(option('dir=rtl')).selected, isTrue);
+    });
+
+    for (final (layout, window) in const [
+      ('compact', compactWindow),
+      ('wide', wideWindow),
+    ]) {
+      testWidgets('stay in an English page in the $layout layout', (
+        tester,
+      ) async {
+        tester.platformDispatcher.localesTestValue = const [Locale('uk')];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        await pumpDemo(tester, '/base-header?dir=rtl', size: window);
+
+        // Each of them, nested ones too, sets the language of the page in the
+        // browser.
+        final localizations =
+            tester.widgetList<Localizations>(find.byType(Localizations));
+        expect(
+          localizations.map((widget) => widget.locale.languageCode).toSet(),
+          {'en'},
+        );
+        final screen = tester.element(screenOf('base-header'));
+        expect(
+          PullexLocalizations.of(screen)?.locale,
+          const Locale('uk'),
+        );
+        expect(Directionality.of(screen), TextDirection.rtl);
+      });
+    }
+
     testWidgets('leave the top of the screen visible above their sheet', (
       tester,
     ) async {

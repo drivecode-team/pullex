@@ -1,13 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:pullex/pullex.dart';
-import 'package:pullex_example/arabic_pullex_localizations.dart';
 import 'package:pullex_example/demo/demo_catalog.dart';
 import 'package:pullex_example/demo/demo_config.dart';
 import 'package:pullex_example/demo/demo_router.dart';
 import 'package:pullex_example/demo/demo_scroll_behavior.dart';
+import 'package:pullex_example/demo/device_language.dart';
 import 'package:pullex_example/demo/focus_ring.dart';
 
 void main() {
@@ -25,7 +23,7 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final DemoRouteInformationProvider _routeInformationProvider =
       DemoRouteInformationProvider();
 
@@ -36,7 +34,21 @@ class _MyAppState extends State<MyApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    setState(() {
+      // The demo screen follows the language of the device.
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _routerDelegate.dispose();
     _routeInformationProvider.dispose();
     super.dispose();
@@ -60,34 +72,7 @@ class _MyAppState extends State<MyApp> {
           null => ThemeMode.system,
         },
         scrollBehavior: const DemoScrollBehavior(),
-        localizationsDelegates: const [
-          ArabicPullexLocalizationsDelegate(),
-          PullexLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [
-          Locale('en'),
-          Locale('uk'),
-          Locale('fr'),
-          Locale('de'),
-          Locale('es'),
-          Locale('it'),
-          Locale('zh'),
-          // Traditional Chinese devices report a script (zh_Hant_TW) or only
-          // a region (zh_TW, zh_HK). Listed after `zh`, so other Chinese
-          // locales still resolve to Simplified.
-          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-          Locale('zh', 'TW'),
-          Locale('zh', 'HK'),
-          Locale('ja'),
-          Locale('ko'),
-          Locale('pt'),
-          Locale('sv'),
-          Locale('nl'),
-          Locale('ar'),
-        ],
+        localizationsDelegates: [IndicatorLocalizationsDelegate(deviceLocale)],
         builder: (context, child) => FocusRing(child: child!),
         routerDelegate: _routerDelegate,
         routeInformationParser: const DemoRouteParser(),

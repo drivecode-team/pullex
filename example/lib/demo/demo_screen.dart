@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pullex_example/demo/demo_catalog.dart';
 import 'package:pullex_example/demo/demo_config.dart';
+import 'package:pullex_example/demo/device_language.dart';
 
 /// The screen of a demo, running with the settings of a [DemoConfig].
 ///
@@ -22,10 +23,7 @@ class DemoScreen extends StatelessWidget {
     return Theme(
       data: Theme.of(context).copyWith(platform: config.scrollPlatform),
       child: Directionality(
-        textDirection: config.direction ??
-            // The direction of the device language: the page around the screen
-            // is always left-to-right.
-            WidgetsLocalizations.of(context).textDirection,
+        textDirection: config.direction ?? deviceTextDirection,
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: textScale == null ? null : TextScaler.linear(textScale),
