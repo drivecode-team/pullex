@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.6 – 2026-12-27
+
+No code changes are needed to upgrade from 1.1.5.
+
+### Fixed
+- **Header at the start of a refresh.** The header now stays fully in view when the user lets go of a pull and the refresh starts. Before, part of it could slide out of view for up to about half a second, and a Material 3 `AppBar` above the list could briefly change to its scrolled-under color. This happened with bouncing scroll physics, the default on iOS. With Flutter 3.50 or later, it was common after holding the finger still before letting go. With any Flutter version, it could happen after moving the finger back quickly. If your app sets its own springy scroll physics, the list can still bounce as that spring does.
+
+### Documentation
+- Known Issues in the README no longer lists this bug. It lists a similar one that is still open, with a workaround: with `LoadStyle.showWhenLoading`, part or all of the footer can be out of view while a load runs. pullex 1.1.5 has it too.
+
 ## 1.1.5 – 2026-12-25
 
 No code changes are needed to upgrade from 1.1.4.

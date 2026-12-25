@@ -7,6 +7,10 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 ## ✨ What's New
 
+**1.1.6**
+
+- The header now stays fully in view when a pull starts a refresh. On iOS, mostly with Flutter 3.50 or later, part of it could slide out of view for a moment, and a Material 3 `AppBar` above the list could flash.
+
 **1.1.5**
 
 - If you call `requestRefresh()` while "Refresh completed" or "Refresh failed" is shown, the header now stays open until the new refresh ends. Calls made once the header is already closing can still go wrong, see [Known Issues](#-known-issues).
@@ -97,7 +101,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.5
+  pullex: ^1.1.6
 ```
 
 ## 🧩 Basic Usage
@@ -703,7 +707,10 @@ void refreshOnceIdle(RefreshController controller) {
 **`requestLoading()` right after a load can run with the footer out of view.** With `LoadStyle.showWhenLoading`, the footer closes shortly after a load ends; for `BaseFooter` this is 0.3 seconds by default. `requestLoading()` first scrolls to the footer. If the old footer closes during that scroll, the new load runs, but its footer can stay partly or fully hidden. A fix is planned for a later release.
 - **Workaround:** call `requestLoading()` once the footer has closed, for example half a second after the load ends.
 
-**On iOS with Flutter 3.50 or later, the header can slide partly out of view when a refresh starts.** It happens when the user pulls just past the refresh point, holds the finger still and lets go. Part of the header (up to 17 pixels in our tests) slides out of view and comes back within half a second. A Material 3 `AppBar` above the list can briefly change to its scrolled-under color, even when the header moves too little to notice. The refresh itself is not affected. Lists with `BouncingScrollPhysics` on other platforms do the same. The cause is a new spring-back animation in Flutter 3.50. A fix is planned for a later release.
+**With `LoadStyle.showWhenLoading`, the footer can be out of view while a load runs.** It happens when the user pulls past the end of the list and lets go. The load itself runs normally, and the user can scroll down to the footer. A fix is planned for a later release.
+- **Android:** part of the footer stays hidden until the load ends: a small part after a long pull, most of it after a short one.
+- **iOS, and any list with `BouncingScrollPhysics`:** most or all of the footer stays hidden until the load ends if the user holds the finger still before letting go and has pulled the list past its end by less than about the footer's height. With Flutter 3.50 or later, the list then also scrolls back by itself, more than 200 pixels in some of our tests. After a longer pull, a small part of the footer can slide out of view for a moment.
+- **Workaround:** use `LoadStyle.showAlways`, the default. The footer then stays at the end of the list between loads too.
 
 **A cancelled pull can refresh later on iOS.** The user pulls past the refresh point, then quickly moves the finger back into the list and lets go, so nothing refreshes. A later fast swipe that reaches the top of the list then starts a refresh. A fix is planned for a later release.
 
