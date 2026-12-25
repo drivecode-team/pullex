@@ -600,8 +600,12 @@ abstract class LoadIndicatorState<T extends LoadIndicator> extends State<T>
     if (!floating) {
       return;
     }
+    // A subclass may call this during a load, which then does collapse.
+    final bool endsLoad = mode != LoadStatus.loading;
     endLoading().then((_) {
-      if (!mounted) {
+      // The footer floats for a load started since then, whose own end
+      // collapses it.
+      if (!mounted || (endsLoad && mode == LoadStatus.loading)) {
         return;
       }
 
