@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex_example/arabic_pullex_localizations.dart';
+import 'package:pullex_example/demo/demo_catalog.dart';
 import 'package:pullex_example/demo/demo_config.dart';
 import 'package:pullex_example/demo/demo_router.dart';
 import 'package:pullex_example/demo/demo_scroll_behavior.dart';
@@ -44,10 +45,13 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _routerDelegate,
+      listenable: Listenable.merge([
+        _routerDelegate,
+        _routeInformationProvider.address,
+      ]),
       builder: (context, _) => MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        title: 'pullex demo',
+        title: _title,
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
         themeMode: switch (_routerDelegate.currentConfiguration.theme) {
@@ -90,6 +94,13 @@ class _MyAppState extends State<MyApp> {
         routeInformationProvider: _routeInformationProvider,
       ),
     );
+  }
+
+  // The browser names its history entries after the title, so the title has to
+  // wait for the address: an early one would rename the entry before.
+  String get _title {
+    final demo = findDemo(_routeInformationProvider.address.value.slug);
+    return [if (demo != null) demo.title, 'pullex demo'].join(' · ');
   }
 
   ThemeData _buildTheme(Brightness brightness) {

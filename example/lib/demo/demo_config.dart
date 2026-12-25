@@ -19,10 +19,9 @@ class DemoConfig {
 
   /// Reads the config from [uri] and ignores what it cannot understand.
   factory DemoConfig.fromUri(Uri uri) {
-    final slug = uri.path.replaceAll(_outerSlashes, '');
     final parameters = _queryParameters(uri);
     return DemoConfig(
-      slug: slug.isEmpty ? null : slug,
+      slug: _parseSlug(uri),
       theme: Brightness.values.asNameMap()[parameters['theme']],
       direction: TextDirection.values.asNameMap()[parameters['dir']],
       platform: switch (parameters['platform']) {
@@ -120,6 +119,18 @@ class DemoConfig {
 
   @override
   String toString() => 'DemoConfig(${toUri()})';
+
+  static String? _parseSlug(Uri uri) {
+    final slug = uri.path.replaceAll(_outerSlashes, '');
+    try {
+      // The web engine decodes every address the app reports to the browser,
+      // and `%FF` is not valid UTF-8.
+      Uri.decodeComponent(slug);
+    } on FormatException {
+      return null;
+    }
+    return slug.isEmpty ? null : slug;
+  }
 
   static Map<String, String> _queryParameters(Uri uri) {
     try {

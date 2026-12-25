@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
 import 'package:pullex_example/demo/demo_catalog.dart';
+import 'package:pullex_example/demo/demo_router.dart';
 
 import 'helpers.dart';
 
@@ -55,6 +57,21 @@ void main() {
         expect(screenOf('water-drop'), findsOneWidget);
       });
     }
+
+    testWidgets('/%FF, which the browser cannot decode, opens the gallery', (
+      tester,
+    ) async {
+      final history = recordHistory(tester);
+      await pumpDemo(tester, '/%FF?theme=dark');
+
+      expect(demoRow('Base Header'), findsOneWidget);
+      expect(history, isNotEmpty);
+      for (final report in history) {
+        // The engine decodes every address the app reports.
+        expect(() => Uri.decodeComponent('${report.uri}'), returnsNormally);
+      }
+      expect(history.last.uri.toString(), '/?theme=dark');
+    });
 
     testWidgets('applies its settings to the screen', (tester) async {
       await pumpDemo(
@@ -173,6 +190,141 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    for (final (layout, window) in const [
+      ('compact', compactWindow),
+      ('wide', wideWindow),
+    ]) {
+      testWidgets('keeps the settings with browser Back in the $layout layout',
+          (tester) async {
+        await pumpDemo(tester, '/', size: window);
+        final history = recordHistory(tester);
+        await tapAndSettle(tester, demoRow('Water Drop'));
+        final entry = history.last;
+        if (window == compactWindow) await openControls(tester);
+        await tapAndSettle(tester, option('theme=dark'));
+        await tapAndSettle(tester, option('textScale=2'));
+
+        await browseTo(tester, '/', state: entry.state ?? false);
+        expect(
+          Theme.of(tester.element(demoRow('Water Drop'))).brightness,
+          Brightness.dark,
+        );
+        expect(history.last.uri.toString(), '/?theme=dark&textScale=2');
+
+        await browseTo(tester, '/water-drop', state: entry.state);
+        final context = tester.element(screenOf('water-drop'));
+        expect(Theme.of(context).brightness, Brightness.dark);
+        expect(MediaQuery.textScalerOf(context).scale(10), 20);
+        expect(history.where((report) => !report.replace), [entry]);
+      });
+    }
+
+    testWidgets('gains no entry with Back of the app bar', (tester) async {
+      await pumpDemo(tester, '/water-drop');
+      final history = recordHistory(tester);
+
+      await tester.pageBack();
+      await settle(tester);
+
+      expect(history.last.uri.toString(), '/');
+      expect(history.every((report) => report.replace), isTrue);
+    });
+
+    group('with Back of the app bar', () {
+      DemoRouteInformationProvider createProvider(void Function() onGoBack) {
+        final provider = DemoRouteInformationProvider(
+          goBack: () {
+            onGoBack();
+            return true;
+          },
+        );
+        addTearDown(provider.dispose);
+        return provider;
+      }
+
+      void report(DemoRouteInformationProvider provider, String location) =>
+          provider.routerReportsNewRouteInformation(
+            RouteInformation(uri: Uri.parse(location)),
+          );
+
+      testWidgets('goes back to the entry of the gallery', (tester) async {
+        final history = recordHistory(tester);
+        var returns = 0;
+        final provider = createProvider(() => returns++);
+        report(provider, '/');
+        report(provider, '/water-drop');
+        await tester.pump();
+        final entries = history.length;
+        final gallery = history.first;
+
+        report(provider, '/?theme=dark');
+        await tester.pump();
+        expect(returns, 1);
+        expect(history, hasLength(entries));
+        // The browser still shows the demo and names it after the title.
+        expect(provider.address.value.slug, 'water-drop');
+
+        await provider.didPushRouteInformation(
+          RouteInformation(uri: gallery.uri, state: gallery.state),
+        );
+        expect(provider.value.uri.toString(), '/?theme=dark');
+      });
+
+      testWidgets('stays in the app if a link opened the demo', (tester) async {
+        final history = recordHistory(tester);
+        var returns = 0;
+        final provider = createProvider(() => returns++);
+        await provider.didPushRouteInformation(
+          RouteInformation(uri: Uri.parse('/water-drop')),
+        );
+        report(provider, '/water-drop');
+
+        report(provider, '/');
+        await tester.pump();
+
+        expect(returns, 0);
+        expect(history.last.uri.toString(), '/');
+        expect(history.last.replace, isTrue);
+      });
+    });
+
+    testWidgets('names the entry of every screen', (tester) async {
+      final events = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      for (final channel in [
+        SystemChannels.navigation,
+        SystemChannels.platform,
+      ]) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          final arguments = call.arguments;
+          if (call.method == 'routeInformationUpdated') {
+            events.add('${(arguments as Map)['uri']}');
+          } else if (call.method ==
+              'SystemChrome.setApplicationSwitcherDescription') {
+            events.add('${(arguments as Map)['label']}');
+          }
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      }
+      await pumpDemo(tester, '/');
+      expect(events, contains('pullex demo'));
+      events.clear();
+
+      await tapAndSettle(tester, demoRow('Water Drop'));
+
+      // A title that comes before the new entry would rename the old one.
+      const title = 'Water Drop · pullex demo';
+      expect(events.last, title);
+      expect(
+        events.indexOf('/water-drop'),
+        inInclusiveRange(0, events.indexOf(title)),
+      );
+
+      await browseTo(tester, '/');
+      expect(events.last, 'pullex demo');
+    });
 
     testWidgets('keeps the demo tapped while Back is still moving',
         (tester) async {

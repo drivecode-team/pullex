@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pullex/pullex.dart';
+import 'package:pullex_example/demo/browser.dart' as browser;
 import 'package:pullex_example/demo/demo_catalog.dart';
 import 'package:pullex_example/demo/demo_config.dart';
 import 'package:pullex_example/demo/demo_shell.dart';
@@ -27,13 +28,22 @@ class DemoRouteParser extends RouteInformationParser<DemoConfig> {
 /// that is not a valid URI. When the app drops a part of an address that it
 /// cannot read, that provider also adds a history entry, which keeps the Back
 /// button of the browser from leaving the demo.
+///
+/// The state of every history entry that the app writes tells whether the
+/// entry before it is the gallery. An address typed by hand has no state.
 class DemoRouteInformationProvider extends RouteInformationProvider
     with ChangeNotifier, WidgetsBindingObserver {
   /// Creates a provider that starts with the address the app was opened at,
   /// or with the start page if that address is not valid.
-  DemoRouteInformationProvider() {
+  ///
+  /// [goBack] goes back in the history of the browser, or returns false if
+  /// there is none.
+  DemoRouteInformationProvider({bool Function() goBack = browser.goBack})
+      : _goBack = goBack {
     WidgetsBinding.instance.addObserver(this);
   }
+
+  final bool Function() _goBack;
 
   RouteInformation _value = RouteInformation(
     uri: Uri.tryParse(
@@ -42,18 +52,35 @@ class DemoRouteInformationProvider extends RouteInformationProvider
         Uri(path: '/'),
   );
 
+  late final ValueNotifier<DemoConfig> _address = ValueNotifier(_config);
+
+  /// The config in the address bar, which follows the config of the app.
+  ValueListenable<DemoConfig> get address => _address;
+
   @override
   RouteInformation get value => _value;
+
+  DemoConfig get _config => DemoConfig.fromUri(_value.uri);
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _address.dispose();
     super.dispose();
   }
 
   @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) {
-    _value = routeInformation;
+    final isTyped = routeInformation.state == null;
+    final slug = DemoConfig.fromUri(routeInformation.uri).slug;
+    // Back and Forward change the demo and keep the settings, which only
+    // Reset clears.
+    _value = isTyped
+        ? routeInformation
+        : RouteInformation(
+            uri: _config.withSlug(slug).toUri(),
+            state: routeInformation.state,
+          );
     notifyListeners();
     return SynchronousFuture(true);
   }
@@ -63,15 +90,29 @@ class DemoRouteInformationProvider extends RouteInformationProvider
     RouteInformation routeInformation, {
     RouteInformationReportingType type = RouteInformationReportingType.none,
   }) {
-    final isSameConfig = DemoConfig.fromUri(routeInformation.uri) ==
-        DemoConfig.fromUri(_value.uri);
+    final previous = _config;
+    final next = DemoConfig.fromUri(routeInformation.uri);
+    final isReturn = previous.slug != null && next.slug == null;
+    if (isReturn && _value.state == true && _goBack()) {
+      // The browser now reports the entry of the gallery.
+      _value = routeInformation;
+      return;
+    }
+
+    final isReplacement = isReturn ||
+        next == previous ||
+        type == RouteInformationReportingType.neglect;
+    _value = RouteInformation(
+      uri: routeInformation.uri,
+      state: isReplacement ? _value.state ?? false : previous.slug == null,
+    );
     SystemNavigator.selectMultiEntryHistory();
     SystemNavigator.routeInformationUpdated(
-      uri: routeInformation.uri,
-      state: routeInformation.state,
-      replace: isSameConfig || type == RouteInformationReportingType.neglect,
+      uri: _value.uri,
+      state: _value.state,
+      replace: isReplacement,
     );
-    _value = routeInformation;
+    _address.value = next;
   }
 }
 

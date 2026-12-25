@@ -8,3 +8,11 @@ bool openLink(Uri url) {
   web.window.open(url.toString(), '_blank', 'noopener');
   return true;
 }
+
+/// Goes back one entry in the history of the browser and returns true.
+///
+/// The app hears about it later, as when the user presses Back.
+bool goBack() {
+  web.window.history.back();
+  return true;
+}

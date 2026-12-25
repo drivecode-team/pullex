@@ -167,7 +167,7 @@ Future<void> expectRefreshCompletes(WidgetTester tester) async {
 }
 
 /// A URL the app reported to the browser.
-typedef HistoryReport = ({Uri uri, bool replace});
+typedef HistoryReport = ({Uri uri, bool replace, Object? state});
 
 /// Records the URLs the app reports to the browser from now on.
 List<HistoryReport> recordHistory(WidgetTester tester) {
@@ -179,6 +179,7 @@ List<HistoryReport> recordHistory(WidgetTester tester) {
       reports.add((
         uri: Uri.parse(arguments['uri']! as String),
         replace: arguments['replace']! as bool,
+        state: arguments['state'],
       ));
     }
     return null;
@@ -207,13 +208,20 @@ List<String> recordClipboard(WidgetTester tester) {
 
 /// Sends [location] to a running app, as the browser does for Back, Forward
 /// and an edited address.
-Future<void> browseTo(WidgetTester tester, String location) async {
+///
+/// [state] is what the app stored with the history entry. An edited address
+/// has none.
+Future<void> browseTo(
+  WidgetTester tester,
+  String location, {
+  Object? state,
+}) async {
   await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
     SystemChannels.navigation.name,
     SystemChannels.navigation.codec.encodeMethodCall(
       MethodCall('pushRouteInformation', <String, Object?>{
         'location': location,
-        'state': null,
+        'state': state,
       }),
     ),
     (_) {},

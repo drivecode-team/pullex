@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pullex_example/demo/browser.dart';
 import 'package:pullex_example/demo/demo_catalog.dart';
 import 'package:pullex_example/demo/demo_config.dart';
 import 'package:pullex_example/demo/demo_controls.dart';
 import 'package:pullex_example/demo/demo_screen.dart';
 import 'package:pullex_example/demo/device_frame.dart';
 import 'package:pullex_example/demo/haptics_settings.dart';
-import 'package:pullex_example/demo/open_link.dart';
 
 /// The page around the demo screens.
 ///
