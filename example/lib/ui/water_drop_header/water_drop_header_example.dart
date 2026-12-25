@@ -15,7 +15,7 @@ class _WaterDropHeaderExampleState extends State<WaterDropHeaderExample> {
   List<int> items = List.generate(20, (index) => index);
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 2000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -26,7 +26,7 @@ class _WaterDropHeaderExampleState extends State<WaterDropHeaderExample> {
   }
 
   void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 2000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -38,17 +38,27 @@ class _WaterDropHeaderExampleState extends State<WaterDropHeaderExample> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('WaterDropHeader Example')),
+      appBar: AppBar(
+        title: const Text('Water Drop'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: PullexRefresh(
         controller: _refreshController,
         enablePullDown: true,
         enablePullUp: true,
-        header: const WaterDropHeader(
-          waterDropColor: Colors.blueAccent,
+        header: WaterDropHeader(
+          waterDropColor: colors.primary,
           idleIcon: Icon(
             Icons.refresh,
-            color: Colors.white,
+            color: colors.onPrimary,
             size: 20,
           ),
         ),

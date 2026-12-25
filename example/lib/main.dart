@@ -1,16 +1,19 @@
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:pullex/pullex.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pullex/pullex.dart';
 import 'package:pullex_example/arabic_pullex_localizations.dart';
-import 'package:pullex_example/ui/base_header/base_header_example.dart';
-import 'package:pullex_example/ui/custom_header/custom_header_example.dart';
-import 'package:pullex_example/ui/load_more_base_header/load_more_base_header_example.dart';
-import 'package:pullex_example/ui/material_header/material_header_example.dart';
-import 'package:pullex_example/ui/stretch_header/stretch_header_example.dart';
-import 'package:pullex_example/ui/two_level_refresh/two_level_refresh_example.dart';
-import 'package:pullex_example/ui/water_drop_header/water_drop_header_example.dart';
+import 'package:pullex_example/demo/demo_config.dart';
+import 'package:pullex_example/demo/demo_router.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // On the web, Flutter otherwise waits for the user to find its hidden
+  // "Enable accessibility" button.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   runApp(const MyApp());
 }
 
@@ -22,25 +25,43 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  bool _enableRefreshHaptics = false;
-  bool _enableLoadMoreHaptics = false;
+  final DemoRouteInformationProvider _routeInformationProvider =
+      DemoRouteInformationProvider();
+
+  // The Router reads the first address while it builds, too late to change
+  // the theme above it, so the delegate starts with that address.
+  late final DemoRouterDelegate _routerDelegate = DemoRouterDelegate(
+    DemoConfig.fromUri(_routeInformationProvider.value.uri),
+  );
+
+  @override
+  void dispose() {
+    _routerDelegate.dispose();
+    _routeInformationProvider.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return RefreshConfiguration(
-      enableRefreshVibrate: _enableRefreshHaptics,
-      enableLoadMoreVibrate: _enableLoadMoreHaptics,
-      child: MaterialApp(
+    return ListenableBuilder(
+      listenable: _routerDelegate,
+      builder: (context, _) => MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        title: 'Pullex Refresh Example',
-        theme: ThemeData(
-          primarySwatch: Colors.blue,
+        title: 'pullex demo',
+        theme: _buildTheme(Brightness.light),
+        darkTheme: _buildTheme(Brightness.dark),
+        themeMode: switch (_routerDelegate.currentConfiguration.theme) {
+          Brightness.light => ThemeMode.light,
+          Brightness.dark => ThemeMode.dark,
+          null => ThemeMode.system,
+        },
+        // Flutter does not let a mouse drag a list by default.
+        scrollBehavior: const MaterialScrollBehavior().copyWith(
+          dragDevices: {
+            ...const MaterialScrollBehavior().dragDevices,
+            PointerDeviceKind.mouse,
+          },
         ),
-        darkTheme: ThemeData(
-          primarySwatch: Colors.blue,
-          brightness: Brightness.dark,
-        ),
-        themeMode: ThemeMode.system,
         localizationsDelegates: const [
           ArabicPullexLocalizationsDelegate(),
           PullexLocalizations.delegate,
@@ -69,112 +90,21 @@ class _MyAppState extends State<MyApp> {
           Locale('nl'),
           Locale('ar'),
         ],
-        home: ExampleHomePage(
-          enableRefreshHaptics: _enableRefreshHaptics,
-          enableLoadMoreHaptics: _enableLoadMoreHaptics,
-          onRefreshHapticsChanged: (value) {
-            setState(() => _enableRefreshHaptics = value);
-          },
-          onLoadMoreHapticsChanged: (value) {
-            setState(() => _enableLoadMoreHaptics = value);
-          },
+        routerDelegate: _routerDelegate,
+        routeInformationParser: const DemoRouteParser(),
+        routeInformationProvider: _routeInformationProvider,
+      ),
+    );
+  }
+
+  ThemeData _buildTheme(Brightness brightness) => ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.blue,
+          brightness: brightness,
         ),
-      ),
-    );
-  }
-}
-
-class ExampleHomePage extends StatelessWidget {
-  const ExampleHomePage({
-    super.key,
-    required this.enableRefreshHaptics,
-    required this.enableLoadMoreHaptics,
-    required this.onRefreshHapticsChanged,
-    required this.onLoadMoreHapticsChanged,
-  });
-
-  final bool enableRefreshHaptics;
-  final bool enableLoadMoreHaptics;
-  final ValueChanged<bool> onRefreshHapticsChanged;
-  final ValueChanged<bool> onLoadMoreHapticsChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pullex Refresh Example')),
-      body: ListView(
-        children: [
-          SwitchListTile(
-            title: const Text('Refresh haptics'),
-            subtitle: const Text('Vibrate when a refresh starts'),
-            value: enableRefreshHaptics,
-            onChanged: onRefreshHapticsChanged,
-          ),
-          SwitchListTile(
-            title: const Text('Load-more haptics'),
-            subtitle: const Text('Vibrate when loading more starts'),
-            value: enableLoadMoreHaptics,
-            onChanged: onLoadMoreHapticsChanged,
-          ),
-          const Divider(),
-          ListTile(
-            title: const Text('Base Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const BaseHeaderExample(),
-              ));
-            },
-          ),
-          ListTile(
-            title: const Text('Load More Base Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const LoadMoreBaseHeaderExample(),
-              ));
-            },
-          ),
-          ListTile(
-            title: const Text('TwoLevel Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const TwoLevelRefreshExample(),
-              ));
-            },
-          ),
-          ListTile(
-            title: const Text('Stretch Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const StretchHeaderExample(),
-              ));
-            },
-          ),
-          ListTile(
-            title: const Text('Water Drop Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const WaterDropHeaderExample(),
-              ));
-            },
-          ),
-          ListTile(
-            title: const Text('Material Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const MaterialHeaderExample(),
-              ));
-            },
-          ),
-          ListTile(
-            title: const Text('Custom Header Example'),
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (context) => const CustomHeaderExample(),
-              ));
-            },
-          ),
-        ],
-      ),
-    );
-  }
+        // Desktop browsers get compact controls by default, but the demo shows
+        // a phone screen, and its buttons keep their 48-pixel targets.
+        visualDensity: VisualDensity.standard,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      );
 }

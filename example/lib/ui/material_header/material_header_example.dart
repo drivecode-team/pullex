@@ -19,7 +19,7 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
   List<int> items = List.generate(20, (index) => index);
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 2000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -30,16 +30,17 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
   }
 
   Widget _buildHeader() {
+    final colors = Theme.of(context).colorScheme;
     switch (_headerType) {
       case MaterialHeaderType.classic:
-        return const MaterialHeader(
-          color: Colors.blue,
-          backgroundColor: Colors.white,
+        return MaterialHeader(
+          color: colors.primary,
+          backgroundColor: colors.surface,
         );
       case MaterialHeaderType.waterDrop:
-        return const WaterDropMaterialHeader(
-          color: Colors.blue,
-          backgroundColor: Colors.white,
+        return WaterDropMaterialHeader(
+          color: colors.onPrimary,
+          backgroundColor: colors.primary,
         );
     }
   }
@@ -47,7 +48,16 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Material Header Example')),
+      appBar: AppBar(
+        title: const Text('Material'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(

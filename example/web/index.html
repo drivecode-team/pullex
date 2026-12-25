@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <!-- Flutter replaces this tag, but the splash needs it on phones. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pullex demo: pull-to-refresh and load-more for Flutter</title>
+  <meta name="description" content="Try every header and footer of pullex, a pull-to-refresh and load-more package for Flutter, in your browser. Pull with a finger or the mouse.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2336618e'/%3E%3Cpath d='M16 7v16m-7-7 7 7 7-7' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    /* The colors of the app theme: surfaceContainerLow, onSurface,
+       onSurfaceVariant, outlineVariant and primary. */
+    :root {
+      color-scheme: light;
+      --background: #f2f3fa;
+      --text: #191c20;
+      --secondary-text: #43474e;
+      --track: #c3c7cf;
+      --accent: #36618e;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --background: #191c20;
+      --text: #e1e2e8;
+      --secondary-text: #c3c7cf;
+      --track: #43474e;
+      --accent: #a0cafd;
+    }
+
+    /* Keeps the pull-to-refresh of the browser from competing with the app. */
+    html, body {
+      overscroll-behavior: none;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: var(--secondary-text);
+      font: 14px/20px system-ui, sans-serif;
+      text-align: center;
+    }
+
+    #splash h1 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 36px;
+    }
+
+    #splash p {
+      margin: 0 0 24px;
+    }
+
+    #splash a {
+      color: var(--accent);
+    }
+
+    #progress {
+      width: 160px;
+      height: 4px;
+      overflow: hidden;
+      border-radius: 2px;
+      background: var(--track);
+    }
+
+    #progress::before {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--accent);
+      animation: progress 1.2s cubic-bezier(0.2, 0, 0, 1) infinite;
+    }
+
+    @keyframes progress {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(250%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #progress::before { animation: none; }
+    }
+  </style>
+  <noscript><style>#progress { display: none; }</style></noscript>
+  <script>
+    // A link can set the theme, and the splash has to match the app.
+    const theme = /[?&]theme=(light|dark)(&|$)/.exec(location.hash)?.[1];
+    const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme =
+        theme ?? (prefersDark ? 'dark' : 'light');
+
+    // The app removes the splash with its first frame. A script that fails to
+    // load reports only to capturing listeners. After an error or a minute the
+    // app can still start, and then the splash goes away as usual.
+    const showLoadError = () => {
+      if (!document.getElementById('splash')) return;
+      document.getElementById('progress').hidden = true;
+      document.getElementById('load-error').hidden = false;
+    };
+    addEventListener('error', showLoadError, true);
+    addEventListener('unhandledrejection', showLoadError);
+    setTimeout(showLoadError, 60000);
+
+    addEventListener(
+      'flutter-first-frame',
+      () => document.getElementById('splash').remove(),
+      { once: true },
+    );
+  </script>
+</head>
+<body>
+  <div id="splash">
+    <h1>pullex</h1>
+    <p>Pull-to-refresh and load-more for any Flutter scroll view.</p>
+    <div id="progress"></div>
+    <p id="load-error" role="alert" hidden>The demo could not load. You can read about the package in its <a href="https://github.com/drivecode-team/pullex#readme">README</a>.</p>
+    <noscript>
+      <p>This demo needs JavaScript. You can read about the package in its <a href="https://github.com/drivecode-team/pullex#readme">README</a>.</p>
+    </noscript>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

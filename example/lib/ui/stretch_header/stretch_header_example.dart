@@ -18,7 +18,7 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
   List<int> items = List.generate(20, (index) => index);
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 3000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -30,15 +30,25 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Stretch Circle Header Example')),
+      appBar: AppBar(
+        title: const Text('Stretch'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: PullexRefresh(
         controller: _refreshController,
         enablePullDown: true,
         enablePullUp: false,
         header: StretchCircleHeader(
-          stretchColor: Colors.blueAccent,
-          circleColor: Colors.white,
+          stretchColor: colors.primary,
+          circleColor: colors.onPrimary,
           circleRadius: 16,
           dismissType: _dismissType,
           circleType: _circleType,

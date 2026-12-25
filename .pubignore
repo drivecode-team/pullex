@@ -26,3 +26,6 @@ doc/api/
 
 # Golden reference images, used only by the repository's tests.
 test/golden/goldens/
+
+# The example app's tests. The example itself is published.
+example/test/

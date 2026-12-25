@@ -4,13 +4,13 @@ import 'package:pullex/pullex.dart';
 import 'package:pullex_example/main.dart';
 
 const _demoTitles = <String>[
-  'Base Header Example',
-  'Load More Base Header Example',
-  'TwoLevel Header Example',
-  'Stretch Header Example',
-  'Water Drop Header Example',
-  'Material Header Example',
-  'Custom Header Example',
+  'Base Header',
+  'Load More',
+  'Two Level',
+  'Stretch',
+  'Water Drop',
+  'Material',
+  'Custom',
 ];
 
 const _platforms = TargetPlatformVariant(
@@ -43,8 +43,19 @@ Future<void> _pumpUntil(
   expect(condition(), isTrue, reason: reason);
 }
 
+// Rows below the fold of the gallery may not be built yet.
+Future<void> _scrollTo(WidgetTester tester, String title) async {
+  await tester.scrollUntilVisible(
+    find.text(title),
+    100,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pump();
+}
+
 Future<void> _openDemo(WidgetTester tester, String title) async {
   await tester.pumpWidget(const MyApp());
+  await _scrollTo(tester, title);
   await tester.tap(find.text(title));
   await tester.pump();
   await _pumpFor(tester, const Duration(seconds: 1));
@@ -80,20 +91,22 @@ void main() {
   testWidgets('home page lists every demo', (tester) async {
     await tester.pumpWidget(const MyApp());
 
-    expect(find.text('Pullex Refresh Example'), findsOneWidget);
     for (final title in _demoTitles) {
+      await _scrollTo(tester, title);
       expect(find.text(title), findsOneWidget);
     }
   });
 
   testWidgets('haptics switches reach the demo screens', (tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(find.text('Refresh haptics'));
-    await tester.tap(find.text('Load-more haptics'));
-    await tester.pump();
-    await tester.tap(find.text('Load More Base Header Example'));
-    await tester.pump();
+    await _openDemo(tester, 'Load More');
+    await tester.tap(find.byKey(const ValueKey<String>('controls')));
     await _pumpFor(tester, const Duration(seconds: 1));
+    for (final title in const ['Refresh haptics', 'Load-more haptics']) {
+      await tester.ensureVisible(find.text(title));
+      await tester.pump();
+      await tester.tap(find.text(title));
+      await tester.pump();
+    }
 
     final configuration =
         RefreshConfiguration.of(tester.element(find.byType(PullexRefresh)));
@@ -102,13 +115,10 @@ void main() {
   });
 
   testWidgets('load-more footer loads when tapped', (tester) async {
-    await _openDemo(tester, 'Load More Base Header Example');
+    await _openDemo(tester, 'Load More');
     final controller = _controllerOf(tester);
-    await tester.dragUntilVisible(
-      find.text('Tap to load more'),
-      find.byType(Scrollable),
-      const Offset(0, -300),
-    );
+    // A drag that reaches the end would start a load without the tap.
+    controller.position!.jumpTo(controller.position!.maxScrollExtent);
     await _pumpFor(tester, const Duration(seconds: 1));
     expect(controller.footerStatus, LoadStatus.idle);
 
@@ -130,7 +140,7 @@ void main() {
   });
 
   testWidgets('a failed async refresh shows the failure', (tester) async {
-    await _openDemo(tester, 'Base Header Example');
+    await _openDemo(tester, 'Base Header');
     final controller = _controllerOf(tester);
     await tester.tap(find.text('Fail the next refresh'));
     await tester.pump();
@@ -189,7 +199,7 @@ void main() {
   testWidgets(
     'load-more footer leaves "No more data" after a pull-to-refresh',
     (tester) async {
-      await _openDemo(tester, 'Load More Base Header Example');
+      await _openDemo(tester, 'Load More');
       final controller = _controllerOf(tester);
 
       for (var load = 1;
@@ -262,7 +272,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(const MyApp());
 
-    final context = tester.element(find.byType(ExampleHomePage));
+    final context = tester.element(find.text('Base Header'));
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(tester.takeException(), isNull);
   });
@@ -272,7 +282,7 @@ void main() {
     (tester) async {
       tester.platformDispatcher.localesTestValue = const [Locale('ar')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await _openDemo(tester, 'Base Header Example');
+      await _openDemo(tester, 'Base Header');
       final controller = _controllerOf(tester);
       expect(
         Directionality.of(tester.element(find.byType(PullexRefresh))),
@@ -320,10 +330,10 @@ void main() {
     testWidgets('a $device device shows $idleText', (tester) async {
       tester.platformDispatcher.localesTestValue = [device];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await tester.pumpWidget(const MyApp());
+      await _openDemo(tester, 'Base Header');
 
       final strings =
-          PullexLocalizations.of(tester.element(find.byType(ExampleHomePage)))
+          PullexLocalizations.of(tester.element(find.byType(PullexRefresh)))
               ?.currentLocalization;
       expect(strings?.idleRefreshText, idleText);
     });
@@ -331,7 +341,7 @@ void main() {
 
   testWidgets('Custom Header Example shows the idle status on the first pull',
       (tester) async {
-    await _openDemo(tester, 'Custom Header Example');
+    await _openDemo(tester, 'Custom');
     final scrollable = find
         .descendant(
           of: find.byType(PullexRefresh),
@@ -360,10 +370,8 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(const MyApp());
-      await tester.scrollUntilVisible(find.text('Stretch Header Example'), 100);
-      await tester.ensureVisible(find.text('Stretch Header Example'));
-      await tester.pump();
-      await tester.tap(find.text('Stretch Header Example'));
+      await _scrollTo(tester, 'Stretch');
+      await tester.tap(find.text('Stretch'));
       await tester.pump();
       await _pumpFor(tester, const Duration(seconds: 1));
 

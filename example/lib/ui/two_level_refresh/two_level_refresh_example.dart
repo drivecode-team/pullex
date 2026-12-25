@@ -14,7 +14,7 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
   List<int> items = List.generate(20, (index) => index);
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -25,7 +25,7 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
   }
 
   void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -36,9 +36,9 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
     _controller.loadComplete();
   }
 
-  Widget _buildTwoLevelView() {
+  Widget _buildTwoLevelView(ColorScheme colors) {
     return Container(
-      color: Colors.deepOrangeAccent,
+      color: colors.primary,
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -47,9 +47,9 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Second Level View 🚀',
-                  style: TextStyle(fontSize: 24, color: Colors.white),
+                  style: TextStyle(fontSize: 24, color: colors.onPrimary),
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
@@ -74,8 +74,23 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('TwoLevel Refresh Example')),
+      appBar: AppBar(
+        title: const Text('Two Level'),
+        actions: [
+          IconButton(
+            tooltip: 'Open second level',
+            icon: const Icon(Icons.keyboard_double_arrow_down),
+            onPressed: _controller.requestTwoLevel,
+          ),
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _controller.requestRefresh,
+          ),
+        ],
+      ),
       body: PullexRefresh(
         controller: _controller,
         enablePullDown: true,
@@ -85,10 +100,19 @@ class _TwoLevelRefreshExampleState extends State<TwoLevelRefreshExample> {
           displayAlignment: TwoLevelDisplayAlignment.fromTop,
           height: 100,
           canTwoLevelText: "Pull even harder for a secret level 🚀",
-          twoLevelWidget: _buildTwoLevelView(),
-          decoration: BoxDecoration(
-            color: Colors.blueAccent,
+          twoLevelWidget: _buildTwoLevelView(colors),
+          decoration: BoxDecoration(color: colors.primary),
+          textStyle: TextStyle(color: colors.onPrimary),
+          idleIcon: Icon(Icons.arrow_downward, color: colors.onPrimary),
+          releaseIcon: Icon(Icons.refresh, color: colors.onPrimary),
+          refreshingIcon: SizedBox.square(
+            dimension: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: colors.onPrimary,
+            ),
           ),
+          completeIcon: Icon(Icons.done, color: colors.onPrimary),
         ),
         onTwoLevel: (isOpened) {
           // You can perform actions when the second level is opened or closed
