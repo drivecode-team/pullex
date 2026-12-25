@@ -9,9 +9,9 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 **1.1.5**
 
-- The header now stays open for a refresh that `requestRefresh()` starts while "Refresh completed" or "Refresh failed" is shown. Before, it could close early.
+- If you call `requestRefresh()` while "Refresh completed" or "Refresh failed" is shown, the header now stays open until the new refresh ends. Calls made once the header is already closing can still go wrong, see [Known Issues](#-known-issues).
 - `HeaderLinkProxy` with a `height` but no `refreshStyle` no longer fails with a layout error during a refresh.
-- A `LoadStyle.showWhenLoading` footer now stays open for a load that starts before the previous footer has closed.
+- With `LoadStyle.showWhenLoading`, the footer now stays open if a new load starts before the footer of the last one has closed.
 
 **1.1.4**
 
@@ -677,10 +677,10 @@ flutter run
 **`requestRefresh(needMove: false)` tints a Material 3 `AppBar` while refreshing.** The list does not move on screen, but the header takes space above it. Flutter counts that as scrolling, so the `AppBar` shows its scrolled-under color. The screen reader Refresh action does the same. `MaterialHeader` and `WaterDropMaterialHeader` are not affected.
 - **Workaround:** none needed; the color returns when the refresh ends.
 
-**`requestRefresh()` while the header springs back after a result can go wrong.** After "Refresh completed" or "Refresh failed", the header takes about half a second to close. A fix for calls made in that time is planned for a later release.
-- With `needMove: false`, the list can scroll by itself, so its first rows move out of view.
-- Without it, the header can get stuck on the old result, and pulls no longer refresh. This happens if, before the new refresh starts, you report the same result again with `refreshCompleted()` or `refreshFailed()`, or give the `PullexRefresh` another controller.
-- **Workaround:** if a result is shown, wait until the header is idle. To keep the list in place, pass `needMove: false` in both calls:
+**`requestRefresh()` while the header springs back after a result can go wrong.** After showing "Refresh completed" or "Refresh failed", the header takes about half a second to close. Calls made in that half second have two bugs. A fix is planned for a later release.
+- On iOS, `needMove: false` can scroll the list by itself, so its first rows move out of view.
+- With `needMove: true`, the default, the header can get stuck on the old result, and pulls no longer refresh. This happens only if, before the new refresh starts, you report the same result again with `refreshCompleted()` or `refreshFailed()`, or give the `PullexRefresh` another controller.
+- **Workaround:** call this function instead of `requestRefresh()`. If a result is shown, it waits until the header is idle. To keep the list in place, pass `needMove: false` in both calls:
 
 ```dart
 void refreshOnceIdle(RefreshController controller) {
@@ -700,10 +700,10 @@ void refreshOnceIdle(RefreshController controller) {
 }
 ```
 
-**`requestLoading()` right after a load can run with the footer out of view.** With `LoadStyle.showWhenLoading`, the footer closes shortly after a load ends; for `BaseFooter` this is 0.3 seconds by default. If you call `requestLoading()` just before that, the load runs, but its footer can stay partly or fully hidden. A fix is planned for a later release.
+**`requestLoading()` right after a load can run with the footer out of view.** With `LoadStyle.showWhenLoading`, the footer closes shortly after a load ends; for `BaseFooter` this is 0.3 seconds by default. `requestLoading()` first scrolls to the footer. If the old footer closes during that scroll, the new load runs, but its footer can stay partly or fully hidden. A fix is planned for a later release.
 - **Workaround:** call `requestLoading()` once the footer has closed, for example half a second after the load ends.
 
-**The header can dip for a moment when a refresh starts on iOS with Flutter 3.50 or later.** If the user holds the finger still and lets go just past the refresh point, the list moves up a few pixels and comes back within half a second. The refresh itself is not affected. Flutter 3.50 changed how an iOS list springs back. A fix is planned for a later release.
+**On iOS with Flutter 3.50 or later, the header can slide partly out of view when a refresh starts.** It happens when the user pulls just past the refresh point, holds the finger still and lets go. Part of the header (up to 17 pixels in our tests) slides out of view and comes back within half a second. The refresh itself is not affected. Lists with `BouncingScrollPhysics` on other platforms do the same. The cause is a new spring-back animation in Flutter 3.50. A fix is planned for a later release.
 
 **A cancelled pull can refresh later on iOS.** The user pulls past the refresh point, then quickly moves the finger back into the list and lets go, so nothing refreshes. A later fast swipe that reaches the top of the list then starts a refresh. A fix is planned for a later release.
 

@@ -10,11 +10,11 @@ No code changes are needed to upgrade from 1.1.4.
 - **`requestLoading()` right after a load.** With `LoadStyle.showWhenLoading`, the footer now stays open for a load that starts before the footer of the previous load has closed.
 
 ### Changed
-- **`resetValue` of custom headers.** `resetValue` (`CustomHeader.onResetValue`) now also runs when a refresh starts while a result is still shown, so the header's animations start from the beginning. `requestRefresh(needCallback: false)` does not call it there.
+- **`resetValue` of custom headers.** `resetValue` (`CustomHeader.onResetValue`) now also runs when a refresh starts while a result is still shown, so the header's animations start from the beginning. `requestRefresh(needCallback: false)` does not call it in that case. Check your header only if its `resetValue` does more than reset animations.
 
 ### Documentation
-- Known Issues in the README lists two cases that are still open, with workarounds: `requestRefresh()` while the header springs back, and `requestLoading()` just before the footer closes.
-- Known Issues also lists a small visual one: on iOS with Flutter 3.50 or later, the header can dip for a moment when a refresh starts.
+- Known Issues in the README lists two cases that these fixes do not cover, with workarounds: `requestRefresh()` while the header springs back, and `requestLoading()` just before the footer closes.
+- Known Issues also lists a new visual bug: on iOS with Flutter 3.50 or later, part of the header can slide out of view for a moment when a refresh starts. pullex 1.1.4 has it too.
 
 ## 1.1.4 – 2026-12-22
 
