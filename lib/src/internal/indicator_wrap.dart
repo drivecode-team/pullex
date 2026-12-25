@@ -363,14 +363,22 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
     double pixels,
     double velocity,
   ) {
-    final Simulation? springBack = position.physics.createBallisticSimulation(
-      position.copyWith(pixels: pixels),
-      velocity,
-    );
+    final double currentPixels = position.pixels;
+    final Simulation? springBack;
+    // Physics may cast the metrics to a ScrollPosition, so they get the
+    // position itself. correctPixels tells no listener of the detour.
+    position.correctPixels(pixels);
+    try {
+      springBack =
+          position.physics.createBallisticSimulation(position, velocity);
+    } finally {
+      position.correctPixels(currentPixels);
+    }
     if (springBack == null) return false;
-    // An overshoot starts early, while the list is still fast.
-    for (int i = 1; i <= 60; i++) {
-      if (springBack.x(i / 60) > position.minScrollExtent) return true;
+    // An overshoot starts early, while the list is still fast, but can be
+    // shorter than a 60 Hz frame and still show on a faster screen.
+    for (int i = 1; i <= 240; i++) {
+      if (springBack.x(i / 240) > position.minScrollExtent) return true;
     }
     return false;
   }

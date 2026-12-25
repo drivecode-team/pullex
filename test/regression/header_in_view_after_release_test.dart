@@ -66,6 +66,22 @@ class _SwingingPhysics extends BouncingScrollPhysics {
       const SpringDescription(mass: 0.5, stiffness: 100, damping: 6);
 }
 
+// Bouncing physics that need the ScrollPosition itself, as an app's own may.
+class _PositionPhysics extends BouncingScrollPhysics {
+  const _PositionPhysics({super.parent});
+
+  @override
+  _PositionPhysics applyTo(ScrollPhysics? ancestor) =>
+      _PositionPhysics(parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) =>
+      super.createBallisticSimulation(position as ScrollPosition, velocity);
+}
+
 // A pull in moves of 10 pixels, one per frame, until the list is [distance]
 // past its edge, then [movesBack] moves back and a [rest] before the finger
 // lifts.
@@ -188,12 +204,12 @@ class _Case {
     this.header = const BaseHeader(),
     this.extent = 60,
     this.pull = _Pull.still,
+    this.physics = const _RubberBandPhysics(),
     this.frame = kFrame,
     this.axis = Axis.vertical,
     this.reverse = false,
     this.textDirection = TextDirection.ltr,
-  })  : physics = const _RubberBandPhysics(),
-        platforms = bothPlatforms;
+  }) : platforms = bothPlatforms;
 
   // With the physics the platform gives every list.
   const _Case.platformPhysics(
@@ -240,6 +256,15 @@ final List<_Case> _inViewCases = <_Case>[
       frame: const Duration(milliseconds: 33), pull: _Pull.still.to(95)),
   _Case('50 ms frames',
       frame: const Duration(milliseconds: 50), pull: _Pull.still.to(115)),
+  // The list would pass the edge for a single frame, between two frames of a
+  // 60 Hz screen.
+  _Case('120 Hz frames',
+      header: const BaseHeader(height: 51),
+      extent: 51,
+      frame: const Duration(microseconds: 8333),
+      pull: _Pull.still.to(90)),
+  const _Case('physics that need the ScrollPosition',
+      physics: _PositionPhysics(), pull: _Pull.rolledBack),
   const _Case('a reversed list', reverse: true),
   const _Case('a horizontal list', axis: Axis.horizontal),
   const _Case('a horizontal list, right to left',
