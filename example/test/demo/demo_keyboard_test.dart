@@ -178,6 +178,114 @@ void main() {
     });
   }
 
+  group('a quick click, which the web engine sends without a pointer event,',
+      () {
+    testWidgets('leaves no outline on a new page', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpDemo(tester, '/base-header?dir=ltr', size: wideWindow);
+      final before = await _capture(tester);
+
+      await _quickClick(tester, find.text('Left to right'));
+
+      expect(hasFocus(tester, find.text('Left to right')), isTrue);
+      expect(
+        _edgeContrast(tester, before, await _capture(tester)),
+        lessThan(2),
+      );
+      semantics.dispose();
+    });
+
+    for (final (target, label) in const [
+      ('the focused control', 'Left to right'),
+      ('another control', '100%'),
+    ]) {
+      testWidgets('on $target takes the outline away', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await pumpDemo(
+          tester,
+          '/base-header?dir=ltr&textScale=1',
+          size: wideWindow,
+        );
+        final before = await _capture(tester);
+        await tabUntil(
+          tester,
+          () => hasFocus(tester, find.text('Left to right')),
+        );
+        await settle(tester);
+        expect(
+          _edgeContrast(tester, before, await _capture(tester)),
+          greaterThanOrEqualTo(3),
+        );
+
+        await _quickClick(tester, find.text(label));
+
+        expect(hasFocus(tester, find.text(label)), isTrue);
+        expect(
+          _edgeContrast(tester, before, await _capture(tester)),
+          lessThan(2),
+        );
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('is followed by an outline only for keys that use the focus', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpDemo(tester, '/base-header?dir=ltr', size: wideWindow);
+      final before = await _capture(tester);
+      await _quickClick(tester, find.text('Left to right'));
+
+      Future<double> contrastAfter(List<LogicalKeyboardKey> keys) async {
+        for (final key in keys) {
+          await tester.sendKeyDownEvent(key);
+        }
+        for (final key in keys.reversed) {
+          await tester.sendKeyUpEvent(key);
+        }
+        await settle(tester);
+        return _edgeContrast(tester, before, await _capture(tester));
+      }
+
+      for (final keys in const [
+        [LogicalKeyboardKey.shiftLeft],
+        [LogicalKeyboardKey.metaLeft],
+        [LogicalKeyboardKey.metaLeft, LogicalKeyboardKey.keyC],
+        [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.keyC],
+        [LogicalKeyboardKey.altLeft, LogicalKeyboardKey.arrowLeft],
+        [LogicalKeyboardKey.keyA],
+      ]) {
+        expect(await contrastAfter(keys), lessThan(2), reason: '$keys');
+      }
+      expect(
+        await contrastAfter(
+          const [LogicalKeyboardKey.shiftLeft, LogicalKeyboardKey.tab],
+        ),
+        greaterThanOrEqualTo(3),
+      );
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('keyboard focus is outlined again after Escape closes the sheet',
+      (tester) async {
+    await pumpDemo(tester, '/base-header');
+    final before = await _capture(tester);
+    await tabUntil(tester, () => hasFocus(tester, iconOf('Controls')));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(option('theme=dark'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+
+    expect(hasFocus(tester, iconOf('Controls')), isTrue);
+    expect(
+      _edgeContrast(tester, before, await _capture(tester)),
+      greaterThanOrEqualTo(3),
+    );
+  });
+
   testWidgets('keys scroll the list from an option inside it', (tester) async {
     await pumpDemo(tester, '/stretch-header', size: wideWindow);
     await tabUntil(tester, () => hasFocus(tester, find.text('none')));
@@ -214,6 +322,23 @@ void main() {
           _contrast(before.colorAt(point), after.colorAt(point)), lessThan(2));
     }
   });
+}
+
+/// Clicks as Chrome does with semantics on: the web engine holds back a press
+/// that is shorter than 200 ms and sends these two actions instead.
+Future<void> _quickClick(WidgetTester tester, Finder finder) async {
+  final node = tester.getSemantics(finder);
+  for (final type in const [SemanticsAction.focus, SemanticsAction.tap]) {
+    tester.platformDispatcher.onSemanticsActionEvent!(
+      SemanticsActionEvent(
+        type: type,
+        viewId: tester.view.viewId,
+        nodeId: node.id,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await settle(tester);
 }
 
 /// Moves the focus through [count] controls and expects each of them to change

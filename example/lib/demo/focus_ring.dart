@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,7 +7,8 @@ import 'package:flutter/services.dart';
 ///
 /// The theme can only tint most focused controls, and a tint is hard to see.
 /// The outline has two colors with a strong contrast between them, so it shows
-/// on any background. It goes away once the user turns to the mouse or touch.
+/// on any background. It appears once the user presses a key that moves or uses
+/// the focus, and goes away with the next click or tap.
 class FocusRing extends StatefulWidget {
   /// Creates a focus ring for the controls in [child].
   const FocusRing({super.key, required this.child});
@@ -18,12 +21,33 @@ class FocusRing extends StatefulWidget {
 }
 
 class _FocusRingState extends State<FocusRing> {
-  bool _isPointerInUse = false;
+  static final Set<LogicalKeyboardKey> _focusKeys = {
+    LogicalKeyboardKey.tab,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.escape,
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  };
+
+  final PlatformDispatcher _dispatcher =
+      WidgetsBinding.instance.platformDispatcher;
+
+  // The handler of the binding, which still has to get every action. The
+  // binding has a listener for this only in Flutter versions after 3.27.
+  SemanticsActionEventCallback? _performSemanticsAction;
+
+  bool _isKeyboardInUse = false;
   _Outline? _outline;
 
   @override
   void initState() {
     super.initState();
+    _performSemanticsAction = _dispatcher.onSemanticsActionEvent;
+    _dispatcher.onSemanticsActionEvent = _handleSemanticsAction;
     HardwareKeyboard.instance.addHandler(_handleKey);
     WidgetsBinding.instance.addPostFrameCallback(_followFocus);
   }
@@ -31,16 +55,17 @@ class _FocusRingState extends State<FocusRing> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleKey);
+    _dispatcher.onSemanticsActionEvent = _performSemanticsAction;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final outline = _isPointerInUse ? null : _outline;
+    final outline = _isKeyboardInUse ? _outline : null;
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _setPointerInUse(true),
+      onPointerDown: (_) => _setKeyboardInUse(false),
       child: CustomPaint(
         foregroundPainter: outline == null
             ? null
@@ -55,20 +80,38 @@ class _FocusRingState extends State<FocusRing> {
   }
 
   bool _handleKey(KeyEvent event) {
-    _setPointerInUse(false);
+    final keyboard = HardwareKeyboard.instance;
+    final isShortcut = keyboard.isControlPressed ||
+        keyboard.isMetaPressed ||
+        keyboard.isAltPressed;
+    if (event is! KeyUpEvent &&
+        !isShortcut &&
+        _focusKeys.contains(event.logicalKey)) {
+      _setKeyboardInUse(true);
+    }
     return false;
   }
 
-  void _setPointerInUse(bool isPointerInUse) {
-    if (isPointerInUse == _isPointerInUse) return;
-    setState(() => _isPointerInUse = isPointerInUse);
+  // The web engine holds back a press on a control. If it turns out to be a
+  // quick click, the app gets these actions instead and no pointer event.
+  void _handleSemanticsAction(SemanticsActionEvent event) {
+    if (event.type == SemanticsAction.focus ||
+        event.type == SemanticsAction.tap) {
+      _setKeyboardInUse(false);
+    }
+    _performSemanticsAction?.call(event);
+  }
+
+  void _setKeyboardInUse(bool isKeyboardInUse) {
+    if (isKeyboardInUse == _isKeyboardInUse) return;
+    setState(() => _isKeyboardInUse = isKeyboardInUse);
   }
 
   // Scrolling and transitions move a control without any notification, so its
   // place is checked after every frame. This does not ask for new frames.
   void _followFocus(Duration _) {
     if (!mounted) return;
-    final outline = _isPointerInUse ? null : _findOutline();
+    final outline = _isKeyboardInUse ? _findOutline() : null;
     if (outline != _outline) setState(() => _outline = outline);
     WidgetsBinding.instance.addPostFrameCallback(_followFocus);
   }
