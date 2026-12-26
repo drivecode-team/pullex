@@ -395,7 +395,7 @@ void main() {
   });
 
   group('on iOS', () {
-    // Offsets of a 80 px pull at 60 Hz, recorded with 1.1.6. The spring of
+    // Offsets of an 80 px pull at 60 Hz, recorded with 1.1.6. The spring of
     // Flutter's bouncing physics differs between versions.
     const Map<String, List<double>> recordings = <String, List<double>>{
       'Flutter 3.27 and 3.47': <double>[
