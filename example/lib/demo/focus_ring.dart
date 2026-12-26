@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -42,6 +43,7 @@ class _FocusRingState extends State<FocusRing> {
 
   bool _isKeyboardInUse = false;
   _Outline? _outline;
+  FocusNode? _outlinedNode;
 
   @override
   void initState() {
@@ -95,11 +97,20 @@ class _FocusRingState extends State<FocusRing> {
   // The web engine holds back a press on a control. If it turns out to be a
   // quick click, the app gets these actions instead and no pointer event.
   void _handleSemanticsAction(SemanticsActionEvent event) {
-    if (event.type == SemanticsAction.focus ||
-        event.type == SemanticsAction.tap) {
-      _setKeyboardInUse(false);
-    }
     _performSemanticsAction?.call(event);
+    if (event.type == SemanticsAction.tap) {
+      _setKeyboardInUse(false);
+    } else if (event.type == SemanticsAction.focus) {
+      // The focus manager moves the focus in a microtask, too.
+      scheduleMicrotask(_handleFocusAction);
+    }
+  }
+
+  // The browser also gives the focus back to the same control when the user
+  // returns from another window. That is not a click.
+  void _handleFocusAction() {
+    if (!mounted || FocusManager.instance.primaryFocus == _outlinedNode) return;
+    _setKeyboardInUse(false);
   }
 
   void _setKeyboardInUse(bool isKeyboardInUse) {
@@ -112,6 +123,7 @@ class _FocusRingState extends State<FocusRing> {
   void _followFocus(Duration _) {
     if (!mounted) return;
     final outline = _isKeyboardInUse ? _findOutline() : null;
+    if (outline != null) _outlinedNode = FocusManager.instance.primaryFocus;
     if (outline != _outline) setState(() => _outline = outline);
     WidgetsBinding.instance.addPostFrameCallback(_followFocus);
   }

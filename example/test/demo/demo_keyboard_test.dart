@@ -268,6 +268,51 @@ void main() {
     });
   });
 
+  testWidgets('a quick click after a key does not flash the outline', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDemo(tester, '/base-header?dir=ltr', size: wideWindow);
+    final before = await _capture(tester);
+    await tabUntil(tester, () => hasFocus(tester, iconOf('Refresh')));
+
+    // The press moves the focus, and the tap follows with the release.
+    _sendAction(tester, SemanticsAction.focus, find.text('Left to right'));
+    for (var frame = 0; frame < 5; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(hasFocus(tester, find.text('Left to right')), isTrue);
+      expect(
+        _edgeContrast(tester, before, await _capture(tester)),
+        lessThan(2),
+      );
+    }
+    await settle(tester);
+    semantics.dispose();
+  });
+
+  testWidgets(
+      'keyboard focus is still outlined after a visit to another window',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDemo(tester, '/base-header?dir=ltr', size: wideWindow);
+    final before = await _capture(tester);
+    await tabUntil(tester, () => hasFocus(tester, find.text('Left to right')));
+    await settle(tester);
+
+    // What the web engine sends when the window loses and gets the focus.
+    FocusManager.instance.rootScope.requestScopeFocus();
+    await settle(tester);
+    _sendAction(tester, SemanticsAction.focus, find.text('Left to right'));
+    await settle(tester);
+
+    expect(hasFocus(tester, find.text('Left to right')), isTrue);
+    expect(
+      _edgeContrast(tester, before, await _capture(tester)),
+      greaterThanOrEqualTo(3),
+    );
+    semantics.dispose();
+  });
+
   group('a focused control that is scrolled far away', () {
     testWidgets('has no outline and causes no frames', (tester) async {
       final controller = ScrollController();
