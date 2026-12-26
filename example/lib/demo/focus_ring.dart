@@ -126,11 +126,16 @@ class _FocusRingState extends State<FocusRing> {
     if (inkWell == null || box is! RenderBox || !box.hasSize) return null;
 
     final app = context.findRenderObject()! as RenderBox;
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(app),
+      Offset.zero & box.size,
+    );
+    // A list keeps a focused row alive after it has scrolled far away, but the
+    // row then has no place on the screen, and its coordinates are not numbers.
+    if (!rect.isFinite) return null;
+
     return (
-      rect: MatrixUtils.transformRect(
-        box.getTransformTo(app),
-        Offset.zero & box.size,
-      ),
+      rect: rect,
       clip: _findClip(box, app),
       shape: inkWell.customBorder ?? const RoundedRectangleBorder(),
     );

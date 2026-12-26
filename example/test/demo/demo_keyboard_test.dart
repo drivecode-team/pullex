@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pullex/pullex.dart';
+import 'package:pullex_example/demo/focus_ring.dart';
 
 import 'helpers.dart';
 
@@ -267,6 +268,55 @@ void main() {
     });
   });
 
+  group('a focused control that is scrolled far away', () {
+    testWidgets('has no outline and causes no frames', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => FocusRing(child: child!),
+          home: Scaffold(
+            body: ListView.builder(
+              controller: controller,
+              itemExtent: 56,
+              itemCount: 100,
+              itemBuilder: (context, index) => index == 0
+                  ? TextButton(onPressed: () {}, child: const Text('Button'))
+                  : Text('Item $index'),
+            ),
+          ),
+        ),
+      );
+      final button = find.text('Button', skipOffstage: false);
+      await tabUntil(tester, () => hasFocus(tester, button));
+      await tester.pumpAndSettle();
+
+      controller.jumpTo(3000);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(hasFocus(tester, button), isTrue);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('does not break the Stretch demo', (tester) async {
+      await pumpDemo(tester, '/stretch-header', size: wideWindow);
+      final before = await _capture(tester);
+      await tabUntil(tester, () => hasFocus(tester, find.text('none')));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+
+      controllerOf(tester).position!.jumpTo(0);
+      await settle(tester);
+      expect(
+        _edgeContrast(tester, before, await _capture(tester)),
+        greaterThanOrEqualTo(3),
+      );
+    });
+  });
+
   testWidgets('keyboard focus is outlined again after Escape closes the sheet',
       (tester) async {
     await pumpDemo(tester, '/base-header');
@@ -327,19 +377,22 @@ void main() {
 /// Clicks as Chrome does with semantics on: the web engine holds back a press
 /// that is shorter than 200 ms and sends these two actions instead.
 Future<void> _quickClick(WidgetTester tester, Finder finder) async {
-  final node = tester.getSemantics(finder);
   for (final type in const [SemanticsAction.focus, SemanticsAction.tap]) {
-    tester.platformDispatcher.onSemanticsActionEvent!(
-      SemanticsActionEvent(
-        type: type,
-        viewId: tester.view.viewId,
-        nodeId: node.id,
-      ),
-    );
+    _sendAction(tester, type, finder);
     await tester.pump(const Duration(milliseconds: 100));
   }
   await settle(tester);
 }
+
+/// Sends an action from the platform, as the web engine does.
+void _sendAction(WidgetTester tester, SemanticsAction type, Finder finder) =>
+    tester.platformDispatcher.onSemanticsActionEvent!(
+      SemanticsActionEvent(
+        type: type,
+        viewId: tester.view.viewId,
+        nodeId: tester.getSemantics(finder).id,
+      ),
+    );
 
 /// Moves the focus through [count] controls and expects each of them to change
 /// clearly at its edge.
