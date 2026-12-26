@@ -181,9 +181,12 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   @override
   void performLayout() {
     if (_updateFlag) {
-      // ScrollPosition exposes the running activity only to its subclasses.
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      Scrollable.of(context).position.activity!.applyNewDimensions();
+      final ScrollPosition position = Scrollable.of(context).position;
+      if (!_restartStallsSpringBack(position)) {
+        // ScrollPosition exposes the running activity only to its subclasses.
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        position.activity!.applyNewDimensions();
+      }
       _updateFlag = false;
     }
     final double layoutExtent =
@@ -287,6 +290,23 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     } else {
       geometry = SliverGeometry.zero;
     }
+  }
+
+  // Whether restarting the running spring-back would throw its velocity away,
+  // as ClampingScrollPhysics does. A header that rebuilds on every frame would
+  // then start from rest each time and crawl back. Only the physics can tell.
+  static bool _restartStallsSpringBack(ScrollPosition position) {
+    // ScrollPosition exposes the running activity only to its subclasses.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    final ScrollActivity? activity = position.activity;
+    if (activity is! BallisticScrollActivity ||
+        activity.velocity <= 0.0 ||
+        position.pixels >= position.minScrollExtent) {
+      return false;
+    }
+    final Simulation? restarted =
+        position.physics.createBallisticSimulation(position, activity.velocity);
+    return restarted != null && restarted.dx(0.0) < activity.velocity / 2;
   }
 
   // Like a pinned header, the header is not one of the items of the scroll
