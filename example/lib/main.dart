@@ -60,28 +60,32 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final deviceBrightness = MediaQuery.platformBrightnessOf(context);
     return ListenableBuilder(
       listenable: Listenable.merge([
         _routerDelegate,
         _routeInformationProvider.address,
       ]),
-      builder: (context, _) => MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        title: _title,
-        theme: _buildTheme(Brightness.light),
-        darkTheme: _buildTheme(Brightness.dark),
-        themeMode: switch (_routerDelegate.currentConfiguration.theme) {
-          Brightness.light => ThemeMode.light,
-          Brightness.dark => ThemeMode.dark,
-          null => ThemeMode.system,
-        },
-        scrollBehavior: const DemoScrollBehavior(),
-        localizationsDelegates: [IndicatorLocalizationsDelegate(deviceLocale)],
-        builder: (context, child) => FocusRing(child: child!),
-        routerDelegate: _routerDelegate,
-        routeInformationParser: const DemoRouteParser(),
-        routeInformationProvider: _routeInformationProvider,
-      ),
+      builder: (context, _) {
+        final theme = _buildTheme(
+          _routerDelegate.currentConfiguration.theme ?? deviceBrightness,
+        );
+        return MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          title: _title,
+          // Phone browsers paint their toolbar in this color.
+          color: theme.colorScheme.surfaceContainerLow,
+          theme: theme,
+          scrollBehavior: const DemoScrollBehavior(),
+          localizationsDelegates: [
+            IndicatorLocalizationsDelegate(deviceLocale),
+          ],
+          builder: (context, child) => FocusRing(child: child!),
+          routerDelegate: _routerDelegate,
+          routeInformationParser: const DemoRouteParser(),
+          routeInformationProvider: _routeInformationProvider,
+        );
+      },
     );
   }
 

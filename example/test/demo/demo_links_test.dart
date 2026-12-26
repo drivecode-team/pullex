@@ -326,6 +326,40 @@ void main() {
       expect(events.last, 'pullex demo');
     });
 
+    for (final (query, device) in const [
+      ('', Brightness.light),
+      ('', Brightness.dark),
+      ('?theme=dark', Brightness.light),
+      ('?theme=light', Brightness.dark),
+    ]) {
+      testWidgets(
+          'leaves the browser bar in the color of the page at "/$query" on a '
+          '${device.name} device', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = device;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final colors = <Color>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'SystemChrome.setApplicationSwitcherDescription') {
+            final arguments = call.arguments as Map<Object?, Object?>;
+            colors.add(Color(arguments['primaryColor']! as int));
+          }
+          return null;
+        });
+        addTearDown(() =>
+            messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+        await pumpDemo(tester, '/water-drop$query');
+        colors.clear();
+        await browseTo(tester, '/$query');
+
+        final page = Theme.of(tester.element(demoRow('Water Drop')));
+        expect(colors.toSet(), {page.colorScheme.surfaceContainerLow});
+      });
+    }
+
     testWidgets('keeps the demo tapped while Back is still moving',
         (tester) async {
       await pumpDemo(tester, '/water-drop');
