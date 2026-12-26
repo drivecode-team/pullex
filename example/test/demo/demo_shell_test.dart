@@ -408,6 +408,20 @@ void main() {
   });
 
   group('haptics', () {
+    testWidgets('labels are clear of the outline of the focus', (tester) async {
+      await pumpDemo(tester, '/load-more');
+      await openControls(tester);
+
+      for (final title in const ['Refresh haptics', 'Load-more haptics']) {
+        final row = find.widgetWithText(SwitchListTile, title);
+        // The outline takes the first 4 pixels.
+        expect(
+          tester.getRect(find.text(title)).left - tester.getRect(row).left,
+          greaterThanOrEqualTo(8),
+        );
+      }
+    });
+
     (bool?, bool?) hapticsOf(WidgetTester tester) {
       final configuration =
           RefreshConfiguration.of(tester.element(find.byType(PullexRefresh)));

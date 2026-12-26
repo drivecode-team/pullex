@@ -237,6 +237,9 @@ class _HapticsSwitches extends StatelessWidget {
 
   final ValueNotifier<HapticsSettings> haptics;
 
+  // Leaves room for the outline of the keyboard focus.
+  static const EdgeInsets _rowPadding = EdgeInsets.symmetric(horizontal: 8);
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
         valueListenable: haptics,
@@ -245,14 +248,14 @@ class _HapticsSwitches extends StatelessWidget {
           child: Column(
             children: [
               SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: _rowPadding,
                 title: const Text('Refresh haptics'),
                 value: settings.refresh,
                 onChanged: (value) => haptics.value =
                     (refresh: value, loadMore: settings.loadMore),
               ),
               SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: _rowPadding,
                 title: const Text('Load-more haptics'),
                 value: settings.loadMore,
                 onChanged: (value) => haptics.value =
