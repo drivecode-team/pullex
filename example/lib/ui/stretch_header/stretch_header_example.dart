@@ -117,6 +117,7 @@ class _OptionChips<T extends Enum> extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Wrap(
         spacing: 8,
+        runSpacing: 4,
         children: [
           for (final option in options)
             // Screen readers then present the chips as a choice of one.

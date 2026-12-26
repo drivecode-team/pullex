@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -189,6 +190,23 @@ void main() {
         }
       });
     }
+
+    testWidgets('keeps a gap between the lines of options at 200% text', (
+      tester,
+    ) async {
+      await pumpDemo(
+        tester,
+        '/stretch-header?textScale=2',
+        size: const Size(320, 844),
+      );
+
+      Rect chip(String name) =>
+          tester.getRect(find.widgetWithText(ChoiceChip, name));
+      expect(
+        chip('scaleToCenter').top - chip('rectSpread').bottom,
+        greaterThanOrEqualTo(4),
+      );
+    });
   });
 
   testWidgets('leaving a demo during a refresh is safe', (tester) async {
