@@ -2,11 +2,16 @@
 
 ## 1.1.7 – 2026-12-27
 
-No code changes are needed to upgrade from 1.1.6.
+Most apps need no code changes to upgrade from 1.1.6. The exceptions are under "Changed".
 
 ### Fixed
-- **Slow header after a short pull on Android.** When the user lets go of a pull that is too short to refresh, the header now springs back in about half a second. Before, it took about 3 seconds, and more than 5 on a 120 Hz screen. This affected `MaterialHeader`, `WaterDropMaterialHeader`, a `CustomHeader` that calls `setState` in `onOffsetChange`, and any header rebuilt on every frame. If your app has golden tests taken while the header springs back, update them.
+- **Slow header after a short pull on Android, Windows and Linux.** When the user lets go of a pull that is too short to refresh, the header now springs back in about half a second. Before, it took about 3 seconds, and more than 5 on a 120 Hz screen. This affected `MaterialHeader` (the default header on these platforms), `WaterDropMaterialHeader`, a `CustomHeader` that calls `setState` in `onOffsetChange`, and any header that the app rebuilds on every frame.
 - **Scrolling to the top with a screen reader.** A TalkBack or VoiceOver scroll action that reaches the top of the list no longer starts a refresh or opens the second floor of a `TwoLevelHeader`. Pulls with a finger work as before.
+
+### Changed
+- **Drags made by your code.** A drag that your app starts with `ScrollPosition.drag()` no longer starts a refresh if the list moves only in the same synchronous call. To refresh from code, call `requestRefresh()` on the controller.
+- **Golden tests.** Images taken while one of the headers above springs back can change. Check and update them.
+- **Your own springy `ClampingScrollPhysics`.** With the headers above, the list can now swing past the edge before it settles, as it already does with `BaseHeader`.
 
 ### Documentation
 - Known Issues in the README no longer lists the screen reader bug. It lists one case that is still open, with a workaround: a listener in `PullexRefresh.builder` that stops scroll notifications.

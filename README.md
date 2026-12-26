@@ -9,8 +9,8 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 **1.1.7**
 
-- On Android, `MaterialHeader` now hides quickly after a pull that was too short to refresh. Before, it took 2 seconds or more.
-- Scrolling back to the top with TalkBack or VoiceOver no longer starts a refresh.
+- On Android, Windows and Linux, `MaterialHeader` now springs back in about half a second after a pull that was too short to refresh. Before, it took about 3 seconds, and longer on 120 Hz screens.
+- Scrolling to the top with TalkBack or VoiceOver no longer starts a refresh or opens the second floor of a `TwoLevelHeader`. One case is still open, see [Known Issues](#-known-issues).
 
 **1.1.6**
 
@@ -680,8 +680,8 @@ flutter run
 **A footer without `onClick` does not load when screen reader focus reaches it.** Users hear "Pull up to load more", but nothing loads. Affects VoiceOver on iOS and TalkBack on Android. A fix is planned for a later release.
 - **Workaround:** give the footer an `onClick`, as in "Let users tap to load more" under [Tips](#tips).
 
-**A listener that stops scroll notifications brings back refreshes by a screen reader scroll.** With `PullexRefresh.builder`, if your `NotificationListener<ScrollNotification>` around the scroll view returns `true`, a TalkBack or VoiceOver scroll to the top can still start a refresh.
-- **Workaround:** return `false` from the listener, or place it above `PullexRefresh`.
+**A screen reader scroll can still start a refresh if a listener stops scroll notifications.** This happens when your `PullexRefresh.builder` wraps the scroll view in a `NotificationListener<ScrollNotification>` that returns `true`. A TalkBack or VoiceOver scroll to the top can then start a refresh, or open the second floor (`twoLevelWidget`) of a `TwoLevelHeader`.
+- **Workaround:** return `false` from the listener. If it has to return `true`, move it above `PullexRefresh`.
 
 **TalkBack may read English texts with another language's voice.** This happens in languages without a built-in translation, in apps built with Flutter 3.38 or later. It comes from the Flutter engine.
 - **Workaround:** write the texts as in [Your own texts](#your-own-texts) and load them from a delegate for your language, as in [Languages without a translation](#languages-without-a-translation).
