@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.6 – 2026-12-27
+## 1.1.6 – 2026-12-26
 
 No code changes are needed to upgrade from 1.1.5.
 
