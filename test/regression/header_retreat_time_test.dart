@@ -175,6 +175,20 @@ class _AnimatedParentHeaderState extends State<_AnimatedParentHeader>
   }
 }
 
+// Clamping physics whose spring swings past the edge before it settles.
+class _SpringyClampingPhysics extends ClampingScrollPhysics {
+  const _SpringyClampingPhysics(this._spring, {super.parent});
+
+  final SpringDescription _spring;
+
+  @override
+  SpringDescription get spring => _spring;
+
+  @override
+  _SpringyClampingPhysics applyTo(ScrollPhysics? ancestor) =>
+      _SpringyClampingPhysics(_spring, parent: buildParent(ancestor));
+}
+
 void main() {
   group('a pull short of the trigger distance', () {
     _headers.forEach((String name, Widget? header) {
@@ -283,6 +297,56 @@ void main() {
       },
       variant: bothPlatforms,
     );
+  });
+
+  group('with clamping physics whose spring swings past the edge', () {
+    final Map<String, SpringDescription> springs = <String, SpringDescription>{
+      'damping 5':
+          const SpringDescription(mass: 0.5, stiffness: 100, damping: 5),
+      'damping ratio 0.7': SpringDescription.withDampingRatio(
+        mass: 0.5,
+        stiffness: 100,
+        ratio: 0.7,
+      ),
+    };
+    const Map<String, Widget> headers = <String, Widget>{
+      'a CustomHeader that calls setState from onOffsetChange':
+          _PullDistanceHeader(),
+      'a header under a parent that rebuilds on every frame':
+          _AnimatedParentHeader(),
+    };
+
+    springs.forEach((String springName, SpringDescription spring) {
+      headers.forEach((String headerName, Widget header) {
+        for (final Duration frame in <Duration>[
+          _frame120Hz,
+          kFrame,
+          _frame30Hz,
+        ]) {
+          testWidgets(
+            '$headerName comes to rest at the edge '
+            '($springName, ${frame.inMilliseconds} ms frames)',
+            (WidgetTester tester) async {
+              final RefreshHarness harness = await pumpRefresher(
+                tester,
+                header: header,
+                physics: _SpringyClampingPhysics(spring),
+              );
+
+              final _Retreat retreat =
+                  await _pullAndRelease(harness, 95, frame: frame);
+
+              expect(retreat.offsets.last, 0,
+                  reason: 'The spring-back turned into a fling into the '
+                      'content.');
+              expect(harness.refreshCalls, 0, reason: harness.describe());
+              expect(harness.headerStatus, RefreshStatus.idle);
+            },
+            variant: bothPlatforms,
+          );
+        }
+      });
+    });
   });
 
   group('after a finished refresh', () {
