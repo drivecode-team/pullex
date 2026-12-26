@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.7 – 2026-12-27
+
+No code changes are needed to upgrade from 1.1.6.
+
+### Fixed
+- **Slow header after a short pull on Android.** When the user lets go of a pull that is too short to refresh, the header now springs back in about half a second. Before, it took about 3 seconds, and more than 5 on a 120 Hz screen. This affected `MaterialHeader`, `WaterDropMaterialHeader`, a `CustomHeader` that calls `setState` in `onOffsetChange`, and any header rebuilt on every frame. If your app has golden tests taken while the header springs back, update them.
+- **Scrolling to the top with a screen reader.** A TalkBack or VoiceOver scroll action that reaches the top of the list no longer starts a refresh or opens the second floor of a `TwoLevelHeader`. Pulls with a finger work as before.
+
+### Documentation
+- Known Issues in the README no longer lists the screen reader bug. It lists one case that is still open, with a workaround: a listener in `PullexRefresh.builder` that stops scroll notifications.
+
 ## 1.1.6 – 2026-12-26
 
 No code changes are needed to upgrade from 1.1.5.
