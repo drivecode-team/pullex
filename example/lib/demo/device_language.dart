@@ -39,9 +39,13 @@ TextDirection get deviceTextDirection =>
 /// Loads the texts of the indicators in one language, whatever the language of
 /// the app is.
 ///
-/// The app is in English, and so is the page for the browser. A second
-/// [Localizations] around the demo screen would change the language of the
-/// whole page, because Flutter reports each of them to the browser.
+/// Your app does not need this. Add [PullexLocalizations.delegate] to its
+/// `localizationsDelegates`, and the indicators follow the language of the app.
+///
+/// This demo is different: the app is in English, but the indicators show the
+/// language of the device. A second [Localizations] around the demo screen
+/// would change the language of the whole web page, because Flutter reports
+/// each of them to the browser.
 class IndicatorLocalizationsDelegate
     extends LocalizationsDelegate<PullexLocalizations> {
   /// Creates a delegate that loads the texts in the language of [locale].

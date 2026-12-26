@@ -30,6 +30,8 @@ Pull a list down with a finger or the mouse, or press the Refresh button in the 
 
 `lib/demo/` holds the list of examples, the controls and the addresses. The screens don't depend on it, so you don't need it in your project.
 
+To translate the headers and footers in your app, add `PullexLocalizations.delegate` to `localizationsDelegates`. The demo has its own delegate instead, in `lib/demo/device_language.dart`, because its pages are in English while the headers and footers show the language of your device.
+
 In a browser, the address holds the example and its settings, so a link opens the same example with the same settings. For example, `/#/two-level?theme=dark&platform=android` opens the Two Level example in the dark theme with Android scrolling:
 
 | Setting | Values |

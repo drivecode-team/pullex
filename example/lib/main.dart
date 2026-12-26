@@ -16,7 +16,11 @@ void main() {
   runApp(const MyApp());
 }
 
+/// The app around the examples: their list, settings and addresses.
+///
+/// To see how to use pullex, start with the screens in `lib/ui/`.
 class MyApp extends StatefulWidget {
+  /// Creates the app.
   const MyApp({super.key});
 
   @override
