@@ -9,6 +9,7 @@ No code changes are needed to upgrade from 1.1.5.
 
 ### Documentation
 - Known Issues in the README no longer lists this bug. It lists a similar one that is still open, with a workaround: with `LoadStyle.showWhenLoading`, part or all of the footer can be out of view while a load runs. pullex 1.1.5 has it too.
+- Known Issues also lists a newly found bug, with no workaround yet: scrolling back to the top with a screen reader can start a refresh, or open the second floor of a `TwoLevelHeader`. pullex 1.1.5 has it too.
 
 ## 1.1.5 – 2026-12-25
 

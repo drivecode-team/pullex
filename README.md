@@ -675,6 +675,8 @@ flutter run
 **A footer without `onClick` does not load when screen reader focus reaches it.** Users hear "Pull up to load more", but nothing loads. Affects VoiceOver on iOS and TalkBack on Android. A fix is planned for a later release.
 - **Workaround:** give the footer an `onClick`, as in "Let users tap to load more" under [Tips](#tips).
 
+**Scrolling back to the top with a screen reader can start a refresh.** A TalkBack or VoiceOver scroll action moves the list by most of its height. If the top is closer than that, the rest of the movement counts as a pull and can start a refresh. With `TwoLevelHeader`, it can open the second floor (`twoLevelWidget`) instead. A fix is planned for a later release.
+
 **TalkBack may read English texts with another language's voice.** This happens in languages without a built-in translation, in apps built with Flutter 3.38 or later. It comes from the Flutter engine.
 - **Workaround:** write the texts as in [Your own texts](#your-own-texts) and load them from a delegate for your language, as in [Languages without a translation](#languages-without-a-translation).
 
