@@ -7,6 +7,11 @@ A maintained fork of [flutter_pulltorefresh](https://github.com/peng8350/flutter
 
 ## ✨ What's New
 
+**1.1.7**
+
+- On Android, Windows and Linux, `MaterialHeader` now springs back in about half a second after a pull that was too short to refresh. Before, it took about 3 seconds, and longer on 120 Hz screens.
+- Scrolling to the top with TalkBack or VoiceOver no longer starts a refresh or opens the second floor of a `TwoLevelHeader`. One case is still open, see [Known Issues](#-known-issues).
+
 **1.1.6**
 
 - The header now stays fully in view when a pull starts a refresh. On iOS, mostly with Flutter 3.50 or later, part of it could slide out of view for a moment, and a Material 3 `AppBar` above the list could flash.
@@ -101,7 +106,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pullex: ^1.1.6
+  pullex: ^1.1.7
 ```
 
 ## 🧩 Basic Usage
@@ -675,7 +680,8 @@ flutter run
 **A footer without `onClick` does not load when screen reader focus reaches it.** Users hear "Pull up to load more", but nothing loads. Affects VoiceOver on iOS and TalkBack on Android. A fix is planned for a later release.
 - **Workaround:** give the footer an `onClick`, as in "Let users tap to load more" under [Tips](#tips).
 
-**Scrolling back to the top with a screen reader can start a refresh.** A TalkBack or VoiceOver scroll action moves the list by most of its height. If the top is closer than that, the rest of the movement counts as a pull and can start a refresh. With `TwoLevelHeader`, it can open the second floor (`twoLevelWidget`) instead. A fix is planned for a later release.
+**A screen reader scroll can still start a refresh if a listener stops scroll notifications.** This happens when your `PullexRefresh.builder` wraps the scroll view in a `NotificationListener<ScrollNotification>` that returns `true`. A TalkBack or VoiceOver scroll to the top can then start a refresh, or open the second floor (`twoLevelWidget`) of a `TwoLevelHeader`.
+- **Workaround:** return `false` from the listener. If it has to return `true`, move it above `PullexRefresh`.
 
 **TalkBack may read English texts with another language's voice.** This happens in languages without a built-in translation, in apps built with Flutter 3.38 or later. It comes from the Flutter engine.
 - **Workaround:** write the texts as in [Your own texts](#your-own-texts) and load them from a delegate for your language, as in [Languages without a translation](#languages-without-a-translation).

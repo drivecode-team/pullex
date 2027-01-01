@@ -16,6 +16,7 @@ import 'package:pullex/src/internal/owned_delays.dart';
 import 'package:pullex/src/internal/refresh_physics.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
 import 'package:pullex/src/internal/refresh_semantics.dart';
+import 'package:pullex/src/internal/semantics_scroll.dart';
 import 'package:pullex/src/internal/slivers.dart';
 
 /// Callback, fired when two-level refresh is opened or closed.
@@ -680,11 +681,17 @@ class PullexRefreshState extends State<PullexRefresh> {
               (widget.onRefresh != null || widget.onRefreshAsync != null),
       enableAnnouncements: configuration?.enableSemanticsAnnouncements ?? true,
       refreshActionLabel: widget.semanticsRefreshActionLabel,
-      child: LayoutBuilder(
-        builder: (_, constraints) {
-          viewportExtent = constraints.biggest.height;
-          return body!;
+      child: NotificationListener<ScrollStartNotification>(
+        onNotification: (ScrollStartNotification notification) {
+          SemanticsScroll.handleScrollStart(this, notification);
+          return false;
         },
+        child: LayoutBuilder(
+          builder: (_, constraints) {
+            viewportExtent = constraints.biggest.height;
+            return body!;
+          },
+        ),
       ),
     );
   }
