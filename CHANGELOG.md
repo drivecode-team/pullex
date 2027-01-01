@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.7 – 2026-12-27
+## 1.1.7 – 2027-01-01
 
 Most apps need no code changes to upgrade from 1.1.6. The exceptions are under "Changed".
 
