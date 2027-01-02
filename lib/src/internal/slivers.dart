@@ -83,6 +83,9 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     this.child = child;
   }
 
+  // The spring-backs left running because a restart would stall them.
+  static final Expando<bool> _keptSpringBacks = Expando<bool>();
+
   RefreshStyle? refreshStyle;
   late BuildContext context;
 
@@ -181,9 +184,12 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
   @override
   void performLayout() {
     if (_updateFlag) {
-      // ScrollPosition exposes the running activity only to its subclasses.
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      Scrollable.of(context).position.activity!.applyNewDimensions();
+      final ScrollPosition position = Scrollable.of(context).position;
+      if (!_keepsSpringBack(position)) {
+        // ScrollPosition exposes the running activity only to its subclasses.
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        position.activity!.applyNewDimensions();
+      }
       _updateFlag = false;
     }
     final double layoutExtent =
@@ -287,6 +293,30 @@ class RenderSliverRefresh extends RenderSliverSingleBoxAdapter {
     } else {
       geometry = SliverGeometry.zero;
     }
+  }
+
+  // Whether to leave the running spring-back alone because a restart would
+  // throw its velocity away, as ClampingScrollPhysics does. A header that
+  // rebuilds on every frame would then start from rest each time and crawl
+  // back. Only the physics can tell. A spring-back kept once is kept to its
+  // end: a springy one swings past the edge, where a restart would turn it
+  // into a fling into the content.
+  static bool _keepsSpringBack(ScrollPosition position) {
+    // ScrollPosition exposes the running activity only to its subclasses.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    final ScrollActivity? activity = position.activity;
+    if (activity is! BallisticScrollActivity) return false;
+    if (_keptSpringBacks[activity] ?? false) return true;
+    if (activity.velocity <= 0.0 ||
+        position.pixels >= position.minScrollExtent) {
+      return false;
+    }
+    final Simulation? restarted =
+        position.physics.createBallisticSimulation(position, activity.velocity);
+    if (restarted == null || restarted.dx(0.0) >= activity.velocity / 2) {
+      return false;
+    }
+    return _keptSpringBacks[activity] = true;
   }
 
   // Like a pinned header, the header is not one of the items of the scroll

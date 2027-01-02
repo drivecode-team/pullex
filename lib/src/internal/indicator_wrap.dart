@@ -16,6 +16,7 @@ import 'package:pullex/pullex.dart';
 import 'package:pullex/src/internal/owned_delays.dart';
 import 'package:pullex/src/internal/pending_refresh.dart';
 import 'package:pullex/src/internal/refresh_runs.dart';
+import 'package:pullex/src/internal/semantics_scroll.dart';
 import 'slivers.dart';
 
 /// A callback that returns a `Future<void>`.
@@ -291,6 +292,7 @@ abstract class RefreshIndicatorState<T extends RefreshIndicator>
         widget.refreshStyle == RefreshStyle.front) {
       _position!.context.setIgnorePointer(false);
     }
+    if (SemanticsScroll.isRunning(refresherState)) return;
     // Devices report velocities differently and animateTo(0.0) does not
     // always end at zero velocity, so the activity type tells a drag or an
     // animation apart. A fling counts only with enableBallisticRefresh and
