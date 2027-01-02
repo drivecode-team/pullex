@@ -1,0 +1,94 @@
+name: Demo
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'example/**'
+      - 'lib/**'
+      - pubspec.yaml
+      - .github/workflows/demo.yml
+  pull_request:
+    paths:
+      - 'example/**'
+      - .github/workflows/demo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only the build is cancelled by a newer one. A running deployment finishes.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    env:
+      MAIN_JS_GATE_KB: 900
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      # DEMO_REF makes "View source" open the commit that was built.
+      - name: Build
+        working-directory: example
+        run: |
+          version=$(awk '/^version:/ {print $2}' ../pubspec.yaml)
+          flutter build web --release \
+            --base-href /pullex/ \
+            --dart-define="DEMO_REF=$GITHUB_SHA" \
+            --dart-define="DEMO_VERSION=$version"
+
+      # Flutter downloads Roboto from Google Fonts if the app has no font of that
+      # name. Visitors who cannot reach Google Fonts would see no text.
+      - name: Add Roboto from the Flutter SDK
+        working-directory: example/build/web/assets
+        run: |
+          sdk_fonts="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
+          cp "$sdk_fonts/Roboto-Regular.ttf" "$sdk_fonts/Roboto_LICENSE.txt" fonts/
+          jq '. + [{family: "Roboto", fonts: [{asset: "fonts/Roboto-Regular.ttf"}]}]' \
+            FontManifest.json > "$RUNNER_TEMP/FontManifest.json"
+          mv "$RUNNER_TEMP/FontManifest.json" FontManifest.json
+
+      - name: Size gate
+        run: |
+          gzip -c example/build/web/main.dart.js > "$RUNNER_TEMP/main.dart.js.gz"
+          bytes=$(wc -c < "$RUNNER_TEMP/main.dart.js.gz")
+          echo "main.dart.js: $((bytes / 1000)) KB gzipped, gate $MAIN_JS_GATE_KB KB"
+          [ "$bytes" -le "$((MAIN_JS_GATE_KB * 1000))" ]
+
+      - name: Upload site
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: example/build/web
+
+  deploy:
+    # Pull requests and other branches only build.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

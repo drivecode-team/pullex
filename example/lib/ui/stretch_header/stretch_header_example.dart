@@ -18,7 +18,7 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
   List<int> items = List.generate(20, (index) => index);
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 3000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -30,15 +30,25 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Stretch Circle Header Example')),
+      appBar: AppBar(
+        title: const Text('Stretch'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: PullexRefresh(
         controller: _refreshController,
         enablePullDown: true,
         enablePullUp: false,
         header: StretchCircleHeader(
-          stretchColor: Colors.blueAccent,
-          circleColor: Colors.white,
+          stretchColor: colors.primary,
+          circleColor: colors.onPrimary,
           circleRadius: 16,
           dismissType: _dismissType,
           circleType: _circleType,
@@ -53,20 +63,10 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            _ScrollableRow(
-              child: SegmentedButton<StretchDismissType>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final type in StretchDismissType.values)
-                    ButtonSegment(value: type, label: Text(type.name)),
-                ],
-                selected: {_dismissType},
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _dismissType = selection.single;
-                  });
-                },
-              ),
+            _OptionChips(
+              options: StretchDismissType.values,
+              selected: _dismissType,
+              onSelected: (type) => setState(() => _dismissType = type),
             ),
             Padding(
               padding: const EdgeInsets.all(8),
@@ -75,20 +75,10 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            _ScrollableRow(
-              child: SegmentedButton<StretchCircleType>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final type in StretchCircleType.values)
-                    ButtonSegment(value: type, label: Text(type.name)),
-                ],
-                selected: {_circleType},
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _circleType = selection.single;
-                  });
-                },
-              ),
+            _OptionChips(
+              options: StretchCircleType.values,
+              selected: _circleType,
+              onSelected: (type) => setState(() => _circleType = type),
             ),
             Divider(),
             ...items.map((index) {
@@ -109,26 +99,39 @@ class _StretchHeaderExampleState extends State<StretchHeaderExample> {
   }
 }
 
-// Keeps a row as wide as the screen while it fits, and lets it scroll
-// sideways instead of wrapping its labels when large text makes it wider.
-class _ScrollableRow extends StatelessWidget {
-  const _ScrollableRow({required this.child});
+// Chips move to the next line when the names do not fit into one.
+class _OptionChips<T extends Enum> extends StatelessWidget {
+  const _OptionChips({
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
 
-  final Widget child;
+  final List<T> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    const padding = EdgeInsets.symmetric(horizontal: 8);
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: constraints.maxWidth - padding.horizontal,
-          ),
-          child: child,
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final option in options)
+            // Screen readers then present the chips as a choice of one.
+            MergeSemantics(
+              child: Semantics(
+                inMutuallyExclusiveGroup: true,
+                child: ChoiceChip(
+                  label: Text(option.name),
+                  selected: option == selected,
+                  onSelected: (_) => onSelected(option),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

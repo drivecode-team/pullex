@@ -19,7 +19,7 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
   List<int> items = List.generate(20, (index) => index);
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 2000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -30,16 +30,17 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
   }
 
   Widget _buildHeader() {
+    final colors = Theme.of(context).colorScheme;
     switch (_headerType) {
       case MaterialHeaderType.classic:
-        return const MaterialHeader(
-          color: Colors.blue,
-          backgroundColor: Colors.white,
+        return MaterialHeader(
+          color: colors.primary,
+          backgroundColor: colors.surface,
         );
       case MaterialHeaderType.waterDrop:
-        return const WaterDropMaterialHeader(
-          color: Colors.blue,
-          backgroundColor: Colors.white,
+        return WaterDropMaterialHeader(
+          color: colors.onPrimary,
+          backgroundColor: colors.primary,
         );
     }
   }
@@ -47,9 +48,45 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Material Header Example')),
+      appBar: AppBar(
+        title: const Text('Material'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              'Select Header Type',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: SegmentedButton<MaterialHeaderType>(
+              showSelectedIcon: false,
+              segments: [
+                for (final type in MaterialHeaderType.values)
+                  ButtonSegment(value: type, label: Text(type.name)),
+              ],
+              selected: {_headerType},
+              onSelectionChanged: (selection) {
+                setState(() {
+                  _headerType = selection.single;
+                });
+              },
+            ),
+          ),
+          const Divider(),
+          // The classic header floats over the top of the list, so the
+          // selector is not a part of it.
           Expanded(
             child: PullexRefresh(
               controller: _refreshController,
@@ -57,32 +94,10 @@ class _MaterialHeaderExampleState extends State<MaterialHeaderExample> {
               enablePullUp: false,
               header: _buildHeader(),
               onRefresh: _onRefresh,
-              child: ListView(
-                padding: const EdgeInsets.all(8),
-                children: [
-                  const Text(
-                    'Select Header Type',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: SegmentedButton<MaterialHeaderType>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final type in MaterialHeaderType.values)
-                          ButtonSegment(value: type, label: Text(type.name)),
-                      ],
-                      selected: {_headerType},
-                      onSelectionChanged: (selection) {
-                        setState(() {
-                          _headerType = selection.single;
-                        });
-                      },
-                    ),
-                  ),
-                  const Divider(),
-                  ...items.map((i) => ListTile(title: Text('Item $i'))),
-                ],
+              child: ListView.builder(
+                itemBuilder: (context, index) =>
+                    ListTile(title: Text('Item ${items[index]}')),
+                itemCount: items.length,
               ),
             ),
           ),

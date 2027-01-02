@@ -16,7 +16,7 @@ class _BaseHeaderExampleState extends State<BaseHeaderExample> {
   bool _failNextRefresh = false;
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 3000));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
 
     if (_failNextRefresh) {
@@ -31,7 +31,16 @@ class _BaseHeaderExampleState extends State<BaseHeaderExample> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Base Indicator Example')),
+      appBar: AppBar(
+        title: const Text('Base Header'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           SwitchListTile(

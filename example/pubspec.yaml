@@ -9,11 +9,10 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flutter_localizations:
-    sdk: flutter
-
   pullex:
     path: ../
+
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:

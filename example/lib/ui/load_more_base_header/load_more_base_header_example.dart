@@ -16,7 +16,7 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
   bool noMoreData = false;
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -28,7 +28,7 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
   }
 
   void _onLoading() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -56,7 +56,16 @@ class _LoadMoreBaseHeaderExampleState extends State<LoadMoreBaseHeaderExample> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Load More Base Header Example')),
+      appBar: AppBar(
+        title: const Text('Load More'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _controller.requestRefresh,
+          ),
+        ],
+      ),
       body: PullexRefresh(
         controller: _controller,
         enablePullDown: true,

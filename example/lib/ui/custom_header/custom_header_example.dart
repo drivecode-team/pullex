@@ -17,7 +17,7 @@ class _CustomHeaderExampleState extends State<CustomHeaderExample> {
   double _currentOffset = 0.0;
 
   void _onRefresh() async {
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(milliseconds: 1500));
 
     if (!mounted) return;
 
@@ -30,7 +30,16 @@ class _CustomHeaderExampleState extends State<CustomHeaderExample> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Custom Header Example')),
+      appBar: AppBar(
+        title: const Text('Custom'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshController.requestRefresh,
+          ),
+        ],
+      ),
       body: PullexRefresh(
         controller: _refreshController,
         enablePullDown: true,
@@ -67,7 +76,8 @@ class _CustomHeaderExampleState extends State<CustomHeaderExample> {
 
             return Container(
               height: 80.0,
-              color: Colors.blueAccent.withValues(alpha: 0.2),
+              color:
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
               child: Center(
                 // The header keeps its 80-pixel height, so large text
                 // scales shrink the content instead of overflowing.

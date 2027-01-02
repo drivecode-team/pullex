@@ -14,9 +14,12 @@ void main() {
       tester.platformDispatcher.localesTestValue = <Locale>[locale];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await tester.pumpWidget(const MyApp());
+      await tester.tap(find.text('Base Header'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       final strings =
-          PullexLocalizations.of(tester.element(find.byType(ExampleHomePage)))
+          PullexLocalizations.of(tester.element(find.byType(PullexRefresh)))
               ?.currentLocalization;
       expect(strings?.idleRefreshText, ZhHantRefreshString().idleRefreshText);
     });
