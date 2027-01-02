@@ -49,6 +49,17 @@ jobs:
             --dart-define="DEMO_REF=$GITHUB_SHA" \
             --dart-define="DEMO_VERSION=$version"
 
+      # Flutter downloads Roboto from Google Fonts if the app has no font of that
+      # name. Visitors who cannot reach Google Fonts would see no text.
+      - name: Add Roboto from the Flutter SDK
+        working-directory: example/build/web/assets
+        run: |
+          sdk_fonts="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
+          cp "$sdk_fonts/Roboto-Regular.ttf" "$sdk_fonts/Roboto_LICENSE.txt" fonts/
+          jq '. + [{family: "Roboto", fonts: [{asset: "fonts/Roboto-Regular.ttf"}]}]' \
+            FontManifest.json > "$RUNNER_TEMP/FontManifest.json"
+          mv "$RUNNER_TEMP/FontManifest.json" FontManifest.json
+
       - name: Size gate
         run: |
           gzip -c example/build/web/main.dart.js > "$RUNNER_TEMP/main.dart.js.gz"
